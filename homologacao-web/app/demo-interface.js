@@ -3,6 +3,9 @@
     const mapAdapter = window.tachegandoMap;
     const el = id => document.getElementById(id);
     const map = el("map");
+    const demoAccess = document.body.dataset.demoAccess === "enabled";
+    const demoProfiles = el("demoProfiles");
+    if (demoProfiles) demoProfiles.hidden = !demoAccess;
     const trail = [
         [-23.5504, -46.6331], [-23.5502, -46.6327], [-23.5499, -46.6322],
         [-23.5496, -46.6318], [-23.5492, -46.6315], [-23.5489, -46.6312],
@@ -191,7 +194,7 @@
             navigator.geolocation.getCurrentPosition(
                 ({ coords }) => resolve([coords.latitude, coords.longitude]),
                 error => reject(Error(error.code === 1
-                    ? "Permissão de localização negada."
+                    ? "Localização bloqueada. Permita o acesso nas configurações deste site e toque em Iniciar GPS novamente."
                     : "Localização indisponível. Verifique o GPS e tente novamente.")),
                 { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
             );
@@ -255,7 +258,8 @@
         }
     }
 
-    for (const button of document.querySelectorAll("button[data-profile]")) {
+    for (const button of demoProfiles?.querySelectorAll("button[data-profile]") ?? []) {
+        if (!demoAccess) break;
         button.addEventListener("click", () => signIn(() => api.signInProfile(button.dataset.profile)));
     }
     el("startGps").addEventListener("click", () => startMovement(false));
@@ -302,19 +306,27 @@
         el("sellerStatus").textContent = "Compartilhamento desligado.";
         el("buyerStatus").textContent = "Aguardando um vendedor compartilhar a localização.";
         el("vendorChoice").hidden = true;
+        if (!demoAccess && !message) location.replace("/cadastro?modo=entrar");
     }
     el("signOut").addEventListener("click", () => signOut());
 
     async function restoreAccountOrDemo() {
         const config = window.TCRealConfig;
-        if (!config?.enabled || !window.supabase?.createClient) return api.restoreSession();
+        if (!config?.enabled || !window.supabase?.createClient) {
+            if (demoAccess) return api.restoreSession();
+            throw new Error("Não foi possível carregar o login. Recarregue a página e tente novamente.");
+        }
 
         const client = window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
             auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
         });
         const { data: stored, error: sessionError } = await client.auth.getSession();
         if (sessionError) throw new Error("Não foi possível recuperar sua sessão. Entre novamente.");
-        if (!stored?.session) return api.restoreSession();
+        if (!stored?.session) {
+            if (demoAccess) return api.restoreSession();
+            location.replace("/cadastro?modo=entrar");
+            return null;
+        }
 
         const { data: identity, error: identityError } = await client.auth.getUser();
         if (identityError || !identity?.user?.email_confirmed_at) {
