@@ -21,6 +21,7 @@
     let disconnectPresence;
     let signingIn = false;
     let signingOut = false;
+    let accountClient;
 
     function draw(user, vendors = [], traveled = []) {
         mapAdapter.update(map, JSON.stringify({ user, vendors, traveled, route: [], locations: [], heatZones: [] }));
@@ -243,6 +244,11 @@
         disconnectAdmin = undefined;
         try {
             await endingMovement;
+            if (accountClient) {
+                const { error } = await accountClient.auth.signOut({ scope: "local" });
+                if (error) message ||= "Não foi possível encerrar o login da sua conta.";
+                accountClient = undefined;
+            }
             await api.signOut(session.access_token);
         } catch {
             message ||= "Você saiu do painel. Não foi possível confirmar o encerramento.";
@@ -266,5 +272,31 @@
     }
     el("signOut").addEventListener("click", () => signOut());
 
-    signIn(api.restoreSession);
+    async function restoreAccountOrDemo() {
+        const config = window.TCRealConfig;
+        if (!config?.enabled || !window.supabase?.createClient) return api.restoreSession();
+
+        const client = window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+        });
+        const { data: stored, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw new Error("Não foi possível recuperar sua sessão. Entre novamente.");
+        if (!stored?.session) return api.restoreSession();
+
+        const { data: identity, error: identityError } = await client.auth.getUser();
+        if (identityError || !identity?.user?.email_confirmed_at) {
+            throw new Error("Não foi possível validar sua conta. Entre novamente.");
+        }
+        const { data: profile, error: profileError } = await client.rpc("get_my_account_profile");
+        if (profileError || profile?.user_id !== identity.user.id ||
+            !["vendor", "consumer"].includes(profile.role)) {
+            throw new Error("Não foi possível validar seu perfil. Revise seu cadastro para continuar.");
+        }
+
+        const result = await api.signInProfile(profile.role);
+        if (result?.ok) accountClient = client;
+        return result;
+    }
+
+    signIn(restoreAccountOrDemo);
 })();

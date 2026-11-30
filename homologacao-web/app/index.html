@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="tachegando-map-tiles" content="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co">
   <title>Mapa | Tá Chegando</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/fonts.css">
@@ -43,6 +43,7 @@
       <button type="button" class="btn az sm" data-profile="consumer">Testar como cliente</button>
       <button type="button" class="btn sm" data-profile="admin">Testar como Super Admin</button>
     </div>
+    <p><a href="/cadastro?modo=entrar">Entrar com minha conta</a></p>
     <p id="loginError" class="rota-status" role="alert" hidden></p>
   </main>
   <div id="dashboard" class="pn-app" hidden>
@@ -177,6 +178,8 @@
   <script src="/app/demo-chat.js"></script>
   <script src="/app/demo-catalogo.js"></script>
   <script src="/app/demo-admin.js"></script>
+  <script src="/js/config-real.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="/app/demo-interface.js"></script>
 </body>
 </html>
