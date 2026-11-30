@@ -27,8 +27,12 @@
         mapAdapter.update(map, JSON.stringify({ user, vendors, traveled, route: [], locations: [], heatZones: [] }));
     }
 
-    function rpc(name, body = {}) {
-        return api.rpc(name, session.access_token, body);
+    async function rpc(name, body = {}) {
+        if (!accountClient) return api.rpc(name, session.access_token, body);
+
+        const args = name === "app_get_map_markers" ? { p_vendor_id: null } : body;
+        const { data, error } = await accountClient.rpc(name, args);
+        return { ok: !error, json: async () => data };
     }
 
     function drawSeller() {
@@ -56,6 +60,7 @@
             return;
         }
         el("sellerControls").hidden = !isVendor;
+        el("simulate").hidden = Boolean(accountClient);
         el("buyerControls").hidden = isVendor;
         disconnectCatalog = window.tachegandoCatalogUi.connect(session);
         mapAdapter.mount(map, () => {}, () => followVendor());
@@ -122,7 +127,7 @@
 
     async function refreshMarkers() {
         const viewer = session;
-        const result = await rpc("app_get_map_markers");
+        const result = await rpc("app_get_map_markers").catch(() => ({ ok: false }));
         if (viewer !== session) return;
         const points = result.ok ? await result.json() : [];
         if (viewer !== session) return;
@@ -133,15 +138,18 @@
         draw(undefined, markers, points[0]?.traveled);
         el("vendorChoice").hidden = markers.length === 0;
         if (markers.length === 0) following = false;
-        el("buyerStatus").textContent = markers.length
-            ? (following ? "Acompanhando Pães do Bairro." : "Pães do Bairro está compartilhando a localização.")
+        el("buyerStatus").textContent = !result.ok
+            ? "Não foi possível atualizar o mapa. Tentando novamente…"
+            : markers.length
+            ? (following ? `Acompanhando ${markers[0].name}.` : `${markers[0].name} está compartilhando a localização.`)
             : "Aguardando um vendedor compartilhar a localização.";
     }
 
     function followVendor() {
         if (markers.length === 0) return;
         following = true;
-        el("buyerStatus").textContent = "Acompanhando Pães do Bairro.";
+        mapAdapter.focus(map, markers[0].location);
+        el("buyerStatus").textContent = `Acompanhando ${markers[0].name}.`;
     }
 
     function setMovementButtons(isRunning) {
@@ -154,13 +162,24 @@
         const previous = movement;
         movement = null;
         clearTimeout(previous?.timer);
-        setMovementButtons(false);
+        el("startGps").disabled = true;
+        el("stopGps").disabled = true;
         el("sellerControls").setAttribute("aria-busy", "false");
         el("sellerStatus").textContent = message;
         sellerPosition = undefined;
         sellerTrail = [];
         drawSeller();
-        if (previous) await rpc("app_end_map_session", { p_session_id: previous.id });
+        try {
+            const opened = await previous?.opening;
+            if (opened?.ok) {
+                const ended = await rpc("app_end_map_session", { p_session_id: previous.id });
+                if (!ended.ok) throw Error();
+            }
+        } catch {
+            el("sellerStatus").textContent = "GPS parado neste aparelho. Não foi possível confirmar o encerramento no servidor.";
+        } finally {
+            setMovementButtons(false);
+        }
     }
 
     function browserPosition() {
@@ -179,13 +198,13 @@
         });
     }
 
-    async function publishPosition(active) {
+    async function publishPosition(active, initialPosition) {
         if (movement !== active) return;
         try {
             if (active.simulated || document.visibilityState === "visible") {
                 const position = active.simulated
                     ? trail[Math.min(active.point++, trail.length - 1)]
-                    : await browserPosition();
+                    : initialPosition ?? await browserPosition();
                 if (movement !== active) return;
                 const [latitude, longitude] = position;
                 const reply = await rpc("app_publish_map_position", {
@@ -196,12 +215,19 @@
                 const traveled = await reply.json();
                 if (movement !== active) return;
                 sellerPosition = position;
-                sellerTrail = traveled;
+                if (accountClient) {
+                    const last = sellerTrail.at(-1);
+                    if (last?.[0] !== latitude || last?.[1] !== longitude) {
+                        sellerTrail.push(position);
+                    }
+                } else {
+                    sellerTrail = traveled;
+                }
                 drawSeller();
                 el("sellerControls").setAttribute("aria-busy", "false");
                 el("sellerStatus").textContent = active.simulated
                     ? "Percurso simulado. Posição visível no mapa do cliente."
-                    : "GPS ativo. Posição visível no mapa do cliente.";
+                    : "Rota ativa. Posição visível no mapa do cliente.";
             }
             active.timer = setTimeout(() => publishPosition(active), active.simulated ? 2_500 : 5_000);
         } catch (error) {
@@ -210,16 +236,23 @@
     }
 
     async function startMovement(simulated) {
-        if (movement) return;
+        if (movement || signingOut || (simulated && accountClient)) return;
         const active = { id: crypto.randomUUID(), simulated, point: 0 };
         movement = active;
         setMovementButtons(true);
         el("sellerControls").setAttribute("aria-busy", "true");
         el("sellerStatus").textContent = "Aguardando localização…";
-        const result = await rpc("app_begin_map_session", { p_session_id: active.id });
-        if (movement !== active) return;
-        if (result.ok) publishPosition(active);
-        else await stopMovement("Não foi possível iniciar o compartilhamento.");
+        try {
+            const position = simulated ? undefined : await browserPosition();
+            if (movement !== active) return;
+            active.opening = rpc("app_begin_map_session", { p_session_id: active.id });
+            const result = await active.opening;
+            if (movement !== active) return;
+            if (!result.ok) throw Error("Não foi possível iniciar o compartilhamento.");
+            void publishPosition(active, position);
+        } catch (error) {
+            if (movement === active) await stopMovement(error.message);
+        }
     }
 
     for (const button of document.querySelectorAll("button[data-profile]")) {
