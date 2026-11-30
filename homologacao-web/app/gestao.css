@@ -1,0 +1,44 @@
+.gestao-secao { margin-top: 18px; scroll-margin-top: 85px; }
+.gestao-cabecalho {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+}
+.gestao-status { margin-top: 12px !important; color: var(--petroleo); font-weight: 700; }
+.gestao-status[data-erro="true"] { color: var(--laranja-esc); }
+.gestao-form {
+  display: grid; gap: 12px; border: 1px solid var(--borda); border-radius: 14px;
+  padding: 16px; margin-block: 15px; background: var(--creme);
+}
+.gestao-form h3 { color: var(--petroleo); margin: 0; }
+.gestao-campos { display: grid; grid-template-columns: minmax(0, 2fr) 1fr 1fr; gap: 12px; }
+.gestao-form label { display: grid; gap: 5px; font-weight: 700; }
+.gestao-form input {
+  min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px;
+  border: 1px solid var(--borda); border-radius: 9px; color: var(--texto); background: white; font: inherit;
+}
+.gestao-hint { font-size: .88rem; color: var(--suave); }
+.catalogo-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.catalogo-item { min-width: 0; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; }
+.catalogo-item h3 { margin: 0 0 6px; overflow-wrap: anywhere; color: var(--petroleo); }
+.catalogo-item p { margin: 0 0 6px; }
+.catalogo-fotos { display: flex; flex-wrap: wrap; gap: 8px; }
+.catalogo-fotos img { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; }
+.catalogo-fotos figure { margin: 0; }
+.catalogo-fotos button { display: block; padding-inline: 3px; }
+.catalogo-item .acoes-mapa, .catalogo-item .catalogo-fotos { margin-top: 10px; }
+.catalogo-cliente { padding-top: 12px; color: var(--petroleo); }
+.catalogo-cliente summary { font-weight: 800; cursor: pointer; }
+.admin-tabela { overflow-x: auto; margin-top: 14px; }
+.admin-tabela table { width: 100%; border-collapse: collapse; text-align: left; }
+.admin-tabela th, .admin-tabela td { padding: 10px 8px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.admin-tabela th { color: var(--petroleo); }
+.admin-tabela small { display: block; color: var(--suave); }
+.admin-tabela .online { color: var(--petroleo); }
+.admin-tabela .suspenso { color: var(--laranja-esc); }
+#productsShortcut { display: none; color: var(--petroleo); }
+@media (max-width: 840px) {
+  #productsShortcut:not([hidden]) { display: inline-flex; padding-inline: 9px; }
+}
+@media (max-width: 560px) {
+  .gestao-campos { grid-template-columns: 1fr 1fr; }
+  .gestao-campos label:first-child { grid-column: 1 / -1; }
+}

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="tachegando-map-tiles" content="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+  <title>Mapa | Tá Chegando</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/componentes.css">
+  <link rel="stylesheet" href="/painel.css">
+  <link rel="stylesheet" href="/carregamento.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="stylesheet" href="gestao.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <style>
+    [hidden] { display: none !important; }
+    .entrada { width: min(100% - 36px, 472px); margin: clamp(24px, 8vh, 90px) auto; }
+    .entrada .logo img { height: 46px; width: auto; margin-bottom: 24px; }
+    .entrada h1 { color: var(--petroleo); font: 800 1.8rem/1.2 var(--fh); }
+    .acoes-mapa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .acoes-mapa .btn:disabled { cursor: default; opacity: 0.5; transform: none; }
+    .mapa-vendedores { height: clamp(330px, 55vh, 620px); border-radius: 18px; overflow: hidden;
+      margin: 18px 0; border: 1px solid var(--borda); background: var(--creme-2); position: relative; z-index: 0; }
+    .tachegando-map-marker { background: var(--tomate); border: 2px solid var(--creme); border-radius: 50%;
+      box-shadow: 0 1px 5px #0005; display: grid; place-items: center; }
+    .rota-status { margin-top: 12px !important; }
+    #vendorChoice { margin-top: 10px; }
+    a.pn-item { text-decoration: none; }
+  </style>
+</head>
+<body class="painel">
+  <a class="skip" href="#principal">Pular para o conteúdo</a>
+  <main id="login" class="pn-cd entrada">
+    <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-original-andando.svg?v=passos" alt="Tá Chegando"></a>
+    <span class="eyebrow">Homologação</span>
+    <h1>Acesse o mapa</h1>
+    <div class="acoes-mapa" aria-label="Contas de homologação">
+      <button type="button" class="btn or sm" data-profile="vendor">Testar como vendedor</button>
+      <button type="button" class="btn az sm" data-profile="consumer">Testar como cliente</button>
+      <button type="button" class="btn sm" data-profile="admin">Testar como Super Admin</button>
+    </div>
+    <p id="loginError" class="rota-status" role="alert" hidden></p>
+  </main>
+  <div id="dashboard" class="pn-app" hidden>
+    <aside class="pn-lat" aria-label="Navegação do painel">
+      <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-creme-andando.svg?v=passos" alt="Tá Chegando"></a>
+      <nav class="pn-grupo" aria-label="Painel">
+        <a class="pn-item" id="mapNav" href="#map" aria-current="page">Mapa</a>
+        <a class="pn-item" id="productsNav" href="#produtos" hidden>Produtos</a>
+        <a class="pn-item" id="adminNav" href="#perfis" aria-current="page" hidden>Perfis e acessos</a>
+        <a class="pn-item" href="/">Voltar ao site</a>
+      </nav>
+    </aside>
+    <div class="pn-col">
+      <header class="pn-top">
+        <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-original-andando.svg?v=passos" alt="Tá Chegando"></a>
+        <p class="pn-top-t">Tá Chegando</p>
+        <a class="btn sm" id="productsShortcut" href="#produtos" hidden>Produtos</a>
+        <button type="button" class="btn sm" id="chatToggle" aria-controls="chatPanel" aria-expanded="false">Chat</button>
+        <button type="button" class="btn az sm" id="signOut">Sair</button>
+      </header>
+      <main id="principal" class="pn-main">
+        <div class="pn-ph">
+          <div class="tx">
+            <span class="eyebrow">Homologação · dados de teste</span>
+            <h1 id="dashboardTitle"></h1>
+            <p id="dashboardPerson"></p>
+          </div>
+        </div>
+        <div id="mapArea">
+        <p id="chatNotice" class="chat-notice" role="status" hidden></p>
+        <div id="map" class="mapa-vendedores"></div>
+        <section class="pn-cd" id="sellerControls" aria-label="Movimentação livre" hidden>
+          <div class="acoes-mapa">
+            <button type="button" class="btn or sm" id="startGps">Ativar GPS</button>
+            <button type="button" class="btn az sm" id="simulate">Simular percurso</button>
+            <button type="button" class="btn sm" id="stopGps" disabled>Parar</button>
+          </div>
+          <p class="rota-status" id="sellerStatus" role="status">Compartilhamento desligado.</p>
+        </section>
+        <section class="pn-cd" id="buyerControls" aria-label="Vendedor no mapa" hidden>
+          <p id="buyerStatus" role="status">Aguardando um vendedor compartilhar a localização.</p>
+          <div class="acoes-mapa rota-status">
+            <button type="button" class="btn or sm" id="callVendor">Chamar vendedor</button>
+            <button type="button" class="btn az sm" id="vendorChoice" hidden>Acompanhar Pães do Bairro</button>
+          </div>
+          <details id="buyerCatalog" class="catalogo-cliente">
+            <summary>Produtos do vendedor</summary>
+            <div class="catalogo-lista" id="buyerProducts"></div>
+          </details>
+        </section>
+        </div>
+        <section id="produtos" class="pn-cd gestao-secao" aria-labelledby="productsTitle" hidden>
+          <div class="gestao-cabecalho">
+            <div><h2 id="productsTitle">Produtos</h2><p>Cuide do seu catálogo e do estoque.</p></div>
+            <button type="button" class="btn or sm" id="productNew">Adicionar produto</button>
+          </div>
+          <p id="productStatus" class="gestao-status" role="status" hidden></p>
+          <form id="productForm" class="gestao-form" hidden>
+            <h3 id="productFormTitle">Novo produto</h3>
+            <div class="gestao-campos">
+              <label for="productName">Nome do produto<input id="productName" maxlength="120" required></label>
+              <label for="productPrice">Preço (R$)<input id="productPrice" type="text" inputmode="decimal" placeholder="0,00" required></label>
+              <label for="productStock">Quantidade<input id="productStock" type="number" min="0" step="1" value="0" required></label>
+            </div>
+            <label for="productPhotos">Fotos opcionais<input id="productPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+            <p class="gestao-hint">Até 5 fotos em JPEG, PNG ou WebP.</p>
+            <div id="productThumbs" class="catalogo-fotos"></div>
+            <div class="acoes-mapa">
+              <button type="submit" class="btn or sm" id="productSave">Salvar produto</button>
+              <button type="button" class="btn sm" id="productCancel">Cancelar</button>
+            </div>
+          </form>
+          <div class="catalogo-lista" id="sellerProducts"></div>
+        </section>
+        <section id="perfis" class="pn-cd gestao-secao" aria-labelledby="adminTitle" hidden>
+          <div class="gestao-cabecalho">
+            <div><h2 id="adminTitle">Perfis e acessos</h2><p>Consulte a presença e gerencie o acesso dos vendedores.</p></div>
+          </div>
+          <p id="adminStatus" class="gestao-status" role="status" hidden></p>
+          <div class="admin-tabela">
+            <table>
+              <thead><tr><th scope="col">Perfil</th><th scope="col">Presença</th><th scope="col">Último login</th><th scope="col">Acesso</th><th scope="col">Ação</th></tr></thead>
+              <tbody id="adminProfiles"></tbody>
+            </table>
+          </div>
+          <form id="accessForm" class="gestao-form" hidden>
+            <h3 id="accessTitle">Suspender acesso</h3>
+            <label for="accessReason">Motivo<input id="accessReason" maxlength="160" value="Mensalidade em aberto"></label>
+            <p class="gestao-hint">A suspensão encerra as sessões abertas do vendedor.</p>
+            <div class="acoes-mapa">
+              <button type="submit" class="btn or sm">Confirmar suspensão</button>
+              <button type="button" class="btn sm" id="accessCancel">Cancelar</button>
+            </div>
+          </form>
+        </section>
+        <section class="pn-cd chat-panel" id="chatPanel" aria-labelledby="chatTitle" hidden>
+          <div class="chat-heading">
+            <h2 id="chatTitle"></h2>
+            <button type="button" class="btn sm" id="chatClose">Fechar chat</button>
+          </div>
+          <div class="chat-log" id="chatMessages" role="log" aria-label="Mensagens"></div>
+          <div class="acoes-mapa chat-actions">
+            <button type="button" class="btn or sm" id="chatOnWay" hidden>🛵 Tô chegando!</button>
+            <button type="button" class="btn az sm" id="chatShare" hidden>Compartilhar minha localização</button>
+            <button type="button" class="btn sm" id="chatStopShare" hidden>Parar de compartilhar</button>
+            <button type="button" class="btn az sm" id="chatViewLocation" hidden>Ver cliente no mapa</button>
+          </div>
+          <p id="chatLocationStatus" class="chat-location" role="status" hidden></p>
+          <form id="chatForm" class="chat-form">
+            <label for="chatInput" class="chat-label">Mensagem</label>
+            <div class="chat-compose">
+              <input id="chatInput" type="text" maxlength="280" placeholder="Digite uma mensagem" autocomplete="off">
+              <button type="submit" class="btn or sm">Enviar</button>
+            </div>
+            <div class="acoes-mapa chat-reactions" aria-label="Emojis rápidos">
+              <button type="button" class="btn sm" data-chat-emoji="👋" aria-label="Enviar emoji de aceno">👋</button>
+              <button type="button" class="btn sm" data-chat-emoji="👍" aria-label="Enviar emoji de positivo">👍</button>
+              <button type="button" class="btn sm" data-chat-emoji="😊" aria-label="Enviar emoji de sorriso">😊</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script src="tachegando-map.js"></script>
+  <script src="demo-dados.js"></script>
+  <script src="demo-acesso.js"></script>
+  <script src="demo-catalogo-dados.js"></script>
+  <script src="tachegando-demo.js"></script>
+  <script src="demo-chat.js"></script>
+  <script src="demo-catalogo.js"></script>
+  <script src="demo-admin.js"></script>
+  <script src="demo-interface.js"></script>
+</body>
+</html>
