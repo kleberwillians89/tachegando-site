@@ -1,5 +1,21 @@
 # TáChegando — Site independente
 
-Site institucional e fluxo de cadastro de consumidores e vendedores. O projeto é publicado pela Vercel da Mugô. Enquanto a validação de Supabase e confirmação de e-mail não estiver concluída, o cadastro real permanece desativado.
+O diretório `novo/` contém o site institucional e o fluxo de cadastro de consumidores e vendedores. Ele é a raiz de publicação configurada na Vercel da Mugô.
 
 Código originalmente disponibilizado para migração do site `lution-dev/site-tachegando`.
+
+## Versão web de homologação
+
+O diretório `homologacao-web/` é uma raiz estática independente. Para testá-la, execute `python3 -m http.server 4173 --directory homologacao-web` na raiz do repositório e abra `http://localhost:4173/app/`. Use os botões de teste do vendedor e do cliente em duas abas do mesmo navegador. Para conferir as ações administrativas, selecione Super Admin em uma terceira aba.
+
+- **Mapa** com Leaflet e OpenStreetMap, posição do vendedor, movimentação livre e trajeto percorrido em roxo.
+- **Conversa** com solicitação de parada, emojis, compartilhamento de localização por ação do cliente e resposta rápida **Tô chegando**.
+- **Produtos** no painel do vendedor, com preço, estoque e fotos opcionais.
+- **Super Admin** com presença, duração da sessão, último login, suspensão manual e reativação do vendedor.
+- **Identidade do site** preservada, com animação contínua do símbolo e revisão dos textos institucionais.
+
+As contas e comunicações deste diretório usam dados de teste no navegador. O piloto entre dispositivos depende da conexão ao Supabase e da validação das permissões por conta e perfil. O provedor Google precisa ser habilitado no projeto de autenticação que for usado pelo piloto.
+
+## GPS com a tela bloqueada
+
+O código do aplicativo do vendedor está no [repositório do app](https://github.com/EriclesSantos/app-tachegando/tree/entrega/gps-tela-bloqueada). O vendedor inicia a jornada no app e o GPS passa a ser transmitido em segundo plano no Android. O iPhone requer compilação e teste pelo Xcode. A validação de rua deve confirmar que o cliente continua recebendo posições com a tela do vendedor bloqueada e que **Parar GPS** encerra o compartilhamento.
