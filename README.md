@@ -16,6 +16,14 @@ O diretório `homologacao-web/` é uma raiz estática independente. Para testá-
 
 As contas e comunicações deste diretório usam dados de teste no navegador. O piloto entre dispositivos depende da conexão ao Supabase e da validação das permissões por conta e perfil. O provedor Google precisa ser habilitado no projeto de autenticação que for usado pelo piloto.
 
+## App instalável (PWA) no /app
+
+Somente o `/app` é um PWA; o site principal não muda. Manifesto em `homologacao-web/app/manifest.webmanifest` (`id` e `scope` `/app`, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
+
+- O aviso aparece no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
+- Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
+- `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /app`). Arquivos novos do `/app` devem ficar planos em `homologacao-web/app/`, pois o `build-web.sh` copia sem subpastas.
+
 ## GPS com a tela bloqueada
 
 O código do aplicativo do vendedor está no [repositório do app](https://github.com/EriclesSantos/app-tachegando/tree/entrega/gps-tela-bloqueada). O vendedor inicia a jornada no app e o GPS passa a ser transmitido em segundo plano no Android. O iPhone requer compilação e teste pelo Xcode. A validação de rua deve confirmar que o cliente continua recebendo posições com a tela do vendedor bloqueada e que **Parar GPS** encerra o compartilhamento.

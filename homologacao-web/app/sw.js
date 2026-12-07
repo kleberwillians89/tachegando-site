@@ -1,0 +1,32 @@
+/*
+ * Service worker mínimo do /app.
+ * Só serve para o app ser instalável e mostrar uma tela amigável sem internet.
+ * Não guarda em cache mapa, login, chat nem dados: tudo isso vai sempre à rede.
+ */
+const VERSAO = "tc-app-v1";
+const OFFLINE_URL = "/app/offline.html";
+
+self.addEventListener("install", (event) => {
+    event.waitUntil(
+        caches.open(VERSAO).then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" })))
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener("activate", (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((chaves) => Promise.all(chaves.filter((c) => c !== VERSAO).map((c) => caches.delete(c))))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener("fetch", (event) => {
+    const { request } = event;
+    if (request.mode !== "navigate") return;
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+    event.respondWith(
+        fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error())
+    );
+});
