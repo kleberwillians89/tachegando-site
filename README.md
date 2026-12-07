@@ -6,7 +6,7 @@ Código originalmente disponibilizado para migração do site `lution-dev/site-t
 
 ## Versão web de homologação
 
-O diretório `homologacao-web/` é uma raiz estática independente. Para testá-la, execute `python3 -m http.server 4173 --directory homologacao-web` na raiz do repositório e abra `http://localhost:4173/app/`. Use os botões de teste do vendedor e do cliente em duas abas do mesmo navegador. Para conferir as ações administrativas, selecione Super Admin em uma terceira aba.
+O diretório `homologacao-web/` é uma raiz estática independente. Para testá-la, execute `python3 -m http.server 4173 --directory homologacao-web` na raiz do repositório e abra `http://localhost:4173/homologacao/`. Use os botões de teste do vendedor e do cliente em duas abas do mesmo navegador. Para conferir as ações administrativas, selecione Super Admin em uma terceira aba.
 
 - **Mapa** com Leaflet e OpenStreetMap, posição do vendedor, movimentação livre e trajeto percorrido em roxo.
 - **Conversa** com solicitação de parada, emojis, compartilhamento de localização por ação do cliente e resposta rápida **Tô chegando**.
@@ -18,7 +18,7 @@ As contas e comunicações deste diretório usam dados de teste no navegador. O 
 
 ## App instalável (PWA) na /homologacao
 
-Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
+Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `homologacao/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `homologacao/instalar-app.js` e `homologacao/instalar-app.css`.
 
 - O aviso aparece no `/homologacao` (e, sem sessão, na tela de entrada dele) e no login do site (`/cadastro?modo=entrar`, não na criação de conta nem no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
 - Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
