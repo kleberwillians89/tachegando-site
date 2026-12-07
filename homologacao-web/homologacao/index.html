@@ -29,8 +29,9 @@
   <style>
     [hidden] { display: none !important; }
     .entrada { width: min(100% - 36px, 472px); margin: clamp(24px, 8vh, 90px) auto; }
-    .entrada .logo img { height: 46px; width: auto; margin-bottom: 24px; }
+    .entrada .logo img { height: 38px; width: auto; margin-bottom: 24px; }
     .entrada h1 { color: var(--petroleo); font: 800 1.8rem/1.2 var(--fh); }
+    .entrada .acoes-mapa + p { margin-top: 18px; }
     .acoes-mapa { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .acoes-mapa .btn:disabled { cursor: default; opacity: 0.5; transform: none; }
     .mapa-vendedores { height: clamp(330px, 55vh, 620px); border-radius: 18px; overflow: hidden;
@@ -45,7 +46,7 @@
 <body class="painel" data-demo-access=enabled>
   <a class="skip" href="#principal">Pular para o conteúdo</a>
   <main id="login" class="pn-cd entrada">
-    <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-original-andando.svg?v=passos" alt="Tá Chegando"></a>
+    <a class="logo" href="/"><img src="/marca/logo/logo-compacta-tomate-andando.svg?v=passos" alt="Tá Chegando" width="196" height="38"></a>
     <span class="eyebrow">Homologação</span>
     <h1>Acesse o mapa</h1>
     <div class="acoes-mapa" aria-label="Contas de homologação" id="demoProfiles" hidden>
@@ -58,7 +59,7 @@
   </main>
   <div id="dashboard" class="pn-app" hidden>
     <aside class="pn-lat" aria-label="Navegação do painel">
-      <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-creme-andando.svg?v=passos" alt="Tá Chegando"></a>
+      <a class="logo" href="/"><img src="/marca/logo/logo-compacta-creme-andando.svg?v=passos" alt="Tá Chegando" width="196" height="38"></a>
       <nav class="pn-grupo" aria-label="Painel">
         <a class="pn-item" id="mapNav" href="#map" aria-current="page">Mapa</a>
         <a class="pn-item" id="productsNav" href="#produtos" hidden>Produtos</a>
@@ -68,7 +69,7 @@
     </aside>
     <div class="pn-col">
       <header class="pn-top">
-        <a class="logo" href="/"><img src="/marca/logo/logo-horizontal-original-andando.svg?v=passos" alt="Tá Chegando"></a>
+        <a class="logo" href="/"><img src="/marca/logo/logo-compacta-tomate-andando.svg?v=passos" alt="Tá Chegando" width="196" height="38"></a>
         <p class="pn-top-t">Tá Chegando</p>
         <a class="btn sm" id="productsShortcut" href="#produtos" hidden>Produtos</a>
         <button type="button" class="btn sm" id="chatToggle" aria-controls="chatPanel" aria-expanded="false">Chat</button>
