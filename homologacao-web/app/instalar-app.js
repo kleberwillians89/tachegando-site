@@ -1,6 +1,6 @@
 /*
  * PWA do /app: registro do service worker, detecção de app instalado e aviso "Instalar o Tá Chegando".
- * Carregado SOMENTE por /app/index.html. Fora do /app este arquivo não faz nada.
+ * Carregado por /app/index.html e pela tela de login do site (/cadastro?modo=entrar). Em qualquer outra página não faz nada.
  *
  * Regras do aviso:
  *  - nunca aparece com o app já instalado (modo standalone) nem no desktop;
@@ -11,7 +11,12 @@
  */
 (() => {
     "use strict";
-    if (!/^\/app(\/|$)/.test(location.pathname)) return;
+    const query = new URLSearchParams(location.search);
+    const onApp = /^\/app(\/|$)/.test(location.pathname);
+    // Tela de login do site (/cadastro?modo=entrar), sem ser retorno do Google; a de criar conta não recebe o aviso.
+    const onLogin = /^\/cadastro\/?$/.test(location.pathname) && query.get("modo") === "entrar" &&
+        !query.has("code") && !query.has("error") && !location.hash.includes("error");
+    if (!onApp && !onLogin) return;
 
     const KEY = "tc_install_hint";
     const KEY_DEVICE = "tc_pwa_device";
@@ -76,6 +81,20 @@
         };
         try { window.dispatchEvent(new CustomEvent("tc:pwa-event", { detail })); } catch { /* sem CustomEvent */ }
         try { if (typeof window.TCPwaTrack === "function") window.TCPwaTrack(detail); } catch { /* métrica nunca quebra o app */ }
+    }
+
+    // No login do site o navegador ainda não conhece o manifesto do app: declara aqui, só para quem vai ver o aviso.
+    if (onLogin) {
+        const add = (tag, attrs) => {
+            const el = document.createElement(tag);
+            Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+            document.head.appendChild(el);
+        };
+        add("link", { rel: "manifest", href: "/app/manifest.webmanifest" });
+        add("link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=3" });
+        add("meta", { name: "mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "apple-mobile-web-app-title", content: "Tá Chegando" });
     }
 
     // ---------- service worker ----------
@@ -308,6 +327,7 @@
     function ready() {
         const dash = document.getElementById("dashboard");
         const login = document.getElementById("login");
+        if (onLogin) return true;
         const landing = document.body.dataset.demoAccess === "enabled" || document.body.dataset.landing === "1";
         if (dash && !dash.hidden) return true;
         return landing && login && !login.hidden;
@@ -317,7 +337,7 @@
     function schedule() {
         if (finished || sheet || timer || !mayShow()) return;
         if (!ready()) return;
-        const delay = document.body.dataset.landing === "1" ? DELAY_LANDING_MS : DELAY_MS;
+        const delay = onLogin || document.body.dataset.landing === "1" ? DELAY_LANDING_MS : DELAY_MS;
         timer = setTimeout(() => {
             timer = null;
             if (ready() && mayShow() && !document.hidden) open();

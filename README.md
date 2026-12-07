@@ -18,9 +18,9 @@ As contas e comunicações deste diretório usam dados de teste no navegador. O 
 
 ## App instalável (PWA) no /app
 
-Somente o `/app` é um PWA; o site principal não muda. Manifesto em `homologacao-web/app/manifest.webmanifest` (`id` e `scope` `/app`, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
+Somente o `/app` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/app/manifest.webmanifest` (`id` e `start_url` `/app`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
 
-- O aviso aparece no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
+- O aviso aparece no `/app` (e, sem sessão, na tela de entrada dele) e no login do site (`/cadastro?modo=entrar`, não na criação de conta nem no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
 - Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
 - `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /app`). Arquivos novos do `/app` devem ficar planos em `homologacao-web/app/`, pois o `build-web.sh` copia sem subpastas.
 
