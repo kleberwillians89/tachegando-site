@@ -1,6 +1,6 @@
 /*
  * PWA da /homologacao: registro do service worker, detecção de app instalado e aviso "Instalar o Tá Chegando".
- * Carregado por /homologacao/index.html e pela tela de login do site (/cadastro?modo=entrar). Em qualquer outra página não faz nada.
+ * Carregado por /homologacao/index.html e pela tela de conta do site (/cadastro, em qualquer modo). Em qualquer outra página não faz nada.
  *
  * Regras do aviso:
  *  - nunca aparece com o app já instalado (modo standalone) nem no desktop;
@@ -13,8 +13,8 @@
     "use strict";
     const query = new URLSearchParams(location.search);
     const onApp = /^\/homologacao(\/|$)/.test(location.pathname);
-    // Tela de login do site (/cadastro?modo=entrar), sem ser retorno do Google; a de criar conta não recebe o aviso.
-    const onLogin = /^\/cadastro\/?$/.test(location.pathname) && query.get("modo") === "entrar" &&
+    // Telas de conta do site (/cadastro: entrar e criar conta), exceto o retorno do Google; as páginas institucionais não recebem o aviso.
+    const onLogin = /^\/cadastro\/?$/.test(location.pathname) &&
         !query.has("code") && !query.has("error") && !location.hash.includes("error");
     if (!onApp && !onLogin) return;
 
