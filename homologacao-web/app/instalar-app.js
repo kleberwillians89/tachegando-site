@@ -18,11 +18,11 @@
         !query.has("code") && !query.has("error") && !location.hash.includes("error");
     if (!onApp && !onLogin) return;
 
-    const KEY = "tc_install_hint";
+    const KEY = "tc_install_hint_v2"; // trocar o sufixo zera o contador de exibições em todos os aparelhos
     const KEY_DEVICE = "tc_pwa_device";
     const KEY_OPEN = "tc_pwa_open_day";
     const KEY_INSTALLED = "tc_pwa_installed";
-    const KEY_SESSION = "tc_install_hint_session";
+    const KEY_SESSION = "tc_install_hint_session_v2";
     const MAX_VIEWS = 2;
     const GAP_MS = 7 * 24 * 60 * 60 * 1000;
     const DELAY_MS = 3000;
