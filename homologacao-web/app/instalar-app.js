@@ -21,6 +21,7 @@
     const MAX_VIEWS = 2;
     const GAP_MS = 7 * 24 * 60 * 60 * 1000;
     const DELAY_MS = 3000;
+    const DELAY_LANDING_MS = 1200;
 
     const store = {
         get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -128,6 +129,16 @@
         if (s.n >= MAX_VIEWS) return false;
         return s.n === 0 || Date.now() - s.last >= GAP_MS;
     }
+    // O /app chama hold() quando não há sessão: true = fica na tela de entrada e mostra o aviso.
+    window.TCInstallHint = {
+        hold() {
+            if (finished || !mayShow()) return false;
+            document.body.dataset.landing = "1";
+            schedule();
+            return true;
+        },
+    };
+
     function countView() {
         const s = readState();
         store.set(KEY, JSON.stringify({ n: s.n + 1, last: Date.now() }));
@@ -293,23 +304,24 @@
     }
 
     // ---------- quando mostrar ----------
-    // Espera o painel (#dashboard) ou, no modo de homologação, a tela de acesso (#login) ficarem visíveis.
+    // Espera o painel (#dashboard) ou a tela de entrada (#login, no modo de homologação ou sem sessão) ficarem visíveis.
     function ready() {
         const dash = document.getElementById("dashboard");
         const login = document.getElementById("login");
-        const demo = document.body.dataset.demoAccess === "enabled";
+        const landing = document.body.dataset.demoAccess === "enabled" || document.body.dataset.landing === "1";
         if (dash && !dash.hidden) return true;
-        return demo && login && !login.hidden;
+        return landing && login && !login.hidden;
     }
 
     let timer = null;
     function schedule() {
         if (finished || sheet || timer || !mayShow()) return;
         if (!ready()) return;
+        const delay = document.body.dataset.landing === "1" ? DELAY_LANDING_MS : DELAY_MS;
         timer = setTimeout(() => {
             timer = null;
             if (ready() && mayShow() && !document.hidden) open();
-        }, DELAY_MS);
+        }, delay);
     }
 
     function start() {

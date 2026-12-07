@@ -266,6 +266,13 @@
     el("simulate").addEventListener("click", () => startMovement(true));
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", followVendor);
+    // Sem sessão o /app vai para o login do site, exceto quando o aviso de instalação
+    // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
+    function goToLogin() {
+        if (window.TCInstallHint?.hold()) return;
+        location.replace("/cadastro?modo=entrar");
+    }
+
     async function signOut(message = "") {
         if (!session || signingOut) return;
         signingOut = true;
@@ -306,7 +313,7 @@
         el("sellerStatus").textContent = "Compartilhamento desligado.";
         el("buyerStatus").textContent = "Aguardando um vendedor compartilhar a localização.";
         el("vendorChoice").hidden = true;
-        if (!demoAccess && !message) location.replace("/cadastro?modo=entrar");
+        if (!demoAccess && !message) goToLogin();
     }
     el("signOut").addEventListener("click", () => signOut());
 
@@ -324,7 +331,7 @@
         if (sessionError) throw new Error("Não foi possível recuperar sua sessão. Entre novamente.");
         if (!stored?.session) {
             if (demoAccess) return api.restoreSession();
-            location.replace("/cadastro?modo=entrar");
+            goToLogin();
             return null;
         }
 
