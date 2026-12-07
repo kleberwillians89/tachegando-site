@@ -22,7 +22,8 @@ Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam par
 
 - O aviso aparece no `/homologacao` (e, sem sessão, na tela de entrada dele) e no login do site (`/cadastro?modo=entrar`, não na criação de conta nem no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
 - Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
-- A `/homologacao` (antes `/homologacao`) está ativa, mas **não é linkada em nenhum lugar do site** (nem "Entrar", nem rodapé, nem depois do login) e sai com `noindex`. O acesso é só pela URL. O caminho `/homologacao` fica livre para o aplicativo de verdade.
+- A `/homologacao` é publicada com os perfis de teste (vendedor, cliente e Super Admin). Esse modo é local ao navegador e não usa dados reais.
+- A `/homologacao` (antes `/app`) está ativa, mas **não é linkada em nenhum lugar do site** (nem "Entrar", nem rodapé, nem depois do login) e sai com `noindex`. O acesso é só pela URL. O caminho `/homologacao` fica livre para o aplicativo de verdade.
 - `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /homologacao`). Arquivos novos do `/homologacao` devem ficar planos em `homologacao-web/homologacao/`, pois o `build-web.sh` copia sem subpastas.
 
 ## GPS com a tela bloqueada
