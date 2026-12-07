@@ -266,7 +266,7 @@
     el("simulate").addEventListener("click", () => startMovement(true));
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", followVendor);
-    // Sem sessão o /app vai para o login do site, exceto quando o aviso de instalação
+    // Sem sessão o /homologacao vai para o login do site, exceto quando o aviso de instalação
     // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
     function goToLogin() {
         if (window.TCInstallHint?.hold()) return;

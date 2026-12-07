@@ -1,6 +1,6 @@
 /*
- * PWA do /app: registro do service worker, detecção de app instalado e aviso "Instalar o Tá Chegando".
- * Carregado por /app/index.html e pela tela de login do site (/cadastro?modo=entrar). Em qualquer outra página não faz nada.
+ * PWA da /homologacao: registro do service worker, detecção de app instalado e aviso "Instalar o Tá Chegando".
+ * Carregado por /homologacao/index.html e pela tela de login do site (/cadastro?modo=entrar). Em qualquer outra página não faz nada.
  *
  * Regras do aviso:
  *  - nunca aparece com o app já instalado (modo standalone) nem no desktop;
@@ -12,7 +12,7 @@
 (() => {
     "use strict";
     const query = new URLSearchParams(location.search);
-    const onApp = /^\/app(\/|$)/.test(location.pathname);
+    const onApp = /^\/homologacao(\/|$)/.test(location.pathname);
     // Tela de login do site (/cadastro?modo=entrar), sem ser retorno do Google; a de criar conta não recebe o aviso.
     const onLogin = /^\/cadastro\/?$/.test(location.pathname) && query.get("modo") === "entrar" &&
         !query.has("code") && !query.has("error") && !location.hash.includes("error");
@@ -90,7 +90,7 @@
             Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
             document.head.appendChild(el);
         };
-        add("link", { rel: "manifest", href: "/app/manifest.webmanifest" });
+        add("link", { rel: "manifest", href: "/homologacao/manifest.webmanifest" });
         add("link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=3" });
         add("meta", { name: "mobile-web-app-capable", content: "yes" });
         add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
@@ -100,15 +100,15 @@
     // ---------- service worker ----------
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-            navigator.serviceWorker.register("/app/sw.js", { scope: "/app" })
-                .catch(() => navigator.serviceWorker.register("/app/sw.js").catch(() => {}));
+            navigator.serviceWorker.register("/homologacao/sw.js", { scope: "/homologacao" })
+                .catch(() => navigator.serviceWorker.register("/homologacao/sw.js").catch(() => {}));
         });
     }
 
     // ---------- app instalado: ajustes de tela cheia ----------
     if (standalone) {
         document.documentElement.classList.add("tc-standalone");
-        document.querySelectorAll('a.logo[href="/"]').forEach((a) => a.setAttribute("href", "/app"));
+        document.querySelectorAll('a.logo[href="/"]').forEach((a) => a.setAttribute("href", "/homologacao"));
         const day = new Date().toISOString().slice(0, 10);
         if (store.get(KEY_OPEN) !== day) {
             store.set(KEY_OPEN, day);
@@ -148,7 +148,7 @@
         if (s.n >= MAX_VIEWS) return false;
         return s.n === 0 || Date.now() - s.last >= GAP_MS;
     }
-    // O /app chama hold() quando não há sessão: true = fica na tela de entrada e mostra o aviso.
+    // O /homologacao chama hold() quando não há sessão: true = fica na tela de entrada e mostra o aviso.
     window.TCInstallHint = {
         hold() {
             if (finished || !mayShow()) return false;

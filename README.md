@@ -16,13 +16,14 @@ O diretório `homologacao-web/` é uma raiz estática independente. Para testá-
 
 As contas e comunicações deste diretório usam dados de teste no navegador. O piloto entre dispositivos depende da conexão ao Supabase e da validação das permissões por conta e perfil. O provedor Google precisa ser habilitado no projeto de autenticação que for usado pelo piloto.
 
-## App instalável (PWA) no /app
+## App instalável (PWA) na /homologacao
 
-Somente o `/app` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/app/manifest.webmanifest` (`id` e `start_url` `/app`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
+Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `app/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `app/instalar-app.js` e `app/instalar-app.css`.
 
-- O aviso aparece no `/app` (e, sem sessão, na tela de entrada dele) e no login do site (`/cadastro?modo=entrar`, não na criação de conta nem no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
+- O aviso aparece no `/homologacao` (e, sem sessão, na tela de entrada dele) e no login do site (`/cadastro?modo=entrar`, não na criação de conta nem no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
 - Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
-- `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /app`). Arquivos novos do `/app` devem ficar planos em `homologacao-web/app/`, pois o `build-web.sh` copia sem subpastas.
+- A `/homologacao` (antes `/homologacao`) está ativa, mas **não é linkada em nenhum lugar do site** (nem "Entrar", nem rodapé, nem depois do login) e sai com `noindex`. O acesso é só pela URL. O caminho `/homologacao` fica livre para o aplicativo de verdade.
+- `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /homologacao`). Arquivos novos do `/homologacao` devem ficar planos em `homologacao-web/homologacao/`, pois o `build-web.sh` copia sem subpastas.
 
 ## GPS com a tela bloqueada
 

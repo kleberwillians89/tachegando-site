@@ -112,7 +112,15 @@
       ]
     },
     {
-      "source": "/app/manifest.webmanifest",
+      "source": "/homologacao",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/homologacao/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/homologacao/manifest.webmanifest",
       "headers": [
         {
           "key": "Content-Type",
@@ -121,11 +129,11 @@
       ]
     },
     {
-      "source": "/app/sw.js",
+      "source": "/homologacao/sw.js",
       "headers": [
         {
           "key": "Service-Worker-Allowed",
-          "value": "/app"
+          "value": "/homologacao"
         },
         {
           "key": "Cache-Control",

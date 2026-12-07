@@ -1,9 +1,9 @@
 {
-  "id": "/app",
+  "id": "/homologacao",
   "name": "Tá Chegando",
   "short_name": "Tá Chegando",
   "description": "Veja quem está vendendo perto de você e acompanhe a rota ao vivo no mapa.",
-  "start_url": "/app",
+  "start_url": "/homologacao",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -15,7 +15,7 @@
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/homologacao/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/homologacao/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

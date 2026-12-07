@@ -1,4 +1,4 @@
-/* Aviso "Instalar o Tá Chegando" (bottom sheet) e ajustes do app em tela cheia. Só carregado pelo /app. */
+/* Aviso "Instalar o Tá Chegando" (bottom sheet) e ajustes do app em tela cheia. Só carregado pela /homologacao. */
 
 .tc-ih { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
 .tc-ih-fundo {

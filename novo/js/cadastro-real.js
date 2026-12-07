@@ -199,7 +199,6 @@
     }
     await finalize(user, method);
     visibleUserId = user.id;
-    location.replace('/app/');
   }
   function createGoogleClient() {
     // Isola o verificador PKCE no navegador que iniciou o fluxo e preserva os links de e-mail existentes.
