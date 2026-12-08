@@ -39,3 +39,15 @@ test("painel de vendedores: a lista abre em cascata e termina visível", async (
     await expect(c.locator("#vendorPanel")).toHaveAttribute("data-state", "mid");
     expect(c.erros).toEqual([]);
 });
+
+test("aba Buscar: os cartões entram em cascata e terminam visíveis", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await v.click("#simulate");
+    const c = await abrir(context, "consumer");
+    await expect(c.locator("#vendorPanel")).toBeVisible({ timeout: 15_000 });
+    await aba(c, "buscar");
+    const cartoes = c.locator("#vendorList .cartao");
+    await expect(cartoes).toHaveCount(4);
+    await expect.poll(() => cartoes.last().evaluate(n => getComputedStyle(n).opacity)).toBe("1");
+    expect(c.erros).toEqual([]);
+});

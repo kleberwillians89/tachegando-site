@@ -254,6 +254,14 @@
         }).observe(painelVend, { attributes: true, attributeFilter: ["data-state", "hidden"] });
     }
 
+    // ---------- aba Buscar: a lista de vendedores entra em cascata ao abrir a aba ----------
+    // A lista é redesenhada a cada atualização do mapa, então anima só na entrada na aba, nunca no redesenho.
+    window.appShell?.onView?.(view => {
+        if (view !== "buscar") return;
+        const cartoes = [...document.querySelectorAll("#vendorList .cartao")].slice(0, 6);
+        anima(cartoes, { opacity: [0, 1], transform: ["translateY(14px)", "translateY(0)"] }, { ...MOLA.viva, delay: M?.stagger(0.05) });
+    });
+
     // ---------- Perfil: a barra dos dias grátis enche ao abrir ----------
     const barra = el("faixaProgresso");
     window.appShell?.onView?.(view => {
