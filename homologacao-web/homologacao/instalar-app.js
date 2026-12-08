@@ -97,11 +97,42 @@
         add("meta", { name: "apple-mobile-web-app-title", content: "Tá Chegando" });
     }
 
-    // ---------- service worker ----------
+    // ---------- service worker e atualização silenciosa ----------
+    // O sw.js muda a cada deploy. Quando o navegador instala a versão nova com o app aberto, o app se recarrega
+    // sozinho, sem aviso, na primeira hora segura (vendedor ao vivo espera). A busca por versão nova é um pedido
+    // minúsculo do sw.js, feito só quando o app volta para a tela (no máximo a cada 30 min), nunca em intervalo.
     if ("serviceWorker" in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;
+        let registration = null;
+        let pending = false;
+        let lastCheck = Date.now();
+        const aovivo = () => document.getElementById("sellerControls")?.dataset.state === "live";
+        function reloadIfPending() {
+            if (!pending || aovivo()) return;
+            let last = 0;
+            try { last = Number(sessionStorage.getItem("tc_sw_reload")) || 0; } catch { /* ignora */ }
+            if (Date.now() - last < 60_000) return;
+            try { sessionStorage.setItem("tc_sw_reload", String(Date.now())); } catch { /* ignora */ }
+            location.reload();
+        }
         window.addEventListener("load", () => {
             navigator.serviceWorker.register("/homologacao/sw.js", { scope: "/homologacao" })
-                .catch(() => navigator.serviceWorker.register("/homologacao/sw.js").catch(() => {}));
+                .catch(() => navigator.serviceWorker.register("/homologacao/sw.js"))
+                .then((reg) => { registration = reg || null; })
+                .catch(() => {});
+        });
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (!hadController) return; // primeira instalação: nada para trocar
+            pending = true;
+            if (document.hidden) reloadIfPending();
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) { reloadIfPending(); return; }
+            if (pending) { reloadIfPending(); return; }
+            if (registration && Date.now() - lastCheck > 30 * 60_000) {
+                lastCheck = Date.now();
+                registration.update().catch(() => {});
+            }
         });
     }
 

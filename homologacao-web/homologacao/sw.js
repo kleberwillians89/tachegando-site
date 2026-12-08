@@ -3,7 +3,8 @@
  * Só serve para o app ser instalável e mostrar uma tela amigável sem internet.
  * Não guarda em cache mapa, login, chat nem dados: tudo isso vai sempre à rede.
  */
-const VERSAO = "tc-app-v7";
+// __BUILD__ vira o código do deploy no build-web.sh: cada versão nova muda este arquivo e o navegador a detecta sozinho.
+const VERSAO = "tc-app-v__BUILD__";
 // Endereço limpo: com cleanUrls a Vercel redireciona offline.html, e uma resposta redirecionada não pode ser servida como página.
 const OFFLINE_URL = "/homologacao/offline";
 

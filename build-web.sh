@@ -12,3 +12,8 @@ done
 sed -i -e 's/ data-demo-access=enabled//' -e 's#<span class="chip-teste[^>]*>[^<]*</span>##g' novo/app/index.html
 sed -i 's#<title>Tá Chegando · Teste</title>#<title>Tá Chegando</title>#' novo/app/index.html
 rm -f novo/app/design-system.html
+
+# Cada deploy muda o sw.js (código do commit, ou a hora em build local): é assim que o app instalado percebe versão nova.
+BUILD="${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}"
+BUILD="$(printf %s "$BUILD" | cut -c1-12)"
+sed -i "s#__BUILD__#$BUILD#" novo/homologacao/sw.js novo/app/sw.js
