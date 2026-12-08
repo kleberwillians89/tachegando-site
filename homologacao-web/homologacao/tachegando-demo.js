@@ -35,11 +35,14 @@
     const catalog = window.tachegandoDemoCatalog;
     const profileKey = "tachegando-homologacao:perfil";
     const sessionKey = "tachegando-homologacao:sessao";
-    // localStorage: a sessão de teste sobrevive a fechar e abrir o app (sessionStorage some ao fechar).
+    // App instalado (tela de início): a sessão de teste fica em localStorage e sobrevive a fechar e abrir o app.
+    // Em abas do navegador continua em sessionStorage, para abrir vendedor e cliente lado a lado sem um entrar no outro.
+    const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const area = () => instalado ? localStorage : sessionStorage;
     const store = {
-        get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-        set(k, v) { try { localStorage.setItem(k, v); } catch { /* sem armazenamento: vale só nesta visita */ } },
-        remove(k) { try { localStorage.removeItem(k); } catch { /* ignora */ } },
+        get(k) { try { return area().getItem(k); } catch { return null; } },
+        set(k, v) { try { area().setItem(k, v); } catch { /* sem armazenamento: vale só nesta visita */ } },
+        remove(k) { try { area().removeItem(k); } catch { /* ignora */ } },
     };
     const channel = new BroadcastChannel("tachegando-homologacao-v1");
     const accessEvents = new BroadcastChannel("tachegando-homologacao-acesso");

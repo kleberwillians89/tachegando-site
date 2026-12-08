@@ -42,6 +42,8 @@ test("vendedor: produto aceita nome sem preço e sem estoque", async ({ context 
 
 test("vendedor: reabrir o app mantém a entrada e não repete a folha de localização", async ({ context }) => {
     await context.clearPermissions();
+    // App instalado na tela de início (modo standalone).
+    await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
     const v = await abrir(context, "vendor");
     await expect(v.locator("#locSkip")).toBeVisible();
     await v.click("#locSkip");
