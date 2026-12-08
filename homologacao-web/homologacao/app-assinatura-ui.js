@@ -1,0 +1,374 @@
+/* Telas da assinatura do vendedor: faixa de aviso, acesso pausado, plano, pagamento (Pix e cartão),
+ * minha assinatura e o simulador da equipe. A régua e o "gateway" estão em app-assinatura.js. */
+(() => {
+    const el = id => document.getElementById(id);
+    const A = window.TCAssinatura;
+    let current = null;      // estado atual (para os bloqueios dos outros módulos)
+
+    const text = (tag, value, className = "") => {
+        const node = document.createElement(tag);
+        node.textContent = value;
+        if (className) node.className = className;
+        return node;
+    };
+    const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+    const metodoNome = sub => sub.method === "card" && sub.card ? sub.card.brand + " final " + sub.card.last4 : sub.method === "pix" ? "Pix" : "Nenhuma ainda";
+
+    function start(session) {
+        const shell = window.appShell;
+        const api = A.mock(session.user.id);
+        const events = new AbortController();
+        const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: events.signal });
+        let sub = null;
+        let st = null;
+        let payWatch = null;      // id do último pagamento quando abrimos o pagamento; mudou = pagou
+        let pixTimer;
+        let mode = "pagar";       // "pagar" ou "trocar" (só cartão)
+        let busy = false;
+        let lastAviso = "";
+
+        // ---------- texto de cada estado ----------
+        // Cartão fixo no Perfil (nunca fixo sobre o mapa).
+        function faixa() {
+            const diaFim = A.dia(st.venceEm || 0);
+            switch (st.code) {
+                case "teste": return { tom: "info", texto: "Teste grátis: faltam " + plural(st.dias, "dia", "dias") + ".", botao: "Ver plano", acao: openPlano };
+                case "teste_acabando": return { tom: "alerta", texto: st.dias <= 1 ? "Seu teste grátis termina hoje." : "Seu teste grátis termina em " + st.dias + " dias.", botao: "Assinar", acao: openPlano };
+                case "vencendo": return { tom: "alerta", texto: "Sua cobrança vence em " + plural(st.dias, "dia", "dias") + ". Pague o Pix para não pausar.", botao: "Pagar Pix", acao: () => openPagamento() };
+                case "atrasado": return { tom: "alerta", texto: "Pagamento pendente desde " + diaFim + ". Regularize para não perder o acesso.", botao: "Pagar agora", acao: () => openPagamento() };
+                case "ultimo_aviso": return { tom: "erro", texto: "Em até " + st.horasParaBloquear + "h seu acesso será pausado.", botao: "Pagar agora", acao: () => openPagamento() };
+                case "ativo": return st.cancelando ? { tom: "info", texto: "Assinatura cancelada. Seu acesso vai até " + diaFim + ".", botao: "Reativar", acao: reativar } : null;
+                default: return null;
+            }
+        }
+        function avisos() {
+            const dia = A.dia(st.venceEm || 0);
+            const list = [];
+            const push = (id, icon, title, body, at = Date.now()) => list.push({ id: "bill-" + id, icon, title, text: body, at, go: "perfil" });
+            switch (st.code) {
+                case "teste": push("teste-" + dia, "i-relogio", "Teste grátis até " + dia, "Depois, R$ 49,90 por mês, sem comissão por venda."); break;
+                case "teste_acabando": push("acabando-" + st.dias, "i-relogio", st.dias <= 1 ? "Seu teste termina hoje" : "Seu teste termina em " + st.dias + " dias", "Assine para continuar aparecendo no mapa."); break;
+                case "vencendo": push("vencendo-" + st.dias, "i-pix", "Sua cobrança vence em " + plural(st.dias, "dia", "dias"), "Gere o Pix no seu perfil e pague a tempo."); break;
+                case "atrasado": push("atrasado-" + dia, "i-alerta", "Pagamento pendente", "Regularize para evitar que o acesso seja pausado.", Math.min(Date.now(), st.venceEm)); break;
+                case "ultimo_aviso": push("ultimo-" + dia, "i-alerta", "Em até " + st.horasParaBloquear + "h você perde o acesso", "Pague agora para continuar usando o app.", Date.now()); break;
+                case "bloqueado": push("bloqueado-" + dia, "i-cadeado", "Acesso pausado", "Pague a assinatura para voltar ao mapa.", st.venceEm + A.BLOQUEIO_HORAS * 3_600_000); break;
+                case "cancelado": push("cancelado-" + dia, "i-cadeado", "Assinatura cancelada", "Assine de novo quando quiser voltar.", st.venceEm); break;
+            }
+            const last = sub.payments[0];
+            if (last && Date.now() - last.at < 3 * 86_400_000) push("pago-" + last.id, "i-check", "Pagamento confirmado", "Próxima cobrança em " + A.dia(sub.paidUntil) + ".", last.at);
+            if (sub.declinedAt && Date.now() - sub.declinedAt < 3 * 86_400_000) push("recusado-" + sub.declinedAt, "i-alerta", "Cartão recusado", "O banco recusou o cartão. Tente outro ou pague com Pix.", sub.declinedAt);
+            return list;
+        }
+
+        // ---------- pintura ----------
+        function repaint() {
+            if (!st) return;
+            const f = faixa();
+            const bar = el("faixaAssinatura");
+            bar.hidden = !f;
+            if (f) {
+                bar.dataset.tom = f.tom;
+                el("faixaTexto").textContent = f.texto;
+                el("faixaBotao").textContent = f.botao;
+                el("faixaBotao").onclick = f.acao;
+            }
+            el("acessoPausado").hidden = !(st.bloqueado && shell.view !== "perfil");
+            el("dashboard").toggleAttribute("data-bloqueado", st.bloqueado);
+        }
+        function paint(next) {
+            sub = next;
+            const before = current?.code;
+            st = A.estado(sub);
+            current = st;
+            document.body.dataset.assinatura = st.code;
+            const valor = {
+                teste: "Teste · " + plural(st.dias ?? 0, "dia", "dias"), teste_acabando: "Teste · " + plural(st.dias ?? 0, "dia", "dias"),
+                ativo: st.cancelando ? "Cancelada" : "Em dia", vencendo: "Vence em " + plural(st.dias ?? 0, "dia", "dias"),
+                atrasado: "Pendente", ultimo_aviso: "Pendente", bloqueado: "Pausada", cancelado: "Cancelada",
+            }[st.code];
+            el("profileSubValue").textContent = valor;
+            if (st.bloqueado) {
+                const cancelado = st.code === "cancelado";
+                el("bloqueioTitulo").textContent = cancelado ? "Sua assinatura foi cancelada" : "Seu acesso está pausado";
+                el("bloqueioTexto").textContent = cancelado
+                    ? "O período que você pagou terminou. Assine de novo para voltar ao mapa, receber chamados e editar seus produtos."
+                    : "Não conseguimos confirmar o pagamento de R$ 49,90. Por enquanto você não aparece no mapa, não recebe chamados e não edita produtos. Pagou, libera na hora.";
+                el("bloqueioPagar").textContent = cancelado ? "Assinar de novo · R$ 49,90" : "Pagar agora · R$ 49,90";
+            }
+            repaint();
+            // Avisos do sino (mesmo formato dos avisos do app).
+            const list = avisos();
+            const signature = JSON.stringify(list.map(item => item.id));
+            if (signature !== lastAviso) { lastAviso = signature; document.dispatchEvent(new CustomEvent("tc:avisos-extra", { detail: list })); }
+            // O bloqueio entrou agora: os módulos de rota e conversa param.
+            if (before !== st.code) document.dispatchEvent(new CustomEvent("tc:assinatura", { detail: { code: st.code, bloqueado: st.bloqueado } }));
+            if (payWatch !== null && sub.payments[0] && sub.payments[0].id !== payWatch) paid(sub.payments[0]);
+            avisoFinal();
+            if (shell.sheet.current === "assinatura") renderAssinatura();
+        }
+
+        // ---------- plano ----------
+        function comparar() {
+            const value = Number(String(el("planoVendas").value).replace(/\D/g, ""));
+            const out = el("planoComparacao");
+            if (!value) { out.textContent = "Digite um valor para comparar com uma comissão de 20% por venda (exemplo)."; return; }
+            const comissao = value * 0.2 * 100;
+            const diff = comissao - A.PRECO_CENTAVOS;
+            out.textContent = diff > 0
+                ? "Vendendo " + A.brl(value * 100) + ", uma comissão de 20% custaria " + A.brl(comissao) + ". Aqui são " + A.brl(A.PRECO_CENTAVOS) + ": sobram " + A.brl(diff) + " no seu bolso."
+                : "Vendendo " + A.brl(value * 100) + ", uma comissão de 20% custaria " + A.brl(comissao) + ". A taxa fixa compensa a partir de " + A.brl(A.PRECO_CENTAVOS * 5) + " por mês.";
+        }
+        // Mini LP em tela cheia. Tem entrada no histórico para o botão voltar do celular fechar só ela.
+        let lpAberta = false;
+        let afterLp = null;
+        function openPlano() {
+            if (lpAberta) return;
+            el("planoVendas").value = "";
+            comparar();
+            const trial = st.code === "teste" || st.code === "teste_acabando";
+            el("lpSub").textContent = trial ? "15 dias grátis. Sem comissão por venda." : "Sem comissão por venda. Cancele quando quiser.";
+            el("planoNota").textContent = trial
+                ? "Você não perde nenhum dia: o teste vai até " + A.dia(st.venceEm) + " e a cobrança só começa depois."
+                : "";
+            el("planoAssinar").textContent = st.bloqueado ? "Assinar de novo por R$ 49,90/mês" : "Assinar por R$ 49,90/mês";
+            shell.sheet.close();
+            // Espera a folha terminar de voltar no histórico antes de empilhar a LP.
+            shell.sheet.afterClose(() => {
+                lpAberta = true;
+                history.pushState({ lp: true }, "", location.href);
+                el("planoLp").hidden = false;
+                el("planoLp").querySelector(".lp-rolagem").scrollTop = 0;
+                el("lpAgoraNao").focus({ preventScroll: true });
+            });
+        }
+        function finishLp() {
+            lpAberta = false;
+            el("planoLp").hidden = true;
+            const next = afterLp;
+            afterLp = null;
+            next?.();
+        }
+        // after: o que fazer quando a LP já tiver saído do histórico (evita corrida com a folha de pagamento).
+        function closeLp(after) {
+            if (!lpAberta) { after?.(); return; }
+            afterLp = after ?? null;
+            if (history.state?.lp) history.back(); else finishLp();
+        }
+        function assinarDaLp() { closeLp(() => abrirPagamento()); }
+
+        // Aviso em folha, só quando falta menos de 24h (último dia do teste ou aviso final). Uma vez por situação.
+        const mostrados = new Set();
+        function avisoFinal() {
+            const ultimoDiaTeste = st.code === "teste_acabando" && st.dias <= 1;
+            if (!(st.code === "ultimo_aviso" || ultimoDiaTeste)) return;
+            const id = st.code + ":" + st.venceEm;
+            if (mostrados.has(id) || sessionStorage.getItem("tc_ass_aviso_" + id)) return;
+            if (shell.sheet.current !== null || lpAberta || el("dashboard").hidden) return;
+            mostrados.add(id);
+            try { sessionStorage.setItem("tc_ass_aviso_" + id, "1"); } catch {}
+            const pane = document.querySelector('[data-pane="aviso-assinatura"]');
+            pane.dataset.tom = st.code === "ultimo_aviso" ? "erro" : "alerta";
+            if (st.code === "ultimo_aviso") {
+                el("avisoTitulo").textContent = "Em até " + st.horasParaBloquear + "h seu acesso será pausado";
+                el("avisoTexto").textContent = "Seu pagamento está pendente. Pague agora para continuar aparecendo no mapa e recebendo chamados.";
+                el("avisoAcao").textContent = "Pagar agora";
+                avisoAcao = () => openPagamento();
+            } else {
+                el("avisoTitulo").textContent = "Seu teste grátis termina hoje";
+                el("avisoTexto").textContent = "Assine para continuar aparecendo no mapa e recebendo chamados. São R$ 49,90 por mês, sem comissão por venda.";
+                el("avisoAcao").textContent = "Ver plano";
+                avisoAcao = openPlano;
+            }
+            shell.sheet.open("aviso-assinatura", st.code === "ultimo_aviso" ? "Pagamento pendente" : "Teste grátis");
+        }
+        let avisoAcao = () => {};
+
+        // ---------- pagamento ----------
+        function setMetodo(metodo) {
+            for (const button of el("payMethod").children) button.setAttribute("aria-checked", String(button.dataset.metodo === metodo));
+            el("payPix").hidden = metodo !== "pix";
+            el("payCard").hidden = metodo !== "card";
+            el("cardPagar").textContent = mode === "trocar" ? "Salvar cartão" : "Pagar R$ 49,90";
+        }
+        function resetPix() {
+            clearInterval(pixTimer);
+            el("payPixCaixa").hidden = true;
+            el("payPixGerar").hidden = false;
+            el("payPixQr").replaceChildren();
+        }
+        function openPagamento(how = "pagar", metodo = "pix") { closeLp(() => abrirPagamento(how, metodo)); }
+        function abrirPagamento(how = "pagar", metodo = "pix") {
+            mode = how;
+            payWatch = how === "pagar" ? (sub.payments[0]?.id ?? "") : null;
+            resetPix();
+            el("payCard").reset();
+            el("cardErro").hidden = true;
+            el("payMethod").hidden = how === "trocar";
+            el("payPixTexto").textContent = "Pague pelo app do seu banco. A confirmação chega sozinha, em segundos.";
+            setMetodo(how === "trocar" ? "card" : metodo);
+            shell.sheet.open("pagamento", how === "trocar" ? "Trocar cartão" : "Pagamento");
+        }
+        async function gerarPix() {
+            if (busy) return;
+            busy = true;
+            el("payPixGerar").disabled = true;
+            try {
+                const pix = await api.pagarPix();
+                el("payPixQr").innerHTML = pix.qr;
+                el("payPixCodigo").value = pix.code;
+                el("payPixCaixa").hidden = false;
+                el("payPixGerar").hidden = true;
+                const tick = () => {
+                    const left = Math.max(0, pix.expiresAt - Date.now());
+                    el("payPixEspera").textContent = left
+                        ? "Aguardando o pagamento… expira em " + String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0")
+                        : "Este Pix expirou. Gere outro.";
+                };
+                tick();
+                clearInterval(pixTimer);
+                pixTimer = setInterval(tick, 1000);
+            } catch (error) { shell.toast(error.message, true); }
+            finally { busy = false; el("payPixGerar").disabled = false; }
+        }
+        async function copiarPix() {
+            try { await navigator.clipboard.writeText(el("payPixCodigo").value); shell.toast("Código copiado."); }
+            catch { el("payPixCodigo").select(); shell.toast("Selecione e copie o código."); }
+        }
+        function paid(payment) {
+            payWatch = null;
+            resetPix();
+            el("assinadoTexto").textContent = "Pagamento de " + A.brl(payment.amountCents) + " confirmado. Próxima cobrança em " + A.dia(sub.paidUntil) + ".";
+            shell.sheet.open("assinado", "Tudo certo");
+        }
+        async function pagarCartao(event) {
+            event.preventDefault();
+            if (busy) return;
+            const card = { number: el("cardNumber").value, expiry: el("cardExpiry").value, cvv: el("cardCvv").value, name: el("cardName").value, cpf: el("cardCpf").value };
+            const erro = el("cardErro");
+            erro.hidden = true;
+            busy = true;
+            el("cardPagar").disabled = true;
+            el("cardPagar").setAttribute("aria-busy", "true");
+            try {
+                if (mode === "trocar") {
+                    await api.trocarCartao(card);
+                    shell.sheet.close("pagamento");
+                    shell.toast("Cartão atualizado.");
+                } else {
+                    const payment = await api.pagarCartao(card);
+                    if (payWatch !== null) paid(payment);
+                }
+            } catch (error) {
+                erro.textContent = error.message;
+                erro.hidden = false;
+            } finally { busy = false; el("cardPagar").disabled = false; el("cardPagar").removeAttribute("aria-busy"); }
+        }
+
+        // ---------- minha assinatura ----------
+        function renderAssinatura() {
+            const selo = el("assinSelo");
+            const tom = { ativo: "ok", teste: "ok", teste_acabando: "alerta", vencendo: "alerta", atrasado: "alerta", ultimo_aviso: "erro", bloqueado: "erro", cancelado: "erro" }[st.code];
+            selo.className = "selo " + tom;
+            selo.textContent = { teste: "Teste grátis", teste_acabando: "Teste acabando", ativo: st.cancelando ? "Cancelada" : "Em dia", vencendo: "Vence em breve", atrasado: "Pagamento pendente", ultimo_aviso: "Último aviso", bloqueado: "Acesso pausado", cancelado: "Cancelada" }[st.code];
+            const titulo = { teste: "Faltam " + plural(st.dias ?? 0, "dia", "dias") + " de teste", teste_acabando: "Faltam " + plural(st.dias ?? 0, "dia", "dias") + " de teste",
+                ativo: st.cancelando ? "Acesso até " + A.dia(st.venceEm || 0) : "Próxima cobrança em " + A.dia(st.venceEm || 0), vencendo: "Vence em " + A.dia(st.venceEm || 0),
+                atrasado: "Pendente desde " + A.dia(st.venceEm || 0), ultimo_aviso: "Em até " + st.horasParaBloquear + "h o acesso é pausado", bloqueado: "Acesso pausado", cancelado: "Assinatura cancelada" }[st.code];
+            el("assinTitulo").textContent = titulo;
+            el("assinTexto").textContent = (st.code === "teste" || st.code === "teste_acabando")
+                ? "Depois do teste: R$ 49,90 por mês, sem comissão por venda."
+                : "R$ 49,90 por mês, sem comissão por venda.";
+            const actions = el("assinAcoes");
+            const button = (label, kind, action) => { const b = text("button", label, "btn " + kind + " cheio"); b.type = "button"; b.addEventListener("click", action); return b; };
+            const buttons = [];
+            if (st.code === "teste" || st.code === "teste_acabando") buttons.push(button("Assinar agora", "brand", openPlano));
+            else if (st.bloqueado) buttons.push(button(st.code === "cancelado" ? "Assinar de novo" : "Pagar agora", "brand", () => openPagamento()));
+            else if (st.cancelando) buttons.push(button("Reativar assinatura", "brand", reativar));
+            else if (st.atraso || st.code === "vencendo") buttons.push(button("Pagar agora", "brand", () => openPagamento()));
+            if (sub.paidUntil && !st.bloqueado) buttons.push(button("Trocar forma de pagamento", "claro", () => openPagamento("trocar")));
+            actions.replaceChildren(...buttons);
+            el("assinMetodo").textContent = metodoNome(sub);
+            const history = sub.payments.map(payment => {
+                const li = document.createElement("li");
+                const left = document.createElement("div");
+                left.append(text("b", A.brl(payment.amountCents)), text("small", new Date(payment.at).toLocaleDateString("pt-BR") + " · " + (payment.method === "pix" ? "Pix" : (payment.card?.brand ?? "Cartão") + " final " + (payment.card?.last4 ?? ""))));
+                li.append(left, text("span", "Pago", "selo ok"));
+                return li;
+            });
+            if (!history.length) history.push(text("li", "Nenhum pagamento ainda.", "pagamentos-vazio"));
+            el("assinHistorico").replaceChildren(...history);
+            el("assinCancelar").hidden = !(sub.paidUntil > Date.now() && !sub.cancelAt);
+        }
+        function openAssinatura() { renderAssinatura(); shell.sheet.open("assinatura", "Minha assinatura"); }
+        async function cancelar() {
+            const ok = await shell.confirm({ title: "Cancelar assinatura?", text: "Você continua com acesso até " + A.dia(sub.paidUntil) + ", que é o fim do período já pago. Depois disso o app fica pausado.", ok: "Cancelar assinatura" });
+            if (!ok) return;
+            try { await api.cancelar(); shell.toast("Assinatura cancelada."); } catch (error) { shell.toast(error.message, true); }
+        }
+        async function reativar() {
+            try { await api.reativar(); shell.sheet.close("assinatura"); shell.toast("Assinatura reativada."); } catch (error) { shell.toast(error.message, true); }
+        }
+
+        // ---------- ligações ----------
+        el("profileBilling").hidden = false;
+        el("profileSim").hidden = !document.body.matches("[data-demo-access=enabled]");
+        listen(el("profileSub"), "click", openAssinatura);
+        listen(el("planoVendas"), "input", comparar);
+        listen(el("planoAssinar"), "click", assinarDaLp);
+        listen(el("lpFechar"), "click", () => closeLp());
+        listen(el("lpAgoraNao"), "click", () => closeLp());
+        listen(el("avisoAcao"), "click", () => avisoAcao());
+        listen(window, "popstate", () => { if (lpAberta && !history.state?.lp) finishLp(); });
+        listen(document, "keydown", event => { if (event.key === "Escape" && lpAberta && shell.sheet.current === null) closeLp(); });
+        listen(el("payMethod"), "click", event => { const b = event.target.closest("[data-metodo]"); if (b) setMetodo(b.dataset.metodo); });
+        listen(el("payPixGerar"), "click", gerarPix);
+        listen(el("payPixCopiar"), "click", copiarPix);
+        listen(el("payPixSimular"), "click", () => api.simularPixPago().catch(error => shell.toast(error.message, true)));
+        listen(el("payCard"), "submit", pagarCartao);
+        listen(el("assinCancelar"), "click", cancelar);
+        listen(el("bloqueioPagar"), "click", () => openPagamento());
+        listen(el("bloqueioPerfil"), "click", () => shell.go("perfil"));
+        listen(el("profileSim"), "click", async event => {
+            const b = event.target.closest("[data-sim]");
+            if (!b) return;
+            try { await api.simular(b.dataset.sim === "dia1" ? "dia1" : b.dataset.sim); shell.toast("Simulação aplicada."); } catch (error) { shell.toast(error.message, true); }
+        });
+        listen(document, "app:sheetclose", event => {
+            if (event.detail.pane === "pagamento") { payWatch = null; resetPix(); }
+        });
+        // Máscaras: cartão, validade e CPF.
+        listen(el("cardNumber"), "input", event => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 19).replace(/(.{4})/g, "$1 ").trim(); });
+        listen(el("cardExpiry"), "input", event => { const d = event.target.value.replace(/\D/g, "").slice(0, 4); event.target.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; });
+        listen(el("cardCvv"), "input", event => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 4); });
+        listen(el("cardCpf"), "input", event => {
+            const d = event.target.value.replace(/\D/g, "").slice(0, 11);
+            event.target.value = d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2");
+        });
+        const offView = shell.onView(repaint);
+        const unwatch = api.watch(paint);
+
+        return () => {
+            events.abort();
+            offView();
+            unwatch();
+            clearInterval(pixTimer);
+            api.dispose();
+            current = null;
+            delete document.body.dataset.assinatura;
+            if (lpAberta) { afterLp = null; finishLp(); }
+            el("faixaAssinatura").hidden = true;
+            el("acessoPausado").hidden = true;
+            el("profileBilling").hidden = true;
+            el("profileSim").hidden = true;
+                el("dashboard").removeAttribute("data-bloqueado");
+            document.dispatchEvent(new CustomEvent("tc:avisos-extra", { detail: [] }));
+            for (const pane of ["aviso-assinatura", "pagamento", "assinado", "assinatura"]) shell.sheet.close(pane);
+        };
+    }
+
+    window.TCAssinaturaUi = {
+        start,
+        // Os outros módulos (rota, conversa, produtos) perguntam antes de agir.
+        bloqueado: () => Boolean(current?.bloqueado),
+        aviso() { window.appShell.toast("Seu acesso está pausado. Pague a assinatura para continuar.", true); },
+    };
+})();

@@ -56,6 +56,26 @@ Quem entra com e-mail e senha usa o banco real (projeto Supabase do Tá Chegando
 
 O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_avisos.sql` (caixa de conversas, histórico, nome, avisos e gatilhos) e `20261208130000_tc_web_thread_expiracao_foto.sql` (expiração da localização e foto do vendedor). Ambas já aplicadas no projeto do Tá Chegando.
 
+## Assinatura do vendedor (protótipo)
+
+Plano único para vendedores: **R$ 49,90/mês, taxa fixa, sem comissão por venda**, com **15 dias grátis** e pagamento por **Pix ou cartão**. Clientes não pagam nada.
+
+- **Régua** (`homologacao/app-assinatura.js`, função `estado`): teste → em dia → atrasado (avisos) → **2 dias sem pagar: "em até 24h você perde o acesso"** → **3 dias: acesso pausado**. Pausado = o vendedor entra, mas só vê o Perfil e o pagamento; não fica online, não aparece no mapa, não responde chamados nem edita produtos. Pagou, libera na hora. Não é a suspensão do admin (essa derruba a sessão).
+- **Telas** (`app-assinatura-ui.js`): faixa de aviso, Plano com comparador, Pagamento (Pix com QR e copia e cola; cartão com validação), Minha assinatura (histórico, trocar forma de pagamento, cancelar), tela de acesso pausado e avisos no sino.
+- **Hoje é simulado**: o "gateway" é o `mock` do mesmo arquivo, guardado no navegador, e só roda nos perfis de teste (`/homologacao`). Em Perfil há o grupo "Simular assinatura (só no teste)" para pular para qualquer ponto da linha do tempo. Cartões de teste: `4242 4242 4242 4242` aprova e `4000 0000 0000 0002` é recusado. **Contas reais (`/app`) não têm cobrança**: nenhum vendedor real é bloqueado.
+- **Mercado Pago (próximo passo)**: o contrato do `mock` (`pagarPix`, `pagarCartao`, `trocarCartao`, `cancelar`, `reativar`, `historico`) é o que o adaptador real vai implementar. Rascunhos, nada aplicado nem publicado: `supabase/rascunhos/20261209000000_assinaturas.sql` (tabelas, régua no servidor, bloqueio em `tc_web_pilot`, avisos) e os esqueletos `supabase/functions/mp-assinatura` e `mp-webhook`. Cartão: Preapproval com teste grátis de 15 dias. Pix: pagamento avulso a cada ciclo (o Mercado Pago não tem Pix recorrente). O número do cartão nunca passa por aqui (Card Payment Brick) e o `MP_ACCESS_TOKEN` fica só como secret da função.
+- **Vendedores atuais**: ganham os 15 dias a partir do dia em que a cobrança ligar (não da data de cadastro).
+- **Textos públicos** (Termos, `vendedores.html`, `llms.txt`) ainda dizem que o preço não foi definido. Atualizar junto com o lançamento, com revisão do jurídico.
+
+## Notificações push (próximo passo)
+
+Hoje os avisos ficam no sino do app. A ideia é que **todos** virem notificação push (chamados, mensagens, vendedor por perto, cadastro, suspensão e a régua da assinatura), sem mudar as telas:
+
+- Todo aviso já nasce em `private.tc_web_notify(user, kind, title, body, go, ref)`. A mesma função passa a gravar também numa fila (`private.tc_web_push_outbox`), e uma Edge Function envia.
+- **Web Push** no PWA `/app`: chaves VAPID, inscrição pelo `sw.js` (eventos `push` e `notificationclick`, abrindo o destino `go`). No iPhone só funciona com o app instalado na tela inicial (iOS 16.4 ou mais), o que reforça o fluxo "Instalar app". Para o app nativo, reaproveitar as tabelas `private.push_*` que já existem no banco.
+- Pedir permissão com uma folha explicando o motivo, como na localização, nunca ao abrir o app. Preferências por tipo no Perfil; avisos de pagamento e bloqueio não podem ser desligados.
+- Os avisos de cobrança já usam `kind` com prefixo `billing_*` para entrar nesse mesmo caminho.
+
 ## GPS com a tela bloqueada
 
 O código do aplicativo do vendedor está no [repositório do app](https://github.com/EriclesSantos/app-tachegando/tree/entrega/gps-tela-bloqueada). O vendedor inicia a jornada no app e o GPS passa a ser transmitido em segundo plano no Android. O iPhone requer compilação e teste pelo Xcode. A validação de rua deve confirmar que o cliente continua recebendo posições com a tela do vendedor bloqueada e que **Parar GPS** encerra o compartilhamento.

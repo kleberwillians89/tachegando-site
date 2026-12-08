@@ -35,7 +35,10 @@
         const shell = window.appShell;
         const key = "tc_avisos_lidos_" + role;
         const born = Date.now();
-        let items = backend ? [] : (samples[role] ?? []).map(item => ({ ...item, at: born - item.ago }));
+        // Avisos próprios do app (ex.: assinatura) chegam por "tc:avisos-extra" e vêm antes dos demais.
+        let base = backend ? [] : (samples[role] ?? []).map(item => ({ ...item, at: born - item.ago }));
+        let extra = [];
+        let items = base;
         const events = new AbortController();
         const read = new Set(backend ? [] : JSON.parse(localStorage.getItem(key) || "[]"));
         const unread = () => items.filter(item => !read.has(item.id)).length;
@@ -45,7 +48,8 @@
             try {
                 const list = await backend.listar();
                 if (events.signal.aborted) return;
-                items = list;
+                base = list;
+                items = [...extra, ...base];
                 read.clear();
                 for (const item of list) if (item.read) read.add(item.id);
                 shell.setBell(unread());
@@ -114,6 +118,11 @@
             save();
             shell.setBell(0);
             if (backend && fresh.length) backend.marcarLidos(fresh).catch(() => {});
+        });
+        listen(document, "tc:avisos-extra", event => {
+            extra = event.detail ?? [];
+            items = [...extra, ...base];
+            shell.setBell(unread());
         });
         shell.setBell(unread());
         if (backend) {

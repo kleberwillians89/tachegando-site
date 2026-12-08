@@ -62,11 +62,24 @@
     <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-cartao" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+    <symbol id="i-pix" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h3v3m3 0v3h-3m-3 0v-3"/></symbol>
     <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
   </svg>
 
   <!-- Tela de entrada -->
-  <main id="login" class="entrada">
+  <!-- Carregando: evita piscar a tela de entrada ao recarregar. Spinner por até 3 s; depois, esqueleto do app. -->
+  <div class="boot" id="boot" role="status" aria-live="polite" aria-label="Carregando o Tá Chegando">
+    <span class="boot-spinner" aria-hidden="true"></span>
+    <div class="boot-esqueleto" aria-hidden="true">
+      <div class="boot-topo"><span class="esq redondo"></span><span class="boot-topo-tx"><span class="esq linha-p"></span><span class="esq linha-m"></span></span><span class="esq redondo"></span></div>
+      <div class="boot-corpo"><span class="esq bloco"></span><span class="esq bloco"></span><span class="esq bloco"></span></div>
+      <div class="boot-abas"><span class="esq redondo"></span><span class="esq redondo"></span><span class="esq redondo"></span><span class="esq redondo"></span></div>
+    </div>
+    <span class="sr">Carregando…</span>
+  </div>
+
+  <main id="login" class="entrada" hidden>
     <section class="entrada-hero">
       <div class="entrada-topo">
         <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-creme.svg" alt="Tá Chegando" width="196" height="38"></a>
@@ -243,9 +256,24 @@
           <button type="button" class="filtro" data-filter="consumer" aria-pressed="false">Clientes</button>
           <button type="button" class="filtro" data-filter="online" aria-pressed="false">Online</button>
           <button type="button" class="filtro" data-filter="suspended" aria-pressed="false">Suspensos</button>
+          <button type="button" class="filtro" data-filter="atraso" aria-pressed="false">Em atraso</button>
         </div>
         <p id="adminStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="adminProfiles"></div>
+      </section>
+
+      <!-- Acesso pausado por falta de pagamento: cobre as abas do vendedor, menos o Perfil -->
+      <section class="tela tela-bloqueio" id="acessoPausado" aria-labelledby="bloqueioTitulo" hidden>
+        <div class="vazio">
+          <span class="vazio-ico"><svg><use href="#i-cadeado"/></svg></span>
+          <b id="bloqueioTitulo">Seu acesso está pausado</b>
+          <p id="bloqueioTexto"></p>
+          <div class="form-acoes">
+            <button type="button" class="btn brand cheio" id="bloqueioPagar">Pagar agora</button>
+            <a class="btn claro cheio" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20minha%20assinatura%20do%20T%C3%A1%20Chegando." target="_blank" rel="noopener">Falar com o suporte</a>
+            <button type="button" class="btn claro cheio" id="bloqueioPerfil">Ver meu perfil</button>
+          </div>
+        </div>
       </section>
 
       <!-- Perfil (todos) -->
@@ -260,6 +288,14 @@
         </div>
         <div class="grupo" id="profileBusiness" hidden>
           <button type="button" class="linha" id="profileEdit"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Editar perfil</span><span class="linha-valor" id="profileEditValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="aviso-assinatura" id="faixaAssinatura" data-tom="info" role="status" hidden>
+          <svg aria-hidden="true"><use href="#i-relogio"/></svg>
+          <span id="faixaTexto"></span>
+          <button type="button" class="btn sm" id="faixaBotao">Ver plano</button>
+        </div>
+        <div class="grupo" id="profileBilling" hidden>
+          <button type="button" class="linha" id="profileSub"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx">Assinatura</span><span class="linha-valor" id="profileSubValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <div class="grupo" id="profileAccount"></div>
         <h3 class="secao-titulo">Preferências</h3>
@@ -283,12 +319,71 @@
         <div class="grupo">
           <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
         </div>
+        <div id="profileSim" hidden>
+          <h3 class="secao-titulo">Simular assinatura (só no teste)</h3>
+          <div class="grupo sim-grade">
+            <button type="button" class="btn claro sm" data-sim="dia1">Dia 1 do teste</button>
+            <button type="button" class="btn claro sm" data-sim="faltam3">Faltam 3 dias</button>
+            <button type="button" class="btn claro sm" data-sim="ultimoDia">Último dia</button>
+            <button type="button" class="btn claro sm" data-sim="atraso1">Atrasado 1 dia</button>
+            <button type="button" class="btn claro sm" data-sim="atraso2">Último aviso</button>
+            <button type="button" class="btn claro sm" data-sim="bloqueado">Bloqueado</button>
+            <button type="button" class="btn claro sm" data-sim="emDia">Em dia (cartão)</button>
+            <button type="button" class="btn claro sm" data-sim="pixVencendo">Pix vencendo</button>
+          </div>
+        </div>
         <p class="rodape-versao">Tá Chegando · versão de homologação</p>
       </section>
     </div>
 
     <nav class="tabbar" id="tabbar" aria-label="Navegação principal"></nav>
   </div>
+
+  <!-- Mini LP do plano do vendedor: tela cheia no app -->
+  <section class="lp" id="planoLp" role="dialog" aria-modal="true" aria-labelledby="lpTitulo" hidden>
+    <div class="lp-rolagem">
+      <header class="lp-hero">
+        <button type="button" class="icone-btn lp-fechar" id="lpFechar" aria-label="Fechar"><svg><use href="#i-fechar"/></svg></button>
+        <span class="lp-selo">Plano do vendedor</span>
+        <h2 id="lpTitulo">Venda mais.<br>Pague sempre o mesmo.</h2>
+        <p class="lp-preco"><b id="planoPreco">R$ 49,90</b><span>por mês</span></p>
+        <p class="lp-sub" id="lpSub">15 dias grátis. Sem comissão por venda.</p>
+      </header>
+      <div class="lp-corpo">
+        <h3>O que você leva</h3>
+        <ul class="lp-beneficios">
+          <li><span class="lp-ico"><svg><use href="#i-mapa"/></svg></span><div><b>Apareça para quem está por perto</b><p>Seu pin no mapa mostra que você está chegando, em tempo real.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-chat"/></svg></span><div><b>Receba chamados e converse</b><p>O cliente pede para você passar e a conversa fica guardada.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-caixa"/></svg></span><div><b>Mostre o que você vende</b><p>Produtos com nome e até 5 fotos, sem complicação de preço ou estoque.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-escudo"/></svg></span><div><b>100% de cada venda é seu</b><p>Sem comissão e sem taxa por pedido. Só um valor fixo por mês.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-relogio"/></svg></span><div><b>Cancele quando quiser</b><p>Sem fidelidade. Você usa até o fim do período que já pagou.</p></div></li>
+        </ul>
+        <h3>Taxa fixa ou comissão?</h3>
+        <div class="comparador">
+          <label class="campo" for="planoVendas"><span>Quanto você vende por mês? (R$)</span><input id="planoVendas" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3000"></label>
+          <p class="comparador-txt" id="planoComparacao" role="status">Digite um valor e compare com uma comissão de 20% por venda (exemplo).</p>
+        </div>
+        <h3>Como funciona</h3>
+        <ol class="lp-passos">
+          <li><b>Teste 15 dias grátis</b><p>Use tudo, sem pagar nada.</p></li>
+          <li><b>Assine quando quiser</b><p>Pix ou cartão, em menos de 1 minuto.</p></li>
+          <li><b>Venda sem susto</b><p>O preço não muda, não importa quanto você venda.</p></li>
+        </ol>
+        <h3>Dúvidas</h3>
+        <div class="lp-faq">
+          <details><summary>E se eu esquecer de pagar?</summary><p>A gente avisa. Passados 2 dias, avisamos que o acesso será pausado em até 24 horas. Pagou, libera na hora.</p></details>
+          <details><summary>Como eu pago?</summary><p>Pix, com QR code e copia e cola, ou cartão de crédito. A confirmação do Pix chega sozinha.</p></details>
+          <details><summary>Tem taxa por venda?</summary><p>Não. O valor é fixo: R$ 49,90 por mês, vendendo pouco ou muito.</p></details>
+          <details><summary>Posso cancelar?</summary><p>Pode, quando quiser, direto no seu Perfil. O acesso continua até o fim do período já pago.</p></details>
+        </div>
+        <p class="lp-nota" id="planoNota"></p>
+      </div>
+    </div>
+    <footer class="lp-rodape">
+      <button type="button" class="btn brand cheio" id="planoAssinar">Assinar por R$ 49,90/mês</button>
+      <button type="button" class="btn claro cheio" id="lpAgoraNao">Agora não</button>
+    </footer>
+  </section>
 
   <!-- Folha inferior (bottom sheet) -->
   <div class="folha" id="sheet" hidden>
@@ -384,6 +479,73 @@
         </div>
       </form>
 
+      <div class="folha-corpo assin-aviso" data-pane="aviso-assinatura" hidden>
+        <div class="vazio">
+          <span class="vazio-ico" id="avisoIco"><svg><use href="#i-alerta"/></svg></span>
+          <b id="avisoTitulo"></b>
+          <p id="avisoTexto"></p>
+        </div>
+        <div class="form-acoes">
+          <button type="button" class="btn brand cheio" id="avisoAcao">Pagar agora</button>
+          <button type="button" class="btn claro cheio" data-sheet-close>Agora não</button>
+        </div>
+      </div>
+
+      <div class="folha-corpo pagamento" data-pane="pagamento" hidden>
+        <div class="segmentado" role="radiogroup" aria-label="Forma de pagamento" id="payMethod">
+          <button type="button" role="radio" data-metodo="pix" aria-checked="true">Pix</button>
+          <button type="button" role="radio" data-metodo="card" aria-checked="false">Cartão</button>
+        </div>
+        <div id="payPix">
+          <p class="folha-texto" id="payPixTexto">Pague pelo app do seu banco. A confirmação chega sozinha, em segundos.</p>
+          <button type="button" class="btn brand cheio" id="payPixGerar"><svg><use href="#i-pix"/></svg>Gerar Pix de R$ 49,90</button>
+          <div class="pix-caixa" id="payPixCaixa" hidden>
+            <div class="pix-qr" id="payPixQr"></div>
+            <label class="campo" for="payPixCodigo"><span>Pix copia e cola</span><input id="payPixCodigo" readonly></label>
+            <button type="button" class="btn claro cheio" id="payPixCopiar">Copiar código</button>
+            <p class="pix-espera" id="payPixEspera" role="status">Aguardando o pagamento…</p>
+            <button type="button" class="btn claro sm teste-sim" id="payPixSimular">Teste: simular Pix pago</button>
+          </div>
+        </div>
+        <form class="form-app" id="payCard" novalidate hidden>
+          <label class="campo" for="cardNumber"><span>Número do cartão</span><input id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></label>
+          <div class="campos-2">
+            <label class="campo" for="cardExpiry"><span>Validade</span><input id="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></label>
+            <label class="campo" for="cardCvv"><span>Código</span><input id="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="CVV" maxlength="4"></label>
+          </div>
+          <label class="campo" for="cardName"><span>Nome no cartão</span><input id="cardName" autocomplete="cc-name" placeholder="Como está no cartão" maxlength="60"></label>
+          <label class="campo" for="cardCpf"><span>CPF do titular</span><input id="cardCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+          <p class="pix-espera" id="cardErro" role="alert" hidden></p>
+          <div class="form-acoes">
+            <button type="submit" class="btn brand cheio" id="cardPagar">Pagar R$ 49,90</button>
+          </div>
+          <p class="plano-nota teste-sim">Teste: cartão que aprova 4242 4242 4242 4242, e que o banco recusa 4000 0000 0000 0002.</p>
+        </form>
+      </div>
+
+      <div class="folha-corpo assinado" data-pane="assinado" hidden>
+        <div class="vazio">
+          <span class="vazio-ico ok"><svg><use href="#i-check"/></svg></span>
+          <b>Assinatura ativa</b>
+          <p id="assinadoTexto"></p>
+        </div>
+        <div class="form-acoes"><button type="button" class="btn brand cheio" data-sheet-close>Começar a usar</button></div>
+      </div>
+
+      <div class="folha-corpo minha-assinatura" data-pane="assinatura" hidden>
+        <div class="assin-card" id="assinCard">
+          <span class="selo" id="assinSelo"></span>
+          <b id="assinTitulo"></b>
+          <p id="assinTexto"></p>
+        </div>
+        <div class="form-acoes" id="assinAcoes"></div>
+        <h3 class="secao-titulo">Forma de pagamento</h3>
+        <div class="grupo"><div class="linha"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx" id="assinMetodo">Nenhuma ainda</span></div></div>
+        <h3 class="secao-titulo">Pagamentos</h3>
+        <ul class="pagamentos" id="assinHistorico"></ul>
+        <div class="form-acoes"><button type="button" class="btn perigo cheio" id="assinCancelar" hidden>Cancelar assinatura</button></div>
+      </div>
+
       <div class="folha-corpo" data-pane="confirm" hidden>
         <p class="folha-texto" id="confirmText"></p>
         <div class="form-acoes">
@@ -413,7 +575,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="/homologacao/app-real.js"></script>
   <script src="/homologacao/app-localizacao.js"></script>
+  <script src="/homologacao/app-assinatura.js"></script>
   <script src="/homologacao/app-avisos.js"></script>
+  <script src="/homologacao/app-assinatura-ui.js"></script>
   <script src="/homologacao/instalar-app.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
 </body>

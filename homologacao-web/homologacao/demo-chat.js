@@ -292,6 +292,7 @@
 
         // ---------- ações ----------
         async function send(kind, text, requestId) {
+            if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
             let first = false;
             try {
                 if (!active() && draft) {

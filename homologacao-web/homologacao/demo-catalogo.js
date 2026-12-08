@@ -191,8 +191,9 @@
             body.append(name, info);
             const actions = document.createElement("div");
             actions.className = "icones";
-            const edit = iconButton("Editar " + product.name, "i-lapis", () => setEditor(product, true));
+            const edit = iconButton("Editar " + product.name, "i-lapis", () => { if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; } setEditor(product, true); });
             const remove = iconButton("Excluir " + product.name, "i-lixo", async () => {
+                if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
                 const ok = await shell.confirm({
                     title: "Excluir produto?", text: "“" + product.name + "” sai da sua ficha e deixa de aparecer para os clientes.", ok: "Excluir",
                 });
@@ -252,7 +253,7 @@
         }
 
         if (vendor) {
-            listen(el("productNew"), "click", () => setEditor(null, true));
+            listen(el("productNew"), "click", () => { if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; } setEditor(null, true); });
             listen(el("productCancel"), "click", () => setEditor());
             listen(document, "app:sheetclose", event => {
                 if (event.detail.pane === "product") { editorVersion++; editing = null; photos = []; }
@@ -283,6 +284,7 @@
             listen(form, "submit", async event => {
                 event.preventDefault();
                 if (busy) return;
+                if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
                 try {
                     const version = editorVersion;
                     const input = {

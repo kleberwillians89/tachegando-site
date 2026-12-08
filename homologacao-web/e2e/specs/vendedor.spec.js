@@ -24,7 +24,8 @@ test("vendedor: sino mostra avisos do perfil e zera o contador ao fechar", async
     const v = await abrir(context, "vendor");
     await expect(v.locator("#topBellBadge")).toBeVisible();
     await v.click("#topBell");
-    await expect(v.locator("#avisosLista li")).toHaveCount(3);
+    // 3 avisos de exemplo + o aviso do teste grátis da assinatura.
+    await expect(v.locator("#avisosLista li")).toHaveCount(4);
     await v.waitForTimeout(600); // a folha termina de abrir antes de fechar
     await v.keyboard.press("Escape");
     await expect(v.locator("#topBellBadge")).toBeHidden();

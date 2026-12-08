@@ -24,6 +24,8 @@
         let selected;
         let viewing = null;
         let profiles = [];
+        // Assinatura dos vendedores (só nos perfis de teste; nas contas reais a cobrança ainda não está ligada).
+        let subs = {};
         let filter = "all";
         let query = "";
         let busy = false;
@@ -56,6 +58,34 @@
             p.textContent = text;
             box.append(ico, strong, p);
             return box;
+        }
+
+        const A = window.TCAssinatura;
+        const subLabels = {
+            teste: ["Teste", ""], teste_acabando: ["Teste acabando", "alerta"], ativo: ["Assinante", "ok"], vencendo: ["Vence em breve", "alerta"],
+            atrasado: ["Pagamento atrasado", "alerta"], ultimo_aviso: ["Último aviso", "erro"], bloqueado: ["Bloqueado por pagamento", "erro"], cancelado: ["Cancelado", "erro"],
+        };
+        function subTag(profile) {
+            const info = subs[profile.id];
+            if (!info) return null;
+            const [label, kind] = subLabels[info.st.code];
+            const days = (info.st.code === "teste" || info.st.code === "teste_acabando") ? " · " + info.st.dias + (info.st.dias === 1 ? " dia" : " dias") : "";
+            return tag(label + days, kind, "i-cartao");
+        }
+        async function loadSubs(list) {
+            const out = {};
+            for (const item of list.filter(profile => profile.role === "vendor")) {
+                const stored = await A.ler(item.id);
+                const sub = stored ?? { trialEndsAt: Date.now() + A.TRIAL_DIAS * 86_400_000, paidUntil: 0, method: null, cancelAt: null, payments: [] };
+                out[item.id] = { sub, st: A.estado(sub) };
+            }
+            return out;
+        }
+        async function extendTrial(profile) {
+            const gateway = A.mock(profile.id);
+            try { await gateway.estenderTeste(7); shell.toast("Teste de " + profile.name + " estendido em 7 dias."); refresh(); }
+            catch (error) { shell.toast(error.message, true); }
+            finally { gateway.dispose(); }
         }
 
         function closeForm() {
@@ -113,6 +143,8 @@
                 profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok"),
                 tag(profile.lastLogin ? "Último login " + clock.format(profile.lastLogin) : "Ainda não entrou")
             );
+            const subChip = subTag(profile);
+            if (subChip) meta.append(subChip);
             article.append(row, meta);
             if (profile.suspended && profile.reason) {
                 const reason = document.createElement("small");
@@ -176,13 +208,15 @@
             meta.className = "usuario-meta";
             meta.append(
                 profile.onlineSince ? tag("Conectado agora", "ok", "i-pino") : tag("Offline", "", "i-pino"),
-                profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok")
+                profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok"),
+                ...(subTag(profile) ? [subTag(profile)] : [])
             );
             top.replaceChildren(badge, name, mail, meta);
             el("userFacts").replaceChildren(
                 fact("Último login", profile.lastLogin ? clock.format(profile.lastLogin) : "Nunca", "i-relogio"),
                 fact("Sessão atual", profile.onlineSince ? elapsed(profile.onlineSince) : "Sem sessão", "i-pino"),
                 fact("Tipo de conta", roleNames[profile.role], "i-usuario"),
+                ...(subs[profile.id] ? [fact("Assinatura", subLabels[subs[profile.id].st.code][0] + (subs[profile.id].st.venceEm ? " · vence em " + A.dia(subs[profile.id].st.venceEm) : ""), "i-cartao")] : []),
                 ...(profile.suspended && profile.reason ? [fact("Motivo da suspensão", profile.reason, "i-alerta")] : [])
             );
             const history = profile.history ?? [];
@@ -213,6 +247,14 @@
                     else { selected = profile; shell.sheet.open("access", "Suspender " + profile.name); }
                 });
                 actions.append(button);
+                if (subs[profile.id]) {
+                    const extend = document.createElement("button");
+                    extend.type = "button";
+                    extend.className = "btn cheio claro";
+                    extend.textContent = "Estender teste (+7 dias)";
+                    listen(extend, "click", () => extendTrial(profile));
+                    actions.append(extend);
+                }
             }
         }
         function openUser(id) {
@@ -232,6 +274,16 @@
             return box;
         }
 
+        function subKpis() {
+            const all = Object.values(subs).map(item => item.st.code);
+            const paying = all.filter(code => ["ativo", "vencendo"].includes(code)).length;
+            return [
+                kpi("Assinantes", paying),
+                kpi("Em teste", all.filter(code => code === "teste" || code === "teste_acabando").length),
+                kpi("Em atraso", all.filter(code => ["atrasado", "ultimo_aviso", "bloqueado"].includes(code)).length),
+                kpi("Receita mensal", A.brl(paying * A.PRECO_CENTAVOS)),
+            ];
+        }
         function renderKpis() {
             const vendors = profiles.filter(item => item.role === "vendor");
             const online = profiles.filter(item => item.onlineSince);
@@ -253,7 +305,8 @@
                 kpi("Conectados agora", online.length),
                 kpi("Contas", profiles.length),
                 kpi("Clientes", profiles.filter(item => item.role === "consumer").length),
-                kpi("Suspensos", suspended.length)
+                kpi("Suspensos", suspended.length),
+                ...(Object.keys(subs).length ? subKpis() : [])
             );
             const recent = profiles.filter(item => item.lastLogin).sort((a, b) => b.lastLogin - a.lastLogin).slice(0, 5);
             el("adminRecent").replaceChildren(...(recent.length ? recent.map(card)
@@ -267,6 +320,7 @@
                 if (filter === "vendor" || filter === "consumer") return item.role === filter;
                 if (filter === "online") return Boolean(item.onlineSince);
                 if (filter === "suspended") return item.suspended;
+                if (filter === "atraso") return Boolean(subs[item.id]?.st.atraso || subs[item.id]?.st.bloqueado);
                 return true;
             });
         }
@@ -285,7 +339,9 @@
             try {
                 const next = await api.listProfiles(token);
                 if (!closed && request === version) {
-                    profiles = next;
+                    if (!backend && A) subs = await loadSubs(next);
+                if (closed || request !== version) return;
+                profiles = next;
                     renderKpis();
                     renderList();
                     if (viewing && shell.sheet.current === "user") renderUser();

@@ -23,6 +23,7 @@
     let chat;
     let stopLocation;
     let stopAvisos;
+    let stopAssinatura;
     const searchingCopy = "Assim que um deles entrar na rota, aparece no mapa.";
     let unwatchPerfil;
     let markers = [];
@@ -252,9 +253,12 @@
         const isAdmin = details.role === "admin";
         el("login").hidden = true;
         el("dashboard").hidden = false;
+        endBoot();
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         disconnectPresence = backend ? backend.startPresence() : watchPresence(session);
         stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
+        // Assinatura do vendedor: por enquanto só nos perfis de teste (pagamento simulado). Contas reais entram quando o Mercado Pago estiver ligado.
+        if (isVendor && !backend) stopAssinatura = window.TCAssinaturaUi?.start(session);
         if (isAdmin) {
             disconnectAdmin = window.tachegandoAdminUi.connect(session, backend?.admin);
             return;
@@ -302,6 +306,16 @@
         }
     }
 
+    // Tela de carregamento ao abrir/recarregar (o relógio de 3 s para trocar spinner por esqueleto está em app-tema.js,
+    // que carrega primeiro). A tela de entrada só aparece quando já sabemos que não há sessão (nunca pisca antes do app).
+    function endBoot() {
+        el("boot").hidden = true;
+    }
+    function revealLogin() {
+        el("login").hidden = false;
+        endBoot();
+    }
+
     async function signIn(request) {
         if (signingIn || session) return;
         signingIn = true;
@@ -309,7 +323,12 @@
         error.hidden = true;
         try {
             const result = await request();
-            if (!result) return;
+            if (!result) {
+                // Sem sessão: no teste, mostra a escolha de perfil; no app de verdade, o login do site já está abrindo.
+                if (demoAccess) revealLogin();
+                else setTimeout(() => { if (!session) revealLogin(); }, 4000);
+                return;
+            }
             if (!result.ok) {
                 api.clearProfile();
                 const detail = await result.json();
@@ -321,6 +340,7 @@
         } catch (reason) {
             error.textContent = reason.message || "Não foi possível entrar na homologação.";
             error.hidden = false;
+            revealLogin();
         } finally {
             signingIn = false;
         }
@@ -560,6 +580,7 @@
 
     async function startMovement(simulated) {
         if (movement || signingOut || (simulated && accountClient)) return;
+        if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
         const active = { id: crypto.randomUUID(), simulated, point: 0 };
         movement = active;
         setMovementButtons(true);
@@ -583,6 +604,8 @@
         if (!demoAccess) break;
         button.addEventListener("click", () => signIn(() => api.signInProfile(button.dataset.profile)));
     }
+    // Acesso pausado por falta de pagamento: a rota para e o vendedor some do mapa dos clientes.
+    document.addEventListener("tc:assinatura", event => { if (event.detail.bloqueado && movement) stopMovement(); });
     el("startGps").addEventListener("click", () => startMovement(false));
     el("simulate").addEventListener("click", () => startMovement(true));
     el("stopGps").addEventListener("click", () => stopMovement());
@@ -714,7 +737,8 @@
     // Sem sessão o /homologacao vai para o login do site, exceto quando o aviso de instalação
     // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
     function goToLogin() {
-        if (window.TCInstallHint?.hold()) return;
+        // A dica de instalar o app aparece no lugar do redirecionamento: tira o carregamento da frente.
+        if (window.TCInstallHint?.hold()) { revealLogin(); return; }
         location.replace("/cadastro?modo=entrar");
     }
 
@@ -732,6 +756,8 @@
         stopLocation = undefined;
         stopAvisos?.();
         stopAvisos = undefined;
+        stopAssinatura?.();
+        stopAssinatura = undefined;
         unwatchPerfil?.();
         unwatchPerfil = undefined;
         disconnectCatalog?.();

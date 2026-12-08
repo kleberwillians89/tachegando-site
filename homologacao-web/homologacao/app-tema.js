@@ -28,3 +28,7 @@
     };
     aplicar();
 })();
+
+// Carregamento do app: spinner nos primeiros 3 s; se demorar mais, troca pelo esqueleto das telas.
+// (Fica aqui porque este arquivo carrega no <head>, antes de qualquer outro script do app.)
+setTimeout(() => document.getElementById("boot")?.setAttribute("data-lento", ""), 3000);
