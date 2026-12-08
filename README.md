@@ -56,6 +56,18 @@ Quem entra com e-mail e senha usa o banco real (projeto Supabase do Tá Chegando
 
 O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_avisos.sql` (caixa de conversas, histórico, nome, avisos e gatilhos) e `20261208130000_tc_web_thread_expiracao_foto.sql` (expiração da localização e foto do vendedor). Ambas já aplicadas no projeto do Tá Chegando.
 
+## Animações e micro-interações
+
+- `homologacao-web/homologacao/motion-mini.js`: build enxuto do [Motion](https://motion.dev) 15.0.2 (MIT), com `animate` (versão mini, sobre a animação nativa do navegador), `spring` e `stagger`. Pesa cerca de 6 KB comprimido, em vez dos ~71 KB da biblioteca completa.
+- `homologacao-web/homologacao/app-motion.js`: as interações do app. Toque com mola nos botões, pílula que desliza nas abas e nos seletores, sino que balança com aviso novo, mensagens novas entrando na conversa, onda ao ficar online, check desenhado no pagamento confirmado e barra dos dias grátis enchendo.
+- Regras: só anima em resposta a uma ação ou a uma mudança que importa. Com "reduzir movimento" ligado no sistema, nada anima. Se a lib não carregar, o app funciona igual.
+- Para gerar o build de novo, numa pasta temporária:
+  ```bash
+  npm i motion@15.0.2 esbuild
+  printf 'export { animate } from "motion/mini";\nexport { stagger, spring } from "motion";\n' > entry.js
+  npx esbuild entry.js --bundle --minify --format=iife --global-name=Motion --outfile=motion-mini.js
+  ```
+
 ## Assinatura do vendedor (protótipo)
 
 Plano único para vendedores: **R$ 49,90/mês, taxa fixa, sem comissão por venda**, com **15 dias grátis** e pagamento por **Pix ou cartão**. Clientes não pagam nada.

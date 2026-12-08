@@ -790,3 +790,20 @@ body.app .lp-hero h2 { font: var(--t-hero); color: var(--tc-creme); margin: 0 au
   background: linear-gradient(to top, var(--c-bg-2) 72%, transparent);
 }
 .lp-rodape .btn { max-width: 640px; width: 100%; margin: 0 auto; }
+
+/* ---------- micro-interações (app-motion.js) ---------- */
+/* Pílula deslizante das abas e dos seletores: o destaque desliza até a opção escolhida. */
+.tab-pilula, .seg-pilula { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.tab-pilula { z-index: 0; border-radius: var(--r-pill); background: var(--c-brand-soft); }
+.tabbar[data-pilula] .tab { z-index: 1; }
+.tabbar[data-pilula] .tab[aria-current="page"] { background: transparent; }
+.segmentado[data-pilula] { position: relative; }
+.seg-pilula { z-index: 0; border-radius: var(--r-pill); background: var(--c-surface); box-shadow: var(--e-1); }
+.segmentado[data-pilula] button { position: relative; z-index: 1; }
+.segmentado[data-pilula] button[aria-checked="true"] { background: transparent; box-shadow: none; }
+/* Ficar online: onda que sai do ponto de status. */
+.ponto-status { position: relative; }
+.onda-online { position: absolute; inset: 0; border-radius: 50%; background: var(--c-success); pointer-events: none; }
+/* A barra dos dias grátis enche da esquerda. */
+.aviso-assin-barra i { transform-origin: 0 50%; }
+@media (prefers-reduced-motion: reduce) { .tab-pilula, .seg-pilula { transition: none; } }
