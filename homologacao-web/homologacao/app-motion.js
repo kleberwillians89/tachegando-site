@@ -225,6 +225,35 @@
         }).observe(pago, { attributes: true, attributeFilter: ["hidden"] });
     }
 
+    // ---------- mapa do cliente: painel de vendedores ----------
+    // Só reage à mudança de estado do painel (nunca a cada atualização da lista): a lista abre em cascata,
+    // o carrossel volta deslizando e o painel sobe quando aparece.
+    const painelVend = el("vendorPanel");
+    if (painelVend) {
+        let estado = painelVend.dataset.state;
+        let visivel = !painelVend.hidden;
+        new MutationObserver(() => {
+            const agora = painelVend.dataset.state;
+            const apareceu = !painelVend.hidden && !visivel;
+            visivel = !painelVend.hidden;
+            const mudou = agora !== estado;
+            estado = agora;
+            if (painelVend.hidden) return;
+            if (apareceu) {
+                anima(painelVend, { opacity: [0, 1], transform: ["translateY(28px)", "translateY(0)"] }, MOLA.firme);
+                return;
+            }
+            if (!mudou) return;
+            if (agora === "max") {
+                const linhas = [...painelVend.querySelectorAll(".painel-lista .vlinha")].slice(0, 6);
+                anima(linhas, { opacity: [0, 1], transform: ["translateY(14px)", "translateY(0)"] }, { ...MOLA.viva, delay: M?.stagger(0.05) });
+            } else if (agora === "mid") {
+                const cartoes = [...painelVend.querySelectorAll(".painel-carrossel .vcartao")].slice(0, 4);
+                anima(cartoes, { opacity: [0, 1], transform: ["translateX(24px)", "translateX(0)"] }, { ...MOLA.suave, delay: M?.stagger(0.05) });
+            }
+        }).observe(painelVend, { attributes: true, attributeFilter: ["data-state", "hidden"] });
+    }
+
     // ---------- Perfil: a barra dos dias grátis enche ao abrir ----------
     const barra = el("faixaProgresso");
     window.appShell?.onView?.(view => {

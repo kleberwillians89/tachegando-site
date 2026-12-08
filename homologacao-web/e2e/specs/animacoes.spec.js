@@ -23,3 +23,19 @@ test("animações: pílula das abas e do seletor acompanham a escolha", async ({
     await expect.poll(async () => Math.round(await seg.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).m41))).toBe(alvoSeg);
     expect(v.erros.filter(e => !/scope/.test(e))).toEqual([]);
 });
+
+test("painel de vendedores: a lista abre em cascata e termina visível", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await v.click("#simulate");
+    const c = await abrir(context, "consumer");
+    await expect(c.locator("#vendorPanel")).toBeVisible({ timeout: 15_000 });
+    await c.click("#panelToggle"); // "Ver lista"
+    await expect(c.locator("#vendorPanel")).toHaveAttribute("data-state", "max");
+    const linhas = c.locator("#panelList .vlinha");
+    await expect(linhas.first()).toBeVisible();
+    await expect.poll(() => linhas.first().evaluate(n => getComputedStyle(n).opacity)).toBe("1");
+    await expect.poll(() => linhas.last().evaluate(n => getComputedStyle(n).opacity)).toBe("1");
+    await c.click("#panelToggle"); // volta ao mapa
+    await expect(c.locator("#vendorPanel")).toHaveAttribute("data-state", "mid");
+    expect(c.erros).toEqual([]);
+});

@@ -274,6 +274,15 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .produto-thumb { width: 64px; height: 64px; border-radius: var(--r-card-inner); flex: none; object-fit: cover; background: var(--c-surface-2); display: grid; place-items: center; color: var(--c-text-3); }
 .produto-linha { display: flex; align-items: center; gap: var(--s-3); }
 .grade-produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+/* Sem produtos: um cartão só, na largura toda (não vira uma "coluna" da grade), com o ícone ao lado do texto */
+.grade-produtos > .vazio {
+  grid-column: 1 / -1; grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: var(--s-4); row-gap: 2px;
+  padding: var(--s-5) var(--s-4); text-align: left; box-shadow: none; background: transparent; border: 1.5px dashed var(--c-surface-3);
+}
+.grade-produtos > .vazio .vazio-ico { grid-row: 1 / span 2; width: 56px; height: 56px; margin: 0; }
+.grade-produtos > .vazio .vazio-ico svg { width: 26px; height: 26px; }
+.grade-produtos > .vazio b { font: var(--t-title-3); align-self: end; }
+.grade-produtos > .vazio p { margin: 0; align-self: start; }
 .produto-card { border-radius: var(--r-md); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-border); overflow: hidden; }
 .produto-card .produto-thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
 .produto-card .produto-thumb svg { width: 28px; height: 28px; }
