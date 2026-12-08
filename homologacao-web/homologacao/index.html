@@ -109,7 +109,7 @@
         <h1 id="appTitle">Mapa</h1>
       </div>
       <span class="chip-teste">Teste</span>
-      <button type="button" class="icone-btn topbar-sino" id="topBell" aria-label="Abrir conversas" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
+      <button type="button" class="icone-btn topbar-sino" id="topBell" aria-label="Avisos" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
     </header>
 
     <div class="telas" id="principal" tabindex="-1">
@@ -137,6 +137,13 @@
         </section>
 
         <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
+          <div class="buscando" id="buyerSearching" role="status">
+            <span class="radar" aria-hidden="true"><i></i><i></i><i></i><span class="radar-nucleo"><span class="walking-mark"></span></span></span>
+            <div class="vend-tx">
+              <b>Procurando vendedores…</b>
+              <p id="searchingText">Assim que alguém começar a rota, aparece aqui.</p>
+            </div>
+          </div>
           <div class="vend-linha" id="buyerCard">
             <span class="vend-avatar" id="buyerAvatar" aria-hidden="true"><svg><use href="#i-bike"/></svg></span>
             <div class="vend-tx">
@@ -145,7 +152,7 @@
             </div>
             <button type="button" class="icone-btn" id="buyerDetails" aria-label="Ver produtos do vendedor" hidden><svg><use href="#i-seta"/></svg></button>
           </div>
-          <div class="vend-acoes">
+          <div class="vend-acoes" id="buyerActions">
             <button type="button" class="btn brand" id="callVendor" aria-disabled="true"><svg><use href="#i-chat"/></svg>Chamar</button>
             <button type="button" class="btn claro" id="vendorChoice" hidden><svg><use href="#i-mira"/></svg>Acompanhar</button>
           </div>
@@ -164,21 +171,21 @@
 
       <!-- Buscar (cliente) -->
       <section class="tela tela-lista" data-view="buscar" aria-labelledby="buscarTitulo" hidden>
-        <h2 class="tela-titulo" id="buscarTitulo">Vendedores por perto</h2>
+        <h2 class="tela-titulo sr" id="buscarTitulo">Vendedores por perto</h2>
         <p class="tela-sub">Quem está compartilhando a rota agora.</p>
         <div class="lista" id="vendorList"></div>
       </section>
 
       <!-- Conversas (cliente) -->
       <section class="tela tela-lista" data-view="conversas" aria-labelledby="conversasTitulo" hidden>
-        <h2 class="tela-titulo" id="conversasTitulo">Conversas</h2>
+        <h2 class="tela-titulo sr" id="conversasTitulo">Conversas</h2>
         <p class="tela-sub">Seus chamados e mensagens com os vendedores.</p>
         <div class="lista" id="inboxList"></div>
       </section>
 
       <!-- Chamados (vendedor) -->
       <section class="tela tela-lista" data-view="chamados" aria-labelledby="chamadosTitulo" hidden>
-        <h2 class="tela-titulo" id="chamadosTitulo">Chamados</h2>
+        <h2 class="tela-titulo sr" id="chamadosTitulo">Chamados</h2>
         <p class="tela-sub">Clientes que pediram para você passar, com o histórico das conversas.</p>
         <div class="lista" id="callList"></div>
       </section>
@@ -208,7 +215,7 @@
 
       <!-- Produtos (vendedor) -->
       <section class="tela tela-lista" data-view="produtos" id="produtos" aria-labelledby="productsTitle" hidden>
-        <h2 class="tela-titulo" id="productsTitle">Seus produtos</h2>
+        <h2 class="tela-titulo sr" id="productsTitle">Seus produtos</h2>
         <p class="tela-sub">O que o cliente vê na sua ficha: nome e fotos.</p>
         <p id="productStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="sellerProducts"></div>
@@ -226,7 +233,7 @@
 
       <!-- Usuários (admin) -->
       <section class="tela tela-lista" data-view="usuarios" id="perfis" aria-labelledby="adminTitle" hidden>
-        <h2 class="tela-titulo" id="adminTitle">Perfis e acessos</h2>
+        <h2 class="tela-titulo sr" id="adminTitle">Perfis e acessos</h2>
         <label class="busca"><svg><use href="#i-buscar"/></svg><span class="sr">Buscar perfil</span>
           <input id="adminSearch" type="search" placeholder="Buscar por nome ou e-mail" autocomplete="off"></label>
         <div class="filtros" role="group" aria-label="Filtrar perfis" id="adminFilters">
@@ -337,6 +344,11 @@
         </div>
       </form>
 
+      <div class="folha-corpo" data-pane="avisos" hidden>
+        <ul class="avisos" id="avisosLista"></ul>
+        <p class="avisos-nota">Avisos de exemplo na versão de teste.</p>
+      </div>
+
       <div class="folha-corpo" data-pane="localizacao" hidden>
         <div class="loc-ico" aria-hidden="true"><svg><use href="#i-pino"/></svg></div>
         <p class="folha-texto" id="locText"></p>
@@ -399,6 +411,7 @@
   <script src="/js/config-real.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="/homologacao/app-localizacao.js"></script>
+  <script src="/homologacao/app-avisos.js"></script>
   <script src="/homologacao/instalar-app.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
 </body>

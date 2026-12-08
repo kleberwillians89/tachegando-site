@@ -163,18 +163,22 @@
         shell().toggleAttribute("data-pushed", pushed);
         const face = el("topAvatarFace");
         el("topAvatar").disabled = pushed;
+        el("topAvatar").hidden = !pushed && current === "perfil";
         if (pushed && peer) {
             paintFace(face, peer.name, peer.photo);
             el("appSub").textContent = peer.sub || "";
             el("appTitle").textContent = peer.name;
         } else {
+            // "Olá, nome" só na tela inicial; nas demais, só o nome da aba (sem repetir o título do conteúdo).
+            const home = current === config.home;
             paintFace(face, identity.name, identity.photo);
-            el("appSub").textContent = identity.name ? "Olá, " + firstName(identity.name) : "";
-            el("appTitle").textContent = contexts[current] || config.titles[current];
+            el("appSub").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : "";
+            el("appTitle").textContent = (home && contexts[current]) || config.titles[current];
         }
         el("appSub").hidden = !el("appSub").textContent;
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
-        el("topBell").hidden = !config.inbox || current === config.inbox || pushed;
+        // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
+        el("topBell").hidden = pushed || current === "perfil";
         document.title = (pushed && peer ? peer.name : config.titles[current]) + " | Tá Chegando";
     }
 
@@ -188,12 +192,6 @@
 
     function setBadge(view, count) {
         badges[view] = count;
-        if (role && ROLES[role].inbox === view) {
-            const bell = el("topBellBadge");
-            bell.hidden = !count;
-            bell.textContent = count > 9 ? "9+" : String(count);
-            el("topBell").setAttribute("aria-label", count ? "Abrir conversas, " + count + (count === 1 ? " nova" : " novas") : "Abrir conversas");
-        }
         const tab = el("tabbar").querySelector(`[data-tab="${view}"]`);
         if (!tab) return;
         let badge = tab.querySelector(".badge");
@@ -206,6 +204,14 @@
         }
         badge.textContent = count > 9 ? "9+" : String(count);
         tab.setAttribute("aria-description", count === 1 ? "1 novidade" : count + " novidades");
+    }
+
+    // Contador do sino de avisos.
+    function setBell(count) {
+        const bell = el("topBellBadge");
+        bell.hidden = !count;
+        bell.textContent = count > 9 ? "9+" : String(count);
+        el("topBell").setAttribute("aria-label", count ? "Avisos, " + count + (count === 1 ? " novo" : " novos") : "Avisos");
     }
 
     function mount(nextRole, info) {
@@ -269,7 +275,6 @@
         show(view);
     });
     el("topAvatar").addEventListener("click", () => { if (role) go("perfil"); });
-    el("topBell").addEventListener("click", () => { const inbox = role && ROLES[role].inbox; if (inbox) go(inbox); });
     el("appBack").addEventListener("click", () => {
         const parent = role && ROLES[role].parents[current];
         if (!parent) return;
@@ -458,7 +463,7 @@
     }
 
     window.appShell = {
-        skeleton, mount, unmount, go, show, setBadge, setPeer, setContext, setIdentity, toast, sheet, icon, initials,
+        skeleton, mount, unmount, go, show, setBadge, setBell, setPeer, setContext, setIdentity, toast, sheet, icon, initials,
         confirm: confirmAction,
         isActive: view => current === view,
         get view() { return current; },

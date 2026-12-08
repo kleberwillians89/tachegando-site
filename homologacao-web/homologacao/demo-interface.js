@@ -22,6 +22,7 @@
     let clientPins = [];
     let chat;
     let stopLocation;
+    let stopAvisos;
     let unwatchPerfil;
     let markers = [];
     let markersLoaded = false;
@@ -240,6 +241,11 @@
     function paintBuyerCard() {
         const marker = currentMarker();
         const following = Boolean(marker) && followId === marker.id;
+        // Sem vendedor por perto: em vez do cartão e do botão Chamar, a animação de busca.
+        el("buyerSearching").hidden = Boolean(marker);
+        el("buyerCard").hidden = !marker;
+        el("buyerActions").hidden = !marker;
+        el("searchingText").textContent = "Assim que alguém começar a rota, aparece aqui.";
         el("vendorChoice").hidden = !marker;
         el("buyerDetails").hidden = !marker;
         el("buyerVendorName").textContent = marker ? marker.name : "Procurando vendedores";
@@ -260,6 +266,7 @@
         el("dashboard").hidden = false;
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         disconnectPresence = watchPresence(session);
+        stopAvisos = window.TCAvisos?.start(details.role);
         if (isAdmin) {
             disconnectAdmin = window.tachegandoAdminUi.connect(session);
             return;
@@ -435,7 +442,11 @@
         window.appShell.setContext("mapa", markers.length ? markers.length + (markers.length === 1 ? " vendedor por perto" : " vendedores por perto") : "Perto de você");
         el("buyerStatus").dataset.erro = String(!result.ok);
         paintBuyerCard();
-        if (!result.ok) el("buyerStatus").textContent = "Não foi possível atualizar o mapa. Tentando novamente…";
+        if (!result.ok) {
+            const text = "Não foi possível atualizar o mapa. Tentando novamente…";
+            el("buyerStatus").textContent = text;
+            el("searchingText").textContent = text;
+        }
         renderPanel();
         renderVendorList();
     }
@@ -706,6 +717,8 @@
         chat = undefined;
         stopLocation?.();
         stopLocation = undefined;
+        stopAvisos?.();
+        stopAvisos = undefined;
         unwatchPerfil?.();
         unwatchPerfil = undefined;
         disconnectCatalog?.();

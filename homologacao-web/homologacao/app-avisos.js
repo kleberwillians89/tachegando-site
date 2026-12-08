@@ -1,0 +1,103 @@
+/* Sino de avisos da barra do topo. Na versão de teste os avisos são de exemplo, um conjunto por perfil;
+ * a leitura fica salva no navegador. No app real virão do servidor (mesmo formato: id, ícone, título, texto, tempo, destino). */
+(() => {
+    const el = id => document.getElementById(id);
+    const minute = 60_000;
+    // go: tela aberta ao tocar no aviso.
+    const samples = {
+        consumer: [
+            { id: "c1", icon: "i-bike", title: "Tapioca da Zefa começou a rota", text: "Está a poucos minutos de você. Veja no mapa.", ago: 4 * minute, go: "mapa" },
+            { id: "c2", icon: "i-chat", title: "Açaí do Zé respondeu", text: "“Tô chegando!”", ago: 18 * minute, go: "conversas" },
+            { id: "c3", icon: "i-pino", title: "Ative a localização exata", text: "Assim mostramos quem está mais perto de você.", ago: 60 * minute, go: "perfil" },
+        ],
+        vendor: [
+            { id: "v1", icon: "i-sino", title: "Novo chamado de Cliente de Teste", text: "Pediu para você passar.", ago: 2 * minute, go: "chamados" },
+            { id: "v2", icon: "i-foto", title: "Complete seu perfil", text: "Uma foto ajuda o cliente a reconhecer você no mapa.", ago: 180 * minute, go: "perfil" },
+            { id: "v3", icon: "i-pino", title: "Ative a localização exata", text: "Ela é usada para mostrar sua rota aos clientes.", ago: 26 * 60 * minute, go: "mapa" },
+        ],
+        admin: [
+            { id: "a1", icon: "i-usuarios", title: "2 vendedores online agora", text: "Acompanhe a presença na Visão geral.", ago: 5 * minute, go: "inicio" },
+            { id: "a2", icon: "i-alerta", title: "Novo cadastro de vendedor", text: "Aguardando conferência dos dados.", ago: 40 * minute, go: "usuarios" },
+            { id: "a3", icon: "i-escudo", title: "Acesso suspenso", text: "Mensalidade em aberto.", ago: 25 * 60 * minute, go: "usuarios" },
+        ],
+    };
+
+    function since(ms) {
+        const minutes = Math.round(ms / minute);
+        if (minutes < 1) return "agora";
+        if (minutes < 60) return "há " + minutes + " min";
+        if (minutes < 1440) return "há " + Math.round(minutes / 60) + " h";
+        return "ontem";
+    }
+
+    function start(role) {
+        const shell = window.appShell;
+        const key = "tc_avisos_lidos_" + role;
+        const born = Date.now();
+        const items = (samples[role] ?? []).map(item => ({ ...item, at: born - item.ago }));
+        const events = new AbortController();
+        const read = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+        const unread = () => items.filter(item => !read.has(item.id)).length;
+        const save = () => localStorage.setItem(key, JSON.stringify([...read]));
+        const listen = (target, event, callback) => target.addEventListener(event, callback, { signal: events.signal });
+
+        function row(item, wasUnread) {
+            const li = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "aviso-linha";
+            button.dataset.nova = String(wasUnread);
+            const ico = document.createElement("span");
+            ico.className = "aviso-ico";
+            ico.append(shell.icon(item.icon));
+            const text = document.createElement("span");
+            text.className = "aviso-tx";
+            const title = document.createElement("b");
+            title.textContent = item.title;
+            const body = document.createElement("small");
+            body.textContent = item.text;
+            text.append(title, body);
+            const meta = document.createElement("span");
+            meta.className = "aviso-meta";
+            const time = document.createElement("time");
+            time.textContent = since(Date.now() - item.at);
+            meta.append(time);
+            if (wasUnread) {
+                const dot = document.createElement("span");
+                dot.className = "aviso-ponto";
+                dot.setAttribute("aria-label", "Não lido");
+                meta.append(dot);
+            }
+            button.append(ico, text, meta);
+            button.addEventListener("click", () => {
+                shell.sheet.close("avisos");
+                shell.sheet.afterClose(() => shell.go(item.go));
+            });
+            li.append(button);
+            return li;
+        }
+
+        function open() {
+            // Destaca o que ainda não foi lido; ao fechar, tudo conta como lido.
+            el("avisosLista").replaceChildren(...items.map(item => row(item, !read.has(item.id))));
+            shell.sheet.open("avisos", "Avisos");
+        }
+
+        listen(el("topBell"), "click", open);
+        listen(document, "app:sheetclose", event => {
+            if (event.detail.pane !== "avisos") return;
+            for (const item of items) read.add(item.id);
+            save();
+            shell.setBell(0);
+        });
+        shell.setBell(unread());
+
+        return () => {
+            events.abort();
+            shell.sheet.close("avisos");
+            shell.setBell(0);
+        };
+    }
+
+    window.TCAvisos = { start };
+})();
