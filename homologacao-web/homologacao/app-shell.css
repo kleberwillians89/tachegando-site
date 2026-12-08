@@ -97,27 +97,37 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .tela.entrando { animation: tela-in var(--d-base) var(--ease-out); }
 @keyframes tela-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* barra superior (estilo app de corrida, com a nossa cara): avatar + "Olá, nome" à esquerda, sino à direita.
- * Sólida e limpa nas listas; vidro só sobre o mapa. */
+/* barra superior: flutuante em vidro (camada funcional), só o essencial.
+ * Pílula com avatar + "Olá, nome" (ou o nome da tela) à esquerda; sino à direita. O conteúdo passa por baixo. */
 .topbar {
-  position: absolute; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--s-3);
-  height: var(--top-space); padding: var(--sa-t) calc(var(--s-3) + var(--sa-r)) 0 calc(var(--s-4) + var(--sa-l));
-  background: var(--c-bg); border-bottom: 1px solid transparent;
-  transition: border-color var(--d-base), background var(--d-base);
+  position: absolute; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  height: var(--top-space); padding: var(--sa-t) calc(var(--s-3) + var(--sa-r)) 0 calc(var(--s-3) + var(--sa-l));
+  pointer-events: none;
 }
-.shell[data-scrolled] .topbar { border-bottom-color: var(--c-separator); }
-.shell[data-view="mapa"] .topbar {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-bottom-color: var(--glass-border);
+.topbar > * { pointer-events: auto; }
+/* nas telas de conteúdo, o que rola por baixo some num esmaecido (efeito de borda de rolagem) */
+.topbar::before {
+  content: ""; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--c-bg-2) 55%, color-mix(in srgb, var(--c-bg-2) 0%, transparent));
 }
-.topbar-voltar { margin-left: -10px; margin-right: -4px; }
+.shell[data-view="mapa"] .topbar::before { display: none; }
+.topbar .vidro { background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+.topbar-pilula {
+  display: flex; align-items: center; gap: var(--s-2); min-width: 0; max-width: calc(100% - var(--hit) - var(--s-3));
+  height: 52px; padding: 0 var(--s-4) 0 6px; border-radius: var(--r-pill);
+}
+.shell[data-pushed] .topbar-pilula { padding-left: 2px; }
+.topbar-voltar { width: 40px; height: 40px; margin-right: -4px; }
 .topbar-avatar { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; flex: none; }
+.topbar-avatar[hidden] { display: none; }
 .topbar-avatar:disabled { cursor: default; }
 .topbar-avatar:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 .topbar-avatar .vend-avatar { width: 40px; height: 40px; border-radius: 50%; font: var(--t-title-3); background: var(--c-brand-soft); color: var(--c-brand-text); }
-.topbar-tx { flex: 1; min-width: 0; display: grid; }
+.topbar-avatar[hidden] + .topbar-tx { padding-left: var(--s-2); }
+.topbar-tx { min-width: 0; display: grid; }
 .topbar h1 { font: var(--t-bar); color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-sub { font: var(--t-footnote); color: var(--c-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-sino { position: relative; flex: none; background: var(--c-surface-2); }
+.topbar-sub { font: var(--t-footnote); color: var(--c-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.topbar-sino { position: relative; flex: none; width: 52px; height: 52px; }
 .topbar-sino .badge, .badge-sino {
   position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
   background: var(--c-brand); color: var(--c-on-brand); font: 800 0.68rem/18px var(--font-text); text-align: center; box-shadow: 0 0 0 2px var(--c-bg);
