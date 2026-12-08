@@ -124,6 +124,9 @@ test("atraso: faixa laranja, aviso final em vermelho e bloqueio que deixa entrar
     await expect(v.locator("#sheet")).toBeHidden();
 
     await sim(v, "bloqueado");
+    // O simulador leva direto para a Rota, onde aparece o acesso pausado.
+    await expect(v.locator(".tab[data-tab=mapa]")).toHaveAttribute("aria-current", "page");
+    await expect(v.locator("#acessoPausado")).toBeVisible();
     for (const tela of ["mapa", "chamados", "produtos"]) {
         await aba(v, tela);
         await expect(v.locator("#acessoPausado")).toBeVisible();
@@ -188,4 +191,16 @@ test("Super Admin vê assinatura, receita e estende o teste", async ({ context }
     await a.locator("#adminProfiles [data-detail-id]").first().click();
     await a.click("#userActions >> text=Estender teste");
     await expect(a.locator(".toast")).toContainText("estendido");
+});
+
+test("simulador: sobe até o cartão da assinatura sem sair do Perfil", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await aba(v, "perfil");
+    const perfil = v.locator(".tela[data-view=perfil]");
+    await v.locator("[data-sim=atraso1]").scrollIntoViewIfNeeded();
+    expect(await perfil.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await v.click("[data-sim=atraso1]");
+    await expect.poll(() => perfil.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(v.locator(".tab[data-tab=perfil]")).toHaveAttribute("aria-current", "page");
+    await expect(v.locator("#faixaTitulo")).toHaveText("Pagamento pendente");
 });

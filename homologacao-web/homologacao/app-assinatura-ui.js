@@ -346,7 +346,16 @@
         listen(el("profileSim"), "click", async event => {
             const b = event.target.closest("[data-sim]");
             if (!b) return;
-            try { await api.simular(b.dataset.sim === "dia1" ? "dia1" : b.dataset.sim); shell.toast("Simulação aplicada."); } catch (error) { shell.toast(error.message, true); }
+            try {
+                await api.simular(b.dataset.sim);
+                shell.toast("Simulação aplicada.");
+                // Mostra o resultado: o Bloqueado vai para a Rota (tela de acesso pausado); os demais sobem até o cartão.
+                if (b.dataset.sim === "bloqueado") shell.go("mapa");
+                else {
+                    const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                    document.querySelector('.tela[data-view="perfil"]')?.scrollTo({ top: 0, behavior: reduzir ? "auto" : "smooth" });
+                }
+            } catch (error) { shell.toast(error.message, true); }
         });
         listen(document, "app:sheetclose", event => {
             if (event.detail.pane === "pagamento") { payWatch = null; resetPix(); }
