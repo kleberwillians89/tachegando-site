@@ -112,6 +112,10 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 }
 .shell[data-view="mapa"] .topbar::before { display: none; }
 .topbar .vidro { background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+/* Perfil: sem barra do topo (o cabeçalho do perfil já identifica a tela) */
+.shell[data-view="perfil"] .topbar { height: var(--sa-t); padding: 0; }
+.shell[data-view="perfil"] .topbar > * { display: none; }
+.shell[data-view="perfil"] .tela[data-view="perfil"] { padding-top: calc(var(--sa-t) + var(--s-4)); }
 .topbar-pilula {
   display: flex; align-items: center; gap: var(--s-2); min-width: 0; max-width: calc(100% - var(--hit) - var(--s-3));
   height: 52px; padding: 0 var(--s-4) 0 6px; border-radius: var(--r-pill);
