@@ -47,9 +47,7 @@
   .tc-ih-fundo, .tc-ih-folha { transition: none; }
 }
 
-/* App instalado (tela cheia): respeita o notch e não oferece saída para o site. */
+/* App instalado (tela cheia): sem rolagem elástica; o shell cuida das áreas seguras. */
 @media (display-mode: standalone) {
   html { overscroll-behavior-y: none; }
-  .pn-top { height: calc(var(--topo) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
-  .pn-lat a.pn-item[href="/"] { display: none; }
 }

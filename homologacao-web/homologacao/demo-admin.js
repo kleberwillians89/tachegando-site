@@ -15,50 +15,59 @@
     }
 
     function connect(session) {
+        const shell = window.appShell;
         const token = session.access_token;
         const events = new AbortController();
         const form = el("accessForm");
         const body = el("adminProfiles");
         let selected;
+        let profiles = [];
+        let filter = "all";
+        let query = "";
         let busy = false;
         let closed = false;
         let version = 0;
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: events.signal });
         const status = (text = "", error = false) => {
-            el("adminStatus").textContent = text;
-            el("adminStatus").dataset.erro = String(error);
-            el("adminStatus").hidden = !text;
+            el("adminStatus").textContent = "";
+            el("adminStatus").hidden = true;
+            if (text) shell.toast(text, error);
         };
 
-        function cell(value, secondary = "", className = "") {
-            const td = document.createElement("td");
-            td.className = className;
-            const primary = document.createElement("strong");
-            primary.textContent = value;
-            td.append(primary);
-            if (secondary) {
-                const note = document.createElement("small");
-                note.textContent = secondary;
-                td.append(note);
-            }
-            return td;
+        function tag(text, kind = "") {
+            const node = document.createElement("span");
+            node.className = "selo " + kind;
+            node.textContent = text;
+            return node;
+        }
+        function emptyState(title, text) {
+            const box = document.createElement("div");
+            box.className = "vazio";
+            const ico = document.createElement("span");
+            ico.className = "vazio-ico";
+            ico.append(shell.icon("i-usuarios"));
+            const strong = document.createElement("b");
+            strong.textContent = title;
+            const p = document.createElement("p");
+            p.textContent = text;
+            box.append(ico, strong, p);
+            return box;
         }
 
         function closeForm() {
             selected = null;
-            form.hidden = true;
             form.reset();
+            shell.sheet.close("access");
         }
         async function changeAccess(profile, suspended, reason = "") {
             if (busy) return;
             busy = true;
             form.setAttribute("aria-busy", "true");
-            status();
             try {
                 await api.setVendorAccess(token, profile.id, suspended, reason);
                 if (closed) return;
                 closeForm();
-                status(suspended ? "Acesso suspenso." : "Acesso reativado.");
+                status(suspended ? profile.name + " foi suspenso." : "Acesso de " + profile.name + " reativado.");
             } catch (error) {
                 if (!closed) status(error.message, true);
             } finally {
@@ -67,13 +76,43 @@
                 if (!closed) refresh();
             }
         }
-        function row(profile) {
-            const tr = document.createElement("tr");
-            const action = document.createElement("td");
+
+        function card(profile) {
+            const article = document.createElement("article");
+            article.className = "cartao col";
+            const row = document.createElement("div");
+            row.className = "produto-linha";
+            const badge = document.createElement("span");
+            badge.className = "iniciais";
+            badge.dataset.online = String(Boolean(profile.onlineSince));
+            badge.textContent = shell.initials(profile.name);
+            const text = document.createElement("div");
+            text.className = "cartao-tx";
+            const name = document.createElement("b");
+            name.textContent = profile.name;
+            const mail = document.createElement("small");
+            mail.textContent = roleNames[profile.role] + " · " + profile.email;
+            text.append(name, mail);
+            row.append(badge, text);
+            const meta = document.createElement("div");
+            meta.className = "usuario-meta";
+            meta.append(
+                profile.onlineSince ? tag("Conectado há " + elapsed(profile.onlineSince), "ok") : tag("Offline"),
+                profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok"),
+                tag(profile.lastLogin ? "Último login " + clock.format(profile.lastLogin) : "Ainda não entrou")
+            );
+            article.append(row, meta);
+            if (profile.suspended && profile.reason) {
+                const reason = document.createElement("small");
+                reason.textContent = "Motivo: " + profile.reason;
+                article.append(reason);
+            }
             if (profile.role === "vendor") {
+                const actions = document.createElement("div");
+                actions.className = "cartao-acoes";
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = "btn sm " + (profile.suspended ? "az" : "or");
+                button.className = "btn sm " + (profile.suspended ? "az" : "perigo");
                 button.textContent = profile.suspended ? "Reativar acesso" : "Suspender acesso";
                 button.dataset.profileId = profile.id;
                 button.disabled = busy;
@@ -81,45 +120,101 @@
                     if (profile.suspended) changeAccess(profile, false);
                     else {
                         selected = profile;
-                        el("accessTitle").textContent = "Suspender acesso de " + profile.name;
-                        form.hidden = false;
-                        el("accessReason").focus();
+                        shell.sheet.open("access", "Suspender " + profile.name);
                     }
                 });
-                action.append(button);
-            } else action.textContent = "—";
-            tr.append(
-                cell(profile.name, roleNames[profile.role] + " · " + profile.email),
-                profile.onlineSince ? cell("Conectado", "Há " + elapsed(profile.onlineSince), "online") : cell("Offline"),
-                profile.lastLogin ? cell("Há " + elapsed(profile.lastLogin), clock.format(profile.lastLogin)) : cell("Ainda não entrou"),
-                profile.suspended ? cell("Suspenso", profile.reason, "suspenso") : cell("Ativo"),
-                action
+                actions.append(button);
+                article.append(actions);
+            }
+            return article;
+        }
+
+        function kpi(label, value, extra = "") {
+            const box = document.createElement("div");
+            box.className = "kpi " + extra;
+            const small = document.createElement("small");
+            small.textContent = label;
+            const number = document.createElement("b");
+            number.textContent = String(value);
+            box.append(small, number);
+            return box;
+        }
+
+        function renderKpis() {
+            const vendors = profiles.filter(item => item.role === "vendor");
+            const online = profiles.filter(item => item.onlineSince);
+            const suspended = profiles.filter(item => item.suspended);
+            const onlineVendors = vendors.filter(item => item.onlineSince);
+            const share = vendors.length ? Math.round(onlineVendors.length / vendors.length * 100) : 0;
+            const live = kpi("Vendedores online", onlineVendors.length + " de " + vendors.length, "destaque");
+            const bar = document.createElement("div");
+            bar.className = "barra";
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", share + "% dos vendedores online");
+            const fill = document.createElement("i");
+            fill.style.width = share + "%";
+            bar.append(fill);
+            live.append(bar);
+            live.style.gridColumn = "1 / -1";
+            el("adminKpis").replaceChildren(
+                live,
+                kpi("Conectados agora", online.length),
+                kpi("Contas", profiles.length),
+                kpi("Clientes", profiles.filter(item => item.role === "consumer").length),
+                kpi("Suspensos", suspended.length)
             );
-            return tr;
+            const recent = profiles.filter(item => item.lastLogin).sort((a, b) => b.lastLogin - a.lastLogin).slice(0, 5);
+            el("adminRecent").replaceChildren(...(recent.length ? recent.map(card)
+                : [emptyState("Ninguém entrou ainda", "Os acessos aparecem aqui assim que alguém fizer login.")]));
+        }
+
+        function visible() {
+            const text = query.trim().toLowerCase();
+            return profiles.filter(item => {
+                if (text && !(item.name + " " + item.email).toLowerCase().includes(text)) return false;
+                if (filter === "vendor" || filter === "consumer") return item.role === filter;
+                if (filter === "online") return Boolean(item.onlineSince);
+                if (filter === "suspended") return item.suspended;
+                return true;
+            });
+        }
+        function renderList() {
+            const focusId = body.contains(document.activeElement) ? document.activeElement.dataset.profileId : null;
+            const rows = visible();
+            body.replaceChildren(...(rows.length ? rows.map(card)
+                : [emptyState("Nenhum perfil encontrado", "Ajuste a busca ou o filtro.")]));
+            if (focusId) {
+                [...body.querySelectorAll("button[data-profile-id]")]
+                    .find(button => button.dataset.profileId === focusId)?.focus({ preventScroll: true });
+            }
         }
         async function refresh() {
             const request = ++version;
             try {
-                const profiles = await api.listProfiles(token);
+                const next = await api.listProfiles(token);
                 if (!closed && request === version) {
-                    const focusId = body.contains(document.activeElement) ? document.activeElement.dataset.profileId : null;
-                    body.replaceChildren(...profiles.map(row));
-                    if (focusId) {
-                        [...body.querySelectorAll("button[data-profile-id]")]
-                            .find(button => button.dataset.profileId === focusId)?.focus({ preventScroll: true });
-                    }
+                    profiles = next;
+                    renderKpis();
+                    renderList();
                 }
             } catch (error) {
                 if (!closed && request === version) status(error.message, true);
             }
         }
 
-        el("perfis").hidden = false;
         listen(form, "submit", event => {
             event.preventDefault();
             if (selected) changeAccess(selected, true, el("accessReason").value.trim());
         });
         listen(el("accessCancel"), "click", closeForm);
+        listen(el("adminSearch"), "input", event => { query = event.target.value; renderList(); });
+        listen(el("adminFilters"), "click", event => {
+            const button = event.target.closest("[data-filter]");
+            if (!button) return;
+            filter = button.dataset.filter;
+            for (const node of el("adminFilters").children) node.setAttribute("aria-pressed", String(node === button));
+            renderList();
+        });
         const interval = setInterval(refresh, 3_000);
         const unwatch = api.watchAccess(refresh);
         refresh();
@@ -129,9 +224,9 @@
             unwatch();
             events.abort();
             body.replaceChildren();
+            el("adminKpis").replaceChildren();
+            el("adminRecent").replaceChildren();
             closeForm();
-            status();
-            el("perfis").hidden = true;
         };
     }
 

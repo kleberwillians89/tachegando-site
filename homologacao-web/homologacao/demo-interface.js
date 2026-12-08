@@ -25,6 +25,9 @@
     let signingIn = false;
     let signingOut = false;
     let accountClient;
+    let vendorAnnounced = false;
+    let journeyTimer;
+    let journeyStart = 0;
 
     function draw(user, vendors = [], traveled = []) {
         mapAdapter.update(map, JSON.stringify({ user, vendors, traveled, route: [], locations: [], heatZones: [] }));
@@ -46,17 +49,13 @@
     }
 
     function showDashboard() {
+        const shell = window.appShell;
         const details = session.user.user_metadata;
         const isVendor = details.role === "vendor";
         const isAdmin = details.role === "admin";
         el("login").hidden = true;
         el("dashboard").hidden = false;
-        el("dashboardTitle").textContent = isAdmin ? "Painel do Super Admin" : isVendor ? "Painel do vendedor" : "Mapa do cliente";
-        el("dashboardPerson").textContent = details.name;
-        el("mapArea").hidden = isAdmin;
-        el("chatToggle").hidden = isAdmin;
-        el("mapNav").hidden = isAdmin;
-        el("adminNav").hidden = !isAdmin;
+        shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         disconnectPresence = watchPresence(session);
         if (isAdmin) {
             disconnectAdmin = window.tachegandoAdminUi.connect(session);
@@ -65,17 +64,18 @@
         el("sellerControls").hidden = !isVendor;
         el("simulate").hidden = Boolean(accountClient);
         el("buyerControls").hidden = isVendor;
+        setJourney("off");
         disconnectCatalog = window.tachegandoCatalogUi.connect(session);
-        mapAdapter.mount(map, () => {}, () => followVendor());
+        mapAdapter.mount(map, () => {}, id => { openVendorSheet(id); });
         draw(undefined);
         disconnectChat = window.tachegandoChat.connect(details.role, browserPosition, position => {
             customerPin = position;
             drawSeller();
         }, position => {
             mapAdapter.focus(map, position);
-            map.scrollIntoView({ block: "nearest" });
         });
         if (!isVendor) {
+            renderVendorList();
             refreshMarkers();
             mapTimer = setInterval(refreshMarkers, 2_000);
         }
@@ -128,37 +128,116 @@
         };
     }
 
+    function emptyVendors() {
+        const box = document.createElement("div");
+        box.className = "vazio";
+        const ico = document.createElement("span");
+        ico.className = "vazio-ico";
+        ico.append(window.appShell.icon("i-bike"));
+        const title = document.createElement("b");
+        title.textContent = "Nenhum vendedor por perto agora";
+        const text = document.createElement("p");
+        text.textContent = "Assim que alguém começar a rota, aparece aqui e no mapa.";
+        box.append(ico, title, text);
+        return box;
+    }
+
+    function renderVendorList() {
+        const list = el("vendorList");
+        if (!list) return;
+        if (!markers.length) { list.replaceChildren(emptyVendors()); return; }
+        list.replaceChildren(...markers.map(marker => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "cartao";
+            const avatar = document.createElement("span");
+            avatar.className = "vend-avatar";
+            avatar.append(window.appShell.icon("i-bike"));
+            const text = document.createElement("span");
+            text.className = "cartao-tx";
+            const name = document.createElement("b");
+            name.textContent = marker.name;
+            const sub = document.createElement("small");
+            sub.className = "ao-vivo-tag";
+            sub.textContent = "Ao vivo agora";
+            text.append(name, sub);
+            card.append(avatar, text, window.appShell.icon("i-seta"));
+            card.addEventListener("click", () => openVendorSheet(marker.id));
+            return card;
+        }));
+    }
+
+    function openVendorSheet(id) {
+        const marker = markers.find(item => item.id === id) ?? markers[0];
+        if (!marker || !window.appShell.role || window.appShell.role === "vendor") return;
+        el("sheetVendorName").textContent = marker.name;
+        el("sheetVendorMeta").textContent = "Ao vivo agora";
+        window.appShell.sheet.open("vendor", "Vendedor");
+    }
+
     async function refreshMarkers() {
         const viewer = session;
         const result = await rpc("app_get_map_markers").catch(() => ({ ok: false }));
         if (viewer !== session) return;
         const points = result.ok ? await result.json() : [];
         if (viewer !== session) return;
+        const known = new Set(markers.map(marker => marker.id));
         markers = points.map(point => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
             symbol: "🚲",
         }));
         draw(undefined, markers, points[0]?.traveled);
+        const first = markers[0];
         el("vendorChoice").hidden = markers.length === 0;
+        el("buyerDetails").hidden = markers.length === 0;
+        el("buyerVendorName").textContent = first ? first.name : "Procurando vendedores";
+        el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
         if (markers.length === 0) following = false;
+        if (first && !known.has(first.id) && known.size === 0 && !vendorAnnounced) {
+            vendorAnnounced = true;
+            window.appShell.toast(first.name + " começou a rota.");
+        }
+        if (markers.length === 0) vendorAnnounced = false;
+        if (following && first) mapAdapter.focus(map, first.location);
         el("buyerStatus").textContent = !result.ok
             ? "Não foi possível atualizar o mapa. Tentando novamente…"
-            : markers.length
-            ? (following ? `Acompanhando ${markers[0].name}.` : `${markers[0].name} está compartilhando a localização.`)
+            : first
+            ? (following ? "Acompanhando ao vivo." : "Compartilhando a localização ao vivo.")
             : "Aguardando um vendedor compartilhar a localização.";
+        renderVendorList();
     }
 
     function followVendor() {
         if (markers.length === 0) return;
-        following = true;
-        mapAdapter.focus(map, markers[0].location);
-        el("buyerStatus").textContent = `Acompanhando ${markers[0].name}.`;
+        following = !following;
+        if (following) mapAdapter.focus(map, markers[0].location);
+        el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
+        el("buyerStatus").textContent = following ? "Acompanhando ao vivo." : "Compartilhando a localização ao vivo.";
+    }
+
+    function setJourney(state) {
+        el("sellerControls").dataset.state = state;
+        el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
+            : state === "locating" ? "Buscando sua localização…" : "Você está offline";
+        clearInterval(journeyTimer);
+        el("journeyTime").textContent = "";
+        if (state === "live") {
+            journeyStart = journeyStart || Date.now();
+            const tick = () => {
+                const seconds = Math.floor((Date.now() - journeyStart) / 1000);
+                const pad = value => String(value).padStart(2, "0");
+                el("journeyTime").textContent = pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+            };
+            tick();
+            journeyTimer = setInterval(tick, 1000);
+        } else if (state === "off") journeyStart = 0;
     }
 
     function setMovementButtons(isRunning) {
         el("startGps").disabled = isRunning;
         el("simulate").disabled = isRunning;
         el("stopGps").disabled = !isRunning;
+        if (!isRunning) setJourney("off");
     }
 
     async function stopMovement(message = "Compartilhamento desligado.") {
@@ -169,6 +248,7 @@
         el("stopGps").disabled = true;
         el("sellerControls").setAttribute("aria-busy", "false");
         el("sellerStatus").textContent = message;
+        if (message !== "Compartilhamento desligado.") window.appShell.toast(message, true);
         sellerPosition = undefined;
         sellerTrail = [];
         drawSeller();
@@ -228,9 +308,13 @@
                 }
                 drawSeller();
                 el("sellerControls").setAttribute("aria-busy", "false");
+                if (el("sellerControls").dataset.state !== "live") {
+                    setJourney("live");
+                    window.appShell.toast("Você está ao vivo para os clientes.");
+                }
                 el("sellerStatus").textContent = active.simulated
-                    ? "Percurso simulado. Posição visível no mapa do cliente."
-                    : "Rota ativa. Posição visível no mapa do cliente.";
+                    ? "Percurso simulado. Os clientes veem sua posição."
+                    : "Os clientes veem sua posição agora.";
             }
             active.timer = setTimeout(() => publishPosition(active), active.simulated ? 2_500 : 5_000);
         } catch (error) {
@@ -244,7 +328,8 @@
         movement = active;
         setMovementButtons(true);
         el("sellerControls").setAttribute("aria-busy", "true");
-        el("sellerStatus").textContent = "Aguardando localização…";
+        setJourney("locating");
+        el("sellerStatus").textContent = "Permita o acesso à localização se o navegador pedir.";
         try {
             const position = simulated ? undefined : await browserPosition();
             if (movement !== active) return;
@@ -266,6 +351,16 @@
     el("simulate").addEventListener("click", () => startMovement(true));
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", followVendor);
+    el("buyerDetails").addEventListener("click", () => openVendorSheet());
+    el("buyerCard").addEventListener("click", event => { if (!event.target.closest("button")) openVendorSheet(); });
+    el("sheetFollow").addEventListener("click", () => { window.appShell.sheet.close("vendor"); if (!following) followVendor(); });
+    el("sheetCall").addEventListener("click", () => { window.appShell.sheet.close("vendor"); window.appShell.sheet.afterClose(() => el("callVendor").click()); });
+    el("mapRecenter").addEventListener("click", async () => {
+        const target = sellerPosition ?? markers[0]?.location;
+        if (target) { mapAdapter.focus(map, target); return; }
+        try { mapAdapter.focus(map, await browserPosition()); }
+        catch (error) { window.appShell.toast(error.message, true); }
+    });
     // Sem sessão o /homologacao vai para o login do site, exceto quando o aviso de instalação
     // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
     function goToLogin() {
@@ -302,20 +397,25 @@
         signingOut = false;
         following = false;
         markers = [];
+        vendorAnnounced = false;
+        setJourney("off");
         mapAdapter.release(map);
+        window.appShell.unmount();
         el("dashboard").hidden = true;
-        el("produtos").hidden = true;
-        el("productsNav").hidden = true;
-        el("productsShortcut").hidden = true;
         el("login").hidden = false;
         el("loginError").textContent = message;
         el("loginError").hidden = !message;
         el("sellerStatus").textContent = "Compartilhamento desligado.";
         el("buyerStatus").textContent = "Aguardando um vendedor compartilhar a localização.";
         el("vendorChoice").hidden = true;
+        el("buyerDetails").hidden = true;
+        el("buyerVendorName").textContent = "Procurando vendedores";
         if (!demoAccess && !message) goToLogin();
     }
-    el("signOut").addEventListener("click", () => signOut());
+    el("signOut").addEventListener("click", async () => {
+        const ok = await window.appShell.confirm({ title: "Sair da conta?", text: "Se você estiver compartilhando a rota, ela será encerrada.", ok: "Sair" });
+        if (ok) signOut();
+    });
 
     async function restoreAccountOrDemo() {
         const config = window.TCRealConfig;

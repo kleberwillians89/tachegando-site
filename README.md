@@ -16,6 +16,10 @@ O diretório `homologacao-web/` é uma raiz estática independente. Para testá-
 
 As contas e comunicações deste diretório usam dados de teste no navegador. O piloto entre dispositivos depende da conexão ao Supabase e da validação das permissões por conta e perfil. O provedor Google precisa ser habilitado no projeto de autenticação que for usado pelo piloto.
 
+## Interface do app (shell nativo)
+
+A `/homologacao` usa um shell mobile first, com cara de app: top bar, tab bar por perfil (vira trilho lateral a partir de 861px), folha inferior (bottom sheet), toast e navegação por hash (`#/mapa`, `#/perfil`…). Estilo em `homologacao/app-shell.css` e navegação em `homologacao/app-shell.js` (`window.appShell`). Abas: **Cliente** Mapa · Buscar · Conversa · Perfil; **Vendedor** Rota · Chamados · Produtos · Perfil; **Super Admin** Visão geral · Usuários · Perfil. Os módulos de mapa, conversa, catálogo e admin continuam com a mesma lógica; só a interface mudou.
+
 ## App instalável (PWA) na /homologacao
 
 Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `homologacao/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `homologacao/instalar-app.js` e `homologacao/instalar-app.css`.

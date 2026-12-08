@@ -29,16 +29,90 @@
             notice.hidden = !text;
         };
 
+        const shell = window.appShell;
+        const inboxView = seller ? "chamados" : "conversa";
+        let unread = 0;
+        const clock = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
+        const onlyEmoji = text => ["👋", "👍", "😊"].includes(text);
+
         function showChat(open, focus = false) {
-            panel.hidden = !open;
-            el("chatToggle").setAttribute("aria-expanded", String(open));
-            if (focus) input.focus();
+            if (!open) return;
+            shell.go("conversa");
+            unread = 0;
+            shell.setBadge(inboxView, 0);
+            if (focus) setTimeout(() => input.focus(), 60);
+        }
+        function notify() {
+            if (shell.view === "conversa") return;
+            unread += 1;
+            shell.setBadge(inboxView, unread);
+        }
+        const offView = shell.onView(view => {
+            if (view === "conversa") { unread = 0; shell.setBadge(inboxView, 0); renderMessages(); }
+            if (view === "chamados") renderCalls();
+        });
+
+        function renderCalls() {
+            const list = el("callList");
+            if (!seller || !list) return;
+            if (!request) {
+                const empty = document.createElement("div");
+                empty.className = "vazio";
+                const ico = document.createElement("span");
+                ico.className = "vazio-ico";
+                ico.append(shell.icon("i-sino"));
+                const title = document.createElement("b");
+                title.textContent = "Nenhum chamado por enquanto";
+                const text = document.createElement("p");
+                text.textContent = "Quando um cliente chamar, o pedido aparece aqui.";
+                empty.append(ico, title, text);
+                list.replaceChildren(empty);
+                return;
+            }
+            const replied = [...messages.values()].some(entry => entry.kind === "on-way" && entry.requestId === request.id);
+            const card = document.createElement("article");
+            card.className = "cartao col";
+            const row = document.createElement("div");
+            row.className = "produto-linha";
+            const avatar = document.createElement("span");
+            avatar.className = "vend-avatar sm";
+            avatar.append(shell.icon("i-usuario"));
+            const body = document.createElement("div");
+            body.className = "cartao-tx";
+            const name = document.createElement("b");
+            name.textContent = peerName;
+            const detail = document.createElement("small");
+            detail.textContent = "Chamou às " + clock.format(request.at) + (location ? " · compartilhando localização" : "");
+            body.append(name, detail);
+            const tag = document.createElement("span");
+            tag.className = "selo " + (replied ? "ok" : "alerta");
+            tag.textContent = replied ? "A caminho" : "Novo";
+            row.append(avatar, body, tag);
+            const actions = document.createElement("div");
+            actions.className = "cartao-acoes";
+            const open = document.createElement("button");
+            open.type = "button";
+            open.className = "btn az sm";
+            open.textContent = "Abrir conversa";
+            open.addEventListener("click", () => showChat(true));
+            actions.append(open);
+            if (!replied) {
+                const way = document.createElement("button");
+                way.type = "button";
+                way.className = "btn or sm";
+                way.textContent = "Tô chegando!";
+                way.addEventListener("click", () => el("chatOnWay").click());
+                actions.append(way);
+            }
+            card.append(row, actions);
+            list.replaceChildren(card);
         }
 
         function renderActions() {
             const replied = request && [...messages.values()].some(entry =>
                 entry.kind === "on-way" && entry.requestId === request.id);
             el("callVendor").hidden = seller;
+            renderCalls();
             el("chatOnWay").hidden = !seller || !request;
             el("chatOnWay").disabled = Boolean(replied);
             el("chatShare").hidden = seller || !request || Boolean(location);
@@ -75,16 +149,31 @@
         function renderMessages() {
             const entries = ordered();
             const fragment = document.createDocumentFragment();
+            if (!entries.length) {
+                const empty = document.createElement("div");
+                empty.className = "chat-vazio";
+                const ico = document.createElement("span");
+                ico.className = "vazio-ico";
+                ico.append(shell.icon("i-chat"));
+                const title = document.createElement("b");
+                title.textContent = "Nenhuma conversa ainda";
+                const text = document.createElement("p");
+                text.textContent = seller ? "As mensagens dos clientes aparecem aqui."
+                    : "Toque em Chamar no mapa para falar com o vendedor.";
+                empty.append(ico, title, text);
+                fragment.append(empty);
+            }
             for (const entry of entries) {
                 const line = document.createElement("div");
-                line.className = "chat-line";
+                line.className = "chat-line" + (entry.kind === "text" && onlyEmoji(entry.text) ? " so-emoji" : "");
                 line.dataset.own = String(entry.author === role);
-                const author = document.createElement("strong");
-                author.className = "chat-author";
-                author.textContent = entry.author === role ? "Você" : peerName;
+                line.dataset.kind = entry.kind;
                 const text = document.createElement("span");
                 text.textContent = entry.text;
-                line.append(author, text);
+                const hour = document.createElement("time");
+                hour.className = "chat-hora";
+                hour.textContent = clock.format(entry.at);
+                line.append(text, hour);
                 fragment.append(line);
             }
             log.replaceChildren(fragment);
@@ -174,29 +263,30 @@
                 const entry = data.entry;
                 if (entry.kind === "call") {
                     setNotice("Cliente de Teste chamou você.");
-                    showChat(true);
+                    notify();
+                    shell.toast("Novo chamado de " + peerName);
                 } else if (entry.kind === "on-way" && entry.requestId === request?.id) {
                     setNotice("Pães do Bairro está indo até você. 🛵");
-                } else if (panel.hidden) {
+                    notify();
+                } else if (shell.view !== "conversa") {
                     setNotice("Nova mensagem de " + peerName + ".");
+                    notify();
                 }
             } else if (data.kind === "location") {
                 acceptLocation(data);
             }
         };
 
-        el("chatTitle").textContent = "Conversa com " + peerName;
-        showChat(false);
+        el("chatTitle").textContent = peerName;
+        el("chatPeerStatus").textContent = seller ? "Cliente" : "Vendedor";
         setNotice("");
         renderMessages();
         renderActions();
-        listen(el("chatToggle"), "click", () => showChat(panel.hidden, panel.hidden));
-        listen(el("chatClose"), "click", () => showChat(false));
         listen(el("callVendor"), "click", () => {
             if (seller) return;
             append("call", "👋 Oi! Quero fazer um pedido.");
             showChat(true, true);
-            setNotice("Você chamou Pães do Bairro.");
+            shell.toast("Você chamou " + peerName + ".");
         });
         listen(el("chatForm"), "submit", event => {
             event.preventDefault();
@@ -209,7 +299,7 @@
         listen(el("chatOnWay"), "click", () => {
             if (!seller || !request || el("chatOnWay").disabled) return;
             append("on-way", "🛵 Tô chegando!", request.id);
-            setNotice("Você avisou o cliente que está a caminho.");
+            shell.toast("Cliente avisado: você está a caminho.");
         });
         listen(el("chatShare"), "click", async () => {
             if (seller || !request || locating || location) return;
@@ -233,7 +323,7 @@
         });
         listen(el("chatStopShare"), "click", () => shareLocation(null));
         listen(el("chatViewLocation"), "click", () => {
-            if (seller && location) focusCustomerPin(location.position);
+            if (seller && location) { shell.go("mapa"); focusCustomerPin(location.position); }
         });
         listen(window, "pagehide", () => {
             if (!seller && location) shareLocation(null);
@@ -249,7 +339,8 @@
             input.value = "";
             setLocation(null);
             setNotice("");
-            showChat(false);
+            offView();
+            shell.setBadge(inboxView, 0);
         };
     }
 
