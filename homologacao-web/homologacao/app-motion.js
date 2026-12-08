@@ -201,7 +201,7 @@
     }
 
     // ---------- pagamento aprovado: o momento de comemorar ----------
-    // A tela fica verde a partir do centro, o selo entra com mola, o check se desenha,
+    // Cerca de 3 s: a tela fica verde a partir do centro, o selo entra com mola, o check se desenha,
     // duas ondas saem do selo e o resumo sobe. Uma sequência só, que termina sozinha.
     const pago = el("pagoTela");
     if (pago) {
@@ -211,17 +211,17 @@
             if (!pode()) return;
             const selo = pago.querySelector(".pago-selo");
             const check = selo.querySelector("path");
-            anima(pago, { clipPath: ["circle(0% at 50% 40%)", "circle(150% at 50% 40%)"] }, { duration: 0.55, ease: [0.3, 0.7, 0.2, 1] });
-            anima(selo, { transform: ["scale(0) rotate(-30deg)", "scale(1) rotate(0deg)"] }, { ...MOLA.viva, delay: 0.18 });
+            anima(pago, { clipPath: ["circle(0% at 50% 40%)", "circle(150% at 50% 40%)"] }, { duration: 1.1, ease: [0.3, 0.7, 0.2, 1] });
+            anima(selo, { transform: ["scale(0) rotate(-30deg)", "scale(1) rotate(0deg)"] }, { type: M.spring, visualDuration: 0.75, bounce: 0.45, delay: 0.45 });
             check.style.strokeDasharray = "22";
             check.style.strokeDashoffset = "22";
-            anima(check, { strokeDashoffset: [22, 0] }, { duration: 0.4, delay: 0.45, ease: "easeOut" })
+            anima(check, { strokeDashoffset: [22, 0] }, { duration: 0.7, delay: 1.05, ease: "easeOut" })
                 ?.finished.finally(() => { check.style.strokeDasharray = ""; check.style.strokeDashoffset = ""; });
             const ondas = [...selo.querySelectorAll(".pago-onda")];
-            anima(ondas, { opacity: [0.9, 0], transform: ["scale(1)", "scale(2.2)"] }, { duration: 1.1, ease: "easeOut", delay: M.stagger(0.25, { startDelay: 0.55 }) });
+            anima(ondas, { opacity: [0.9, 0], transform: ["scale(1)", "scale(2.2)"] }, { duration: 1.8, ease: "easeOut", delay: M.stagger(0.45, { startDelay: 1.3 }) });
             const textos = [...pago.querySelectorAll(".pago-topo h2, .pago-valor, .pago-sub")];
-            anima(textos, { opacity: [0, 1], transform: ["translateY(14px)", "translateY(0)"] }, { ...MOLA.suave, delay: M.stagger(0.07, { startDelay: 0.5 }) });
-            anima(pago.querySelector(".pago-base"), { transform: ["translateY(100%)", "translateY(0)"] }, { ...MOLA.suave, delay: 0.7 });
+            anima(textos, { opacity: [0, 1], transform: ["translateY(14px)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.7, bounce: 0.1, delay: M.stagger(0.22, { startDelay: 1.5 }) });
+            anima(pago.querySelector(".pago-base"), { transform: ["translateY(100%)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.8, bounce: 0.08, delay: 2.2 });
         }).observe(pago, { attributes: true, attributeFilter: ["hidden"] });
     }
 
