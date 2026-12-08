@@ -658,8 +658,9 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 /* ---------- assinatura do vendedor ---------- */
 /* Cartão fixo no Perfil: situação da assinatura e ação (nunca fixo sobre o mapa) */
 .aviso-assinatura {
-  --ass-bg: var(--tc-amarelo-500); --ass-tx: var(--tc-grafite); --ass-ico-bg: var(--tc-petroleo-500); --ass-ico: var(--tc-amarelo-500);
-  --ass-btn: var(--tc-petroleo-500); --ass-btn-tx: var(--tc-creme); --ass-toldo: rgba(41, 37, 45, 0.14);
+  /* info (teste grátis, cancelada): cartão claro com toldo amarelo e botão da marca */
+  --ass-bg: var(--c-surface); --ass-tx: var(--c-text); --ass-ico-bg: var(--tc-amarelo-500); --ass-ico: var(--tc-grafite);
+  --ass-btn: var(--c-brand); --ass-btn-tx: var(--tc-creme); --ass-toldo: var(--tc-amarelo-500); --ass-trilho: rgba(240, 179, 79, 0.28);
   position: relative; display: grid; gap: var(--s-3); margin-top: var(--s-3); padding: calc(var(--s-4) + 12px) var(--s-4) var(--s-4);
   border-radius: var(--r-xl); background: var(--ass-bg); color: var(--ass-tx); box-shadow: var(--e-2, var(--e-1)); overflow: hidden;
 }
@@ -675,20 +676,21 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .aviso-assin-tx { min-width: 0; display: grid; gap: 2px; }
 .aviso-assin-tx b { font: var(--t-title-3, var(--t-body-b)); font-weight: 800; color: inherit; }
 .aviso-assin-tx span { font: var(--t-callout); opacity: 0.88; }
-.aviso-assin-barra { height: 8px; border-radius: var(--r-pill); background: var(--ass-toldo); overflow: hidden; }
+.aviso-assin-barra { height: 8px; border-radius: var(--r-pill); background: var(--ass-trilho, var(--ass-toldo)); overflow: hidden; }
 .aviso-assin-prog { display: grid; gap: 6px; }
 .aviso-assin-prog[hidden] { display: none; }
 .aviso-assin-prog small { font: var(--t-footnote); font-weight: 800; opacity: 0.8; }
 .aviso-assin-barra i { display: block; height: 100%; border-radius: inherit; background: var(--ass-ico-bg); transition: width var(--d-slow, 0.4s) var(--ease-out); }
 .aviso-assinatura .btn { background: var(--ass-btn); color: var(--ass-btn-tx); box-shadow: none; }
 .aviso-assinatura[data-tom="alerta"] {
-  --ass-bg: var(--tc-petroleo-500); --ass-tx: var(--tc-creme); --ass-ico-bg: var(--tc-amarelo-500); --ass-ico: var(--tc-petroleo-500);
-  --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(255, 247, 239, 0.12);
+  /* faltam 3 dias ou menos / Pix vencendo: amarelo de atenção */
+  --ass-bg: var(--tc-amarelo-500); --ass-tx: var(--tc-grafite); --ass-ico-bg: var(--tc-grafite); --ass-ico: var(--tc-amarelo-500);
+  --ass-btn: var(--tc-grafite); --ass-btn-tx: var(--tc-creme); --ass-toldo: rgba(41, 37, 45, 0.14); --ass-trilho: rgba(41, 37, 45, 0.14);
 }
 /* atrasado e último aviso: vermelho da marca (não pode parecer "tudo certo") */
 .aviso-assinatura[data-tom="atraso"], .aviso-assinatura[data-tom="erro"] {
   --ass-bg: var(--tc-tomate-600); --ass-tx: var(--tc-creme); --ass-ico-bg: var(--tc-amarelo-500); --ass-ico: var(--tc-tomate-600);
-  --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(41, 37, 45, 0.22);
+  --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(41, 37, 45, 0.22); --ass-trilho: rgba(41, 37, 45, 0.22);
 }
 .aviso-assinatura[data-tom="erro"] { --ass-ico-bg: var(--tc-creme); }
 .aviso-assinatura[data-tom="erro"] .aviso-assin-ico { animation: assin-pulso 1.6s var(--ease-out) infinite; }

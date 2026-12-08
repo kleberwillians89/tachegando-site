@@ -39,6 +39,8 @@
                 case "atrasado": return { tom: "atraso", icone: "i-alerta", titulo: "Pagamento pendente", texto: "Venceu em " + diaFim + ". Pague hoje para continuar aparecendo para os clientes.", botao: "Pagar agora", acao: () => openPagamento() };
                 case "ultimo_aviso": return { tom: "erro", icone: "i-alerta", titulo: "Em até " + st.horasParaBloquear + "h seu acesso será pausado", texto: "Pague agora e continue vendendo sem interrupção.", botao: "Pagar agora", acao: () => openPagamento() };
                 case "ativo": return st.cancelando ? { tom: "info", icone: "i-relogio", titulo: "Assinatura cancelada", texto: "Seu acesso vai até " + diaFim + ". Mudou de ideia? Volte com um toque.", botao: "Reativar assinatura", acao: reativar } : null;
+                case "bloqueado": return { tom: "erro", icone: "i-cadeado", titulo: "Seu acesso está pausado", texto: "Você não aparece no mapa até o pagamento cair. Pagou, libera na hora.", botao: "Pagar agora · R$ 49,90", acao: () => el("bloqueioPagar").click() };
+                case "cancelado": return { tom: "erro", icone: "i-cadeado", titulo: "Assinatura cancelada", texto: "O período pago terminou. Assine de novo para voltar ao mapa.", botao: "Assinar de novo · R$ 49,90", acao: () => el("bloqueioPagar").click() };
                 default: return null;
             }
         }
