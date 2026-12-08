@@ -34,6 +34,16 @@ Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam par
 - A `/homologacao` (antes `/app`) está ativa, mas **não é linkada em nenhum lugar do site** (nem "Entrar", nem rodapé, nem depois do login) e sai com `noindex`. O acesso é só pela URL. O caminho `/homologacao` fica livre para o aplicativo de verdade.
 - `vercel.json` define os headers do manifesto e do `sw.js` (`Service-Worker-Allowed: /homologacao`). Arquivos novos do `/homologacao` devem ficar planos em `homologacao-web/homologacao/`, pois o `build-web.sh` copia sem subpastas.
 
+## Testes e2e (Playwright)
+
+Suíte em `homologacao-web/e2e/`, rodando contra o resultado do build (`novo/`) no modo de teste, sem dados reais:
+
+```bash
+cd homologacao-web/e2e && npm install && npm run e2e
+```
+
+Cobre cliente (busca, mensagem em rascunho, histórico após recarregar, sino, tema), vendedor (perfil editável, avisos, produto sem preço), admin, tema claro/escuro, contraste e PWA. Em ambiente com Chromium pré-instalado, use `PW_CHROMIUM=/opt/pw-browsers/chromium`. Rode antes de cada deploy.
+
 ## GPS com a tela bloqueada
 
 O código do aplicativo do vendedor está no [repositório do app](https://github.com/EriclesSantos/app-tachegando/tree/entrega/gps-tela-bloqueada). O vendedor inicia a jornada no app e o GPS passa a ser transmitido em segundo plano no Android. O iPhone requer compilação e teste pelo Xcode. A validação de rua deve confirmar que o cliente continua recebendo posições com a tela do vendedor bloqueada e que **Parar GPS** encerra o compartilhamento.
