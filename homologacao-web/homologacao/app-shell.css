@@ -14,6 +14,8 @@ body.app {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none;
 }
+/* dentro do app, o fundo da página é o mesmo das telas: a barra de status (relógio, bateria) fica da mesma cor */
+body.app:has(#dashboard:not([hidden])) { background: var(--c-bg-2); }
 body.app h1, body.app h2, body.app h3 { margin: 0; color: var(--c-ink); }
 body.app p { margin: 0; }
 img { max-width: 100%; display: block; }

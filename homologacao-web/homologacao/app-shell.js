@@ -37,7 +37,7 @@
 
     function themeColor() {
         const inApp = !el("dashboard").hidden;
-        el("themeColor").content = window.TCTema.escuro ? "#171416" : inApp ? "#FFF7EF" : "#BB4938";
+        el("themeColor").content = window.TCTema.escuro ? "#171416" : inApp ? "#FBF3EA" : "#BB4938";
     }
     document.addEventListener("tc:tema", themeColor);
 
