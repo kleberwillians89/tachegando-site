@@ -21,6 +21,7 @@
         const form = el("accessForm");
         const body = el("adminProfiles");
         let selected;
+        let viewing = null;
         let profiles = [];
         let filter = "all";
         let query = "";
@@ -61,6 +62,7 @@
             form.reset();
             shell.sheet.close("access");
         }
+        listen(document, "app:sheetclose", event => { if (event.detail.pane === "user") viewing = null; });
         async function changeAccess(profile, suspended, reason = "") {
             if (busy) return;
             busy = true;
@@ -82,8 +84,12 @@
         function card(profile) {
             const article = document.createElement("article");
             article.className = "cartao col";
-            const row = document.createElement("div");
-            row.className = "produto-linha";
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "produto-linha linha-clic";
+            row.setAttribute("aria-label", "Ver detalhes de " + profile.name);
+            row.dataset.detailId = profile.id;
+            listen(row, "click", () => openUser(profile.id));
             const badge = document.createElement("span");
             badge.className = "iniciais";
             badge.dataset.online = String(Boolean(profile.onlineSince));
@@ -95,7 +101,7 @@
             const mail = document.createElement("small");
             mail.textContent = roleNames[profile.role] + " · " + profile.email;
             text.append(name, mail);
-            row.append(badge, text);
+            row.append(badge, text, shell.icon("i-seta"));
             const meta = document.createElement("div");
             meta.className = "usuario-meta";
             meta.append(
@@ -129,6 +135,83 @@
                 article.append(actions);
             }
             return article;
+        }
+
+        const kindIcon = { entrada: "i-check", saida: "i-sair", suspensao: "i-cadeado", reativacao: "i-check" };
+        function fact(label, value, iconId) {
+            const row = document.createElement("div");
+            row.className = "linha";
+            const ico = document.createElement("span");
+            ico.className = "linha-ico";
+            ico.append(shell.icon(iconId));
+            const name = document.createElement("span");
+            name.className = "linha-tx";
+            name.textContent = label;
+            const val = document.createElement("span");
+            val.className = "linha-valor";
+            val.textContent = value;
+            row.append(ico, name, val);
+            return row;
+        }
+        function renderUser() {
+            const profile = profiles.find(item => item.id === viewing);
+            if (!profile) return;
+            const top = el("userTop");
+            const badge = document.createElement("span");
+            badge.className = "iniciais";
+            badge.dataset.online = String(Boolean(profile.onlineSince));
+            badge.textContent = shell.initials(profile.name);
+            const name = document.createElement("b");
+            name.textContent = profile.name;
+            const mail = document.createElement("small");
+            mail.textContent = roleNames[profile.role] + " · " + profile.email;
+            const meta = document.createElement("div");
+            meta.className = "usuario-meta";
+            meta.append(
+                profile.onlineSince ? tag("Conectado agora", "ok", "i-pino") : tag("Offline", "", "i-pino"),
+                profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok")
+            );
+            top.replaceChildren(badge, name, mail, meta);
+            el("userFacts").replaceChildren(
+                fact("Último login", profile.lastLogin ? clock.format(profile.lastLogin) : "Nunca", "i-relogio"),
+                fact("Sessão atual", profile.onlineSince ? elapsed(profile.onlineSince) : "Sem sessão", "i-pino"),
+                fact("Tipo de conta", roleNames[profile.role], "i-usuario"),
+                ...(profile.suspended && profile.reason ? [fact("Motivo da suspensão", profile.reason, "i-alerta")] : [])
+            );
+            const history = profile.history ?? [];
+            el("userHistory").replaceChildren(...(history.length ? history.map(entry => {
+                const item = document.createElement("li");
+                item.dataset.tipo = entry.tipo;
+                const ico = document.createElement("span");
+                ico.className = "h-ico";
+                ico.append(shell.icon(kindIcon[entry.tipo] ?? "i-relogio"));
+                const text = document.createElement("div");
+                const title = document.createElement("b");
+                title.textContent = entry.text;
+                const when = document.createElement("small");
+                when.textContent = clock.format(entry.at);
+                text.append(title, when);
+                item.append(ico, text);
+                return item;
+            }) : [Object.assign(document.createElement("li"), { textContent: "Nenhuma atividade registrada ainda." })]));
+            const actions = el("userActions");
+            actions.replaceChildren();
+            if (profile.role === "vendor") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "btn cheio " + (profile.suspended ? "ink" : "perigo");
+                button.textContent = profile.suspended ? "Reativar acesso" : "Suspender acesso";
+                listen(button, "click", () => {
+                    if (profile.suspended) changeAccess(profile, false);
+                    else { selected = profile; shell.sheet.open("access", "Suspender " + profile.name); }
+                });
+                actions.append(button);
+            }
+        }
+        function openUser(id) {
+            viewing = id;
+            renderUser();
+            shell.sheet.open("user", "Detalhes da conta");
         }
 
         function kpi(label, value, extra = "") {
@@ -198,6 +281,7 @@
                     profiles = next;
                     renderKpis();
                     renderList();
+                    if (viewing && shell.sheet.current === "user") renderUser();
                 }
             } catch (error) {
                 if (!closed && request === version) status(error.message, true);
@@ -217,11 +301,16 @@
             for (const node of el("adminFilters").children) node.setAttribute("aria-pressed", String(node === button));
             renderList();
         });
+        el("adminKpis").replaceChildren(...shell.skeleton("kpi", 4));
+        body.replaceChildren(...shell.skeleton("cartao", 3));
+        el("adminRecent").replaceChildren(...shell.skeleton("cartao", 2));
         const interval = setInterval(refresh, 3_000);
         const unwatch = api.watchAccess(refresh);
         refresh();
         return () => {
             closed = true;
+            viewing = null;
+            shell.sheet.close("user");
             clearInterval(interval);
             unwatch();
             events.abort();

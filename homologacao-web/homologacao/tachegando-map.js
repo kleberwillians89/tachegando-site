@@ -45,10 +45,16 @@
         });
     }
 
-    function vendorIcon(symbol) {
+    function vendorIcon(symbol, avatar) {
         const label = document.createElement('span');
         let extra = '';
-        if (symbol && symbol.startsWith('#')) {
+        if (avatar) {
+            const image = document.createElement('img');
+            image.alt = '';
+            image.src = avatar;
+            label.append(image);
+            extra = ' com-foto';
+        } else if (symbol && symbol.startsWith('#')) {
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
             use.setAttribute('href', symbol);
@@ -77,7 +83,7 @@
 
         for (const vendor of vendors) {
             const existing = state.vendorMarkers.get(vendor.id);
-            if (existing && existing.name === vendor.name && existing.symbol === vendor.symbol) {
+            if (existing && existing.name === vendor.name && existing.symbol === vendor.symbol && existing.avatar === vendor.avatar) {
                 existing.marker.setLatLng(vendor.location);
                 continue;
             }
@@ -85,13 +91,13 @@
             const tooltip = document.createElement('span');
             tooltip.textContent = vendor.name;
             const marker = L.marker(vendor.location, {
-                icon: vendorIcon(vendor.symbol),
+                icon: vendorIcon(vendor.symbol, vendor.avatar),
                 title: vendor.name,
                 bubblingMouseEvents: false
             }).bindTooltip(tooltip)
                 .on('click', () => state.onVendorClick(vendor.id))
                 .addTo(state.map);
-            state.vendorMarkers.set(vendor.id, { marker, name: vendor.name, symbol: vendor.symbol });
+            state.vendorMarkers.set(vendor.id, { marker, name: vendor.name, symbol: vendor.symbol, avatar: vendor.avatar });
         }
     }
 

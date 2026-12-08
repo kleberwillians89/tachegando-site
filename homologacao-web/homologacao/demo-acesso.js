@@ -8,6 +8,12 @@
         return state.profiles[account.id]?.suspended === true;
     }
 
+    // Histórico por conta (últimos 20 eventos): entrada, saída, suspensão e reativação.
+    function log(state, accountId, tipo, text) {
+        const profile = state.profiles[accountId] ??= {};
+        profile.log = [{ at: Date.now(), tipo, text }, ...(profile.log ?? [])].slice(0, 20);
+    }
+
     function current(state, token, now) {
         const session = state.sessions[token];
         return session && session.startedAt + sessionLifetime > now ? session : null;
@@ -22,6 +28,7 @@
             }
             const profile = state.profiles[account.id] ??= {};
             profile.lastLogin = now;
+            log(state, account.id, "entrada", "Entrou no app");
             state.sessions[token] = { accountId: account.id, startedAt: now, seenAt: now };
             return true;
         });
@@ -45,7 +52,11 @@
     }
 
     function signOut(token) {
-        return data.update("access", empty(), state => { delete state.sessions[token]; });
+        return data.update("access", empty(), state => {
+            const session = state.sessions[token];
+            if (session) log(state, session.accountId, "saida", "Saiu do app");
+            delete state.sessions[token];
+        });
     }
 
     async function profiles(token, accounts) {
@@ -63,6 +74,7 @@
                 lastLogin: state.profiles[id]?.lastLogin ?? null,
                 suspended: state.profiles[id]?.suspended === true,
                 reason: state.profiles[id]?.reason ?? "",
+                history: state.profiles[id]?.log ?? [],
             };
         });
     }
@@ -78,6 +90,8 @@
             const profile = state.profiles[vendor.id] ??= {};
             profile.suspended = suspended;
             profile.reason = suspended ? reason : "";
+            log(state, vendor.id, suspended ? "suspensao" : "reativacao",
+                (suspended ? "Acesso suspenso por " : "Acesso reativado por ") + actor.name + (suspended && reason ? ". Motivo: " + reason : ""));
             if (suspended) {
                 for (const [token, session] of Object.entries(state.sessions)) {
                     if (session.accountId === vendor.id) delete state.sessions[token];

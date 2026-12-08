@@ -10,7 +10,7 @@ O diretório `homologacao-web/` é uma raiz estática independente. Para testá-
 
 - **Mapa** com Leaflet e OpenStreetMap, posição do vendedor, movimentação livre e trajeto percorrido em roxo.
 - **Conversa** com solicitação de parada, emojis, compartilhamento de localização por ação do cliente e resposta rápida **Tô chegando**.
-- **Produtos** no painel do vendedor, com preço, estoque e fotos opcionais.
+- **Produtos** no painel do vendedor: só nome e fotos opcionais (o app apresenta o vendedor ao cliente; preço, estoque e venda ficam fora do app).
 - **Super Admin** com presença, duração da sessão, último login, suspensão manual e reativação do vendedor.
 - **Identidade do site** preservada, com animação contínua do símbolo e revisão dos textos institucionais.
 

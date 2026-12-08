@@ -15,6 +15,7 @@
     let mapTimer;
     let following = false;
     let markers = [];
+    let markersLoaded = false;
     let disconnectChat;
     let customerPin;
     let sellerPosition;
@@ -28,6 +29,37 @@
     let vendorAnnounced = false;
     let journeyTimer;
     let journeyStart = 0;
+
+    // Foto do vendedor: o RPC pode devolver URL, data URL, base64 puro ou um objeto com esses campos.
+    const avatars = new Map();
+    function avatarSource(value) {
+        if (!value) return null;
+        if (typeof value === "object") return avatarSource(value.url ?? value.data ?? value.avatar ?? value.photo);
+        if (typeof value !== "string") return null;
+        if (/^(data:|https?:|\/|blob:)/.test(value)) return value;
+        return /^[A-Za-z0-9+/=\s]+$/.test(value) ? "data:image/jpeg;base64," + value.replace(/\s+/g, "") : null;
+    }
+    async function loadAvatar(point) {
+        if (!point.has_photo) return null;
+        const key = point.vendor_id + ":" + (point.avatar_revision ?? 0);
+        if (!avatars.has(key)) {
+            avatars.set(key, null);
+            try {
+                const result = await rpc("app_get_map_avatar", { p_vendor_id: point.vendor_id });
+                if (result.ok) avatars.set(key, avatarSource(await result.json()));
+            } catch { /* sem foto: segue o ícone */ }
+        }
+        return avatars.get(key);
+    }
+    function setAvatar(node, url, iconId) {
+        if (!node) return;
+        if (url) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.src = url;
+            node.replaceChildren(image);
+        } else node.replaceChildren(window.appShell.icon(iconId));
+    }
 
     function draw(user, vendors = [], traveled = []) {
         mapAdapter.update(map, JSON.stringify({ user, vendors, traveled, route: [], locations: [], heatZones: [] }));
@@ -145,6 +177,7 @@
     function renderVendorList() {
         const list = el("vendorList");
         if (!list) return;
+        if (!markersLoaded) { list.replaceChildren(...window.appShell.skeleton("cartao", 3)); return; }
         if (!markers.length) { list.replaceChildren(emptyVendors()); return; }
         list.replaceChildren(...markers.map(marker => {
             const card = document.createElement("button");
@@ -152,7 +185,7 @@
             card.className = "cartao";
             const avatar = document.createElement("span");
             avatar.className = "vend-avatar";
-            avatar.append(window.appShell.icon("i-bike"));
+            setAvatar(avatar, marker.avatar, "i-bike");
             const text = document.createElement("span");
             text.className = "cartao-tx";
             const name = document.createElement("b");
@@ -172,6 +205,7 @@
         if (!marker || !window.appShell.role || window.appShell.role === "vendor") return;
         el("sheetVendorName").textContent = marker.name;
         el("sheetVendorMeta").textContent = "Ao vivo agora";
+        setAvatar(el("sheetVendorAvatar"), marker.avatar, "i-loja");
         window.appShell.sheet.open("vendor", "Vendedor");
     }
 
@@ -182,15 +216,19 @@
         const points = result.ok ? await result.json() : [];
         if (viewer !== session) return;
         const known = new Set(markers.map(marker => marker.id));
-        markers = points.map(point => ({
+        const photos = await Promise.all(points.map(loadAvatar));
+        if (viewer !== session) return;
+        markers = points.map((point, index) => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
-            symbol: "#i-bike",
+            symbol: "#i-bike", avatar: photos[index],
         }));
+        markersLoaded = true;
         draw(undefined, markers, points[0]?.traveled);
         const first = markers[0];
         el("vendorChoice").hidden = markers.length === 0;
         el("buyerDetails").hidden = markers.length === 0;
         el("buyerVendorName").textContent = first ? first.name : "Procurando vendedores";
+        setAvatar(el("buyerAvatar"), first?.avatar, "i-bike");
         el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
         if (markers.length === 0) following = false;
         if (first && !known.has(first.id) && known.size === 0 && !vendorAnnounced) {
@@ -397,6 +435,8 @@
         signingOut = false;
         following = false;
         markers = [];
+        markersLoaded = false;
+        avatars.clear();
         vendorAnnounced = false;
         setJourney("off");
         mapAdapter.release(map);

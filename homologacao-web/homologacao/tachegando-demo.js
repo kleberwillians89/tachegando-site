@@ -10,8 +10,8 @@
           id: "demo-super-admin", name: "Super Admin" },
     ];
     const products = [
-        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", cents: 100, stock: 20, photos: [], revision: 1 },
-        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", cents: 400, stock: 10, photos: [], revision: 1 },
+        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: [], revision: 1 },
+        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: [], revision: 1 },
     ];
     const seller = {
         id: vendorId, name: "Pães do Bairro", description: "Vendedor de homologação",
@@ -114,7 +114,7 @@
             if (!matches || current?.seenAt == null) return json([]);
             return json([{
                 vendor_id: vendorId, name: seller.name, latitude: current.latitude, longitude: current.longitude,
-                transport: "bicycle", has_photo: false, avatar_revision: null,
+                transport: "bicycle", has_photo: true, avatar_revision: 1,
                 traveled: current.traveled,
             }]);
         }
@@ -181,12 +181,18 @@
                     return mapRpc(name, await readBody(), account);
                 case "app_get_catalog":
                     return json((await catalog.list(vendorId, defaults(vendorId))).map(product => ({
-                        id: product.id, name: product.name, price: (product.cents / 100).toFixed(2),
-                        stock: product.stock, has_photo: product.photos.length > 0,
+                        id: product.id, name: product.name, has_photo: product.photos.length > 0,
                     })));
                 case "app_get_vendor_profile":
                     return account.role === "vendor" ? json({ transport: "bicycle" }) : deny();
-                case "app_get_map_avatar":
+                case "app_get_map_avatar": {
+                    // Foto de demonstração: iniciais do vendedor sobre o tomate da marca.
+                    const initials = seller.name.split(/\s+/).filter(word => word && !/^d[aeo]s?$/i.test(word)).slice(0, 2).map(part => part[0].toUpperCase()).join("");
+                    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#BB4938"/>' +
+                        '<circle cx="104" cy="22" r="40" fill="#F0B34F" opacity=".85"/>' +
+                        '<text x="64" y="80" font-family="Baloo 2, Nunito Sans, sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#FFF7EF">' + initials + '</text></svg>';
+                    return json("data:image/svg+xml;utf8," + encodeURIComponent(svg));
+                }
                 case "app_get_product_photo":
                     return json(null);
             }

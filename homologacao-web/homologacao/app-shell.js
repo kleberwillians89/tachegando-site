@@ -236,6 +236,7 @@
 
         function open(name, title) {
             clearTimeout(hideTimer);
+            hideToast();
             const wasOpen = pane !== null;
             pane = name;
             el("sheetTitle").textContent = title || "";
@@ -249,7 +250,7 @@
             }
             requestAnimationFrame(() => {
                 const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] button`);
-                (name === "vendor" || name === "confirm" ? panel : first || panel).focus({ preventScroll: true });
+                (["vendor", "confirm", "user", "photo"].includes(name) ? panel : first || panel).focus({ preventScroll: true });
             });
         }
 
@@ -343,12 +344,20 @@
 
     // ---------- toast ----------
     let toastTimer;
+    function hideToast() {
+        clearTimeout(toastTimer);
+        const node = el("toast");
+        node.classList.remove("visivel");
+        node.hidden = true;
+    }
     function toast(text, error = false) {
         const node = el("toast");
         if (!text) return;
         clearTimeout(toastTimer);
         node.textContent = text;
         node.dataset.erro = String(error);
+        // Telas de lista têm título grande no topo: o aviso sobe da tab bar. No mapa e no chat fica no topo.
+        node.dataset.pos = ["mapa", "conversa"].includes(current) ? "topo" : "base";
         node.hidden = false;
         requestAnimationFrame(() => node.classList.add("visivel"));
         toastTimer = setTimeout(() => {
@@ -357,8 +366,37 @@
         }, error ? 4200 : 2800);
     }
 
+    // ---------- esqueleto de carregamento ----------
+    // kind: "cartao" (lista), "produto" (cartão com rodapé), "grade" (cartão de produto do cliente), "kpi".
+    function skeleton(kind = "cartao", count = 3) {
+        const bone = cls => { const node = document.createElement("span"); node.className = "esq " + cls; return node; };
+        return Array.from({ length: count }, () => {
+            const card = document.createElement("div");
+            card.setAttribute("aria-hidden", "true");
+            if (kind === "kpi") {
+                card.className = "kpi esq-kpi";
+                card.append(bone("linha-p"), bone("linha-g"));
+            } else if (kind === "grade") {
+                card.className = "produto-card esq-grade";
+                const text = document.createElement("div");
+                text.append(bone("linha-m"), bone("linha-p"));
+                card.append(bone("foto"), text);
+            } else {
+                card.className = "cartao col esq-cartao";
+                const row = document.createElement("div");
+                row.className = "produto-linha";
+                const text = document.createElement("div");
+                text.className = "cartao-tx";
+                text.append(bone("linha-m"), bone("linha-p"));
+                row.append(bone(kind === "produto" ? "caixa" : "redondo"), text);
+                card.append(row);
+            }
+            return card;
+        });
+    }
+
     window.appShell = {
-        mount, unmount, go, show, setBadge, setTitle, toast, sheet, icon, initials,
+        skeleton, mount, unmount, go, show, setBadge, setTitle, toast, sheet, icon, initials,
         confirm: confirmAction,
         isActive: view => current === view,
         get view() { return current; },

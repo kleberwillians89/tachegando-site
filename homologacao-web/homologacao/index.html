@@ -133,7 +133,7 @@
 
         <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
           <div class="vend-linha" id="buyerCard">
-            <span class="vend-avatar" aria-hidden="true"><svg><use href="#i-bike"/></svg></span>
+            <span class="vend-avatar" id="buyerAvatar" aria-hidden="true"><svg><use href="#i-bike"/></svg></span>
             <div class="vend-tx">
               <b id="buyerVendorName">Procurando vendedores</b>
               <p id="buyerStatus" role="status">Aguardando um vendedor compartilhar a localização.</p>
@@ -187,7 +187,7 @@
       <!-- Produtos (vendedor) -->
       <section class="tela tela-lista" data-view="produtos" id="produtos" aria-labelledby="productsTitle" hidden>
         <h2 class="tela-titulo" id="productsTitle">Seus produtos</h2>
-        <p class="tela-sub">Preço, estoque e fotos que o cliente vê.</p>
+        <p class="tela-sub">O que o cliente vê na sua ficha: nome e fotos.</p>
         <p id="productStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="sellerProducts"></div>
         <button type="button" class="fab" id="productNew" aria-label="Adicionar produto"><svg><use href="#i-mais"/></svg><span>Produto</span></button>
@@ -259,7 +259,7 @@
 
       <div class="folha-corpo" data-pane="vendor" hidden>
         <div class="vend-linha grande">
-          <span class="vend-avatar" aria-hidden="true"><svg><use href="#i-loja"/></svg></span>
+          <span class="vend-avatar" id="sheetVendorAvatar" aria-hidden="true"><svg><use href="#i-loja"/></svg></span>
           <div class="vend-tx"><b id="sheetVendorName"></b><p id="sheetVendorMeta"></p></div>
         </div>
         <div class="vend-acoes">
@@ -270,13 +270,24 @@
         <div class="grade-produtos" id="buyerProducts"></div>
       </div>
 
+      <div class="folha-corpo" data-pane="photo" hidden>
+        <div class="galeria" id="photoGallery" tabindex="0" aria-label="Fotos do produto"></div>
+        <div class="galeria-pontos" id="photoDots" aria-hidden="true"></div>
+        <div class="foto-info"><b id="photoName"></b></div>
+        <button type="button" class="btn claro cheio" id="photoBack" hidden>Voltar ao vendedor</button>
+      </div>
+
+      <div class="folha-corpo" data-pane="user" hidden>
+        <div class="usuario-topo" id="userTop"></div>
+        <div class="grupo" id="userFacts"></div>
+        <h3 class="secao-titulo">Histórico</h3>
+        <ol class="historico" id="userHistory"></ol>
+        <div class="form-acoes" id="userActions"></div>
+      </div>
+
       <form class="folha-corpo form-app" data-pane="product" id="productForm" hidden novalidate>
         <span id="productFormTitle" class="sr">Novo produto</span>
         <label class="campo" for="productName"><span>Nome do produto</span><input id="productName" maxlength="120" required placeholder="Ex.: Pão de queijo"></label>
-        <div class="campos-2">
-          <label class="campo" for="productPrice"><span>Preço (R$)</span><input id="productPrice" type="text" inputmode="decimal" placeholder="0,00" required></label>
-          <label class="campo" for="productStock"><span>Estoque</span><input id="productStock" type="number" inputmode="numeric" min="0" step="1" value="0" required></label>
-        </div>
         <div class="campo">
           <span>Fotos <small>(opcional, até 5)</small></span>
           <div id="productThumbs" class="fotos"></div>
