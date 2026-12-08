@@ -243,6 +243,7 @@
         const following = Boolean(marker) && followId === marker.id;
         // Sem vendedor por perto: em vez do cartão e do botão Chamar, a animação de busca.
         el("buyerSearching").hidden = Boolean(marker);
+        el("mapRadar").hidden = Boolean(marker);
         el("buyerCard").hidden = !marker;
         el("buyerActions").hidden = !marker;
         el("searchingText").textContent = "Assim que alguém começar a rota, aparece aqui.";
@@ -762,6 +763,7 @@
         el("buyerDetails").hidden = true;
         el("vendorPanel").hidden = true;
         el("mapChip").hidden = true;
+        el("mapRadar").hidden = true;
         el("buyerVendorName").textContent = "Procurando vendedores";
         window.appShell.setContext("mapa", null);
         if (!demoAccess && !message) goToLogin();

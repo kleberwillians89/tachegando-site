@@ -116,6 +116,7 @@
       <!-- Mapa (cliente e vendedor) -->
       <section class="tela tela-mapa" data-view="mapa" id="mapArea" aria-label="Mapa">
         <div id="map" class="mapa"></div>
+        <div class="mapa-radar" id="mapRadar" aria-hidden="true" hidden><i></i><i></i><i></i></div>
         <button type="button" class="chip-mapa vidro" id="mapChip" hidden><svg><use href="#i-pino"/></svg><span id="mapChipText"></span></button>
         <button type="button" class="fab-mira icone-btn vidro" id="mapRecenter" aria-label="Centralizar no mapa"><svg><use href="#i-mira"/></svg></button>
 
@@ -138,7 +139,7 @@
 
         <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
           <div class="buscando" id="buyerSearching" role="status">
-            <span class="radar" aria-hidden="true"><i></i><i></i><i></i><span class="radar-nucleo"><span class="walking-mark"></span></span></span>
+            <span class="vend-avatar" aria-hidden="true"><svg><use href="#i-buscar"/></svg></span>
             <div class="vend-tx">
               <b>Procurando vendedores…</b>
               <p id="searchingText">Assim que alguém começar a rota, aparece aqui.</p>
