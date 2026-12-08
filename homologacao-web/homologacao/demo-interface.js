@@ -218,7 +218,8 @@
         panelCount = markers.length;
         const label = markers.length + " vendedores por perto";
         el("panelCount").textContent = label;
-        el("mapChipText").textContent = markers.length + " por perto";
+        const seguido = markers.find(item => item.id === followId);
+        el("mapChipText").textContent = seguido ? "Acompanhando " + seguido.name : markers.length + " por perto";
         const signature = markers.map(item => [item.id, item.name, item.avatar?.length ?? 0, metaText(item)].join(":")).join("|");
         if (signature === panelSignature) return;
         panelSignature = signature;
@@ -417,7 +418,7 @@
         el("sheetVendorName").textContent = marker.name;
         el("sheetVendorMeta").textContent = metaText(marker);
         setAvatar(el("sheetVendorAvatar"), marker.avatar, "i-loja");
-        el("sheetFollow").lastChild.textContent = followId === marker.id ? "Acompanhando" : "Acompanhar";
+        el("sheetFollow").lastChild.textContent = followId === marker.id ? "Parar de acompanhar" : "Acompanhar";
         disconnectCatalog?.view?.(marker.id);
         window.appShell.sheet.open("vendor", "Vendedor");
     }
@@ -467,6 +468,7 @@
         if (followId) { selectedId = id; mapAdapter.focus(map, markers.find(item => item.id === id).location); }
         drawBuyer();
         paintBuyerCard();
+        renderPanel();
     }
 
     function setJourney(state) {
@@ -613,7 +615,22 @@
     el("buyerDetails").addEventListener("click", () => openVendorSheet(currentMarker()?.id));
     el("buyerCard").addEventListener("click", event => { if (!event.target.closest("button")) openVendorSheet(currentMarker()?.id); });
     el("callVendor").addEventListener("click", () => messageVendor(currentMarker()?.id));
-    el("sheetFollow").addEventListener("click", () => { window.appShell.sheet.close("vendor"); if (followId !== sheetVendorId) followVendor(sheetVendorId); });
+    // Acompanhar = o mapa passa a seguir esse vendedor ao vivo. Leva para o mapa (de qualquer aba) para o efeito aparecer;
+    // tocar de novo no detalhe de quem já está sendo acompanhado para de seguir.
+    el("sheetFollow").addEventListener("click", () => {
+        const shell = window.appShell;
+        const id = sheetVendorId;
+        const name = markers.find(item => item.id === id)?.name ?? "o vendedor";
+        const stopping = followId === id;
+        shell.sheet.close("vendor");
+        shell.sheet.afterClose(() => {
+            if (stopping) { followVendor(id); shell.toast("Parou de acompanhar " + name + "."); return; }
+            if (shell.view !== "mapa") shell.go("mapa");
+            if (markers.length > 1) setPanel("min");
+            followVendor(id);
+            shell.toast("Acompanhando " + name + " ao vivo.");
+        });
+    });
     el("sheetCall").addEventListener("click", () => {
         const id = sheetVendorId;
         window.appShell.sheet.close("vendor");
