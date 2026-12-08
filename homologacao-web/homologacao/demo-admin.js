@@ -93,7 +93,10 @@
             const badge = document.createElement("span");
             badge.className = "iniciais";
             badge.dataset.online = String(Boolean(profile.onlineSince));
-            badge.textContent = shell.initials(profile.name);
+            const face = document.createElement("img");
+            face.alt = "";
+            face.src = shell.avatarFallback(profile.name, profile.role === "vendor" ? "vendor" : "user");
+            badge.append(face);
             const text = document.createElement("div");
             text.className = "cartao-tx";
             const name = document.createElement("b");
@@ -160,7 +163,10 @@
             const badge = document.createElement("span");
             badge.className = "iniciais";
             badge.dataset.online = String(Boolean(profile.onlineSince));
-            badge.textContent = shell.initials(profile.name);
+            const face = document.createElement("img");
+            face.alt = "";
+            face.src = shell.avatarFallback(profile.name, profile.role === "vendor" ? "vendor" : "user");
+            badge.append(face);
             const name = document.createElement("b");
             name.textContent = profile.name;
             const mail = document.createElement("small");

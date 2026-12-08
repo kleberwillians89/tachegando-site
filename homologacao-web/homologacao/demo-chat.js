@@ -39,10 +39,10 @@
         const unread = conv => store.naoLidas(conv, role);
 
         function peerOf(conv) {
-            if (seller) return { id: conv.clientId, name: conv.clientName, photo: "", sub: "Cliente" };
+            if (seller) return { id: conv.clientId, name: conv.clientName, photo: "", sub: "Cliente", kind: "user" };
             const saved = profiles.get(conv.vendorId);
             const name = saved?.name || conv.vendorName;
-            return { id: conv.vendorId, name, photo: saved?.photo || perfil.fallbackAvatar(name, conv.vendorId), sub: "Vendedor" };
+            return { id: conv.vendorId, name, photo: saved?.photo || perfil.fallbackAvatar(name), sub: "Vendedor", kind: "vendor" };
         }
 
         function face(node, peer) {
@@ -51,7 +51,12 @@
                 image.alt = "";
                 image.src = peer.photo;
                 node.replaceChildren(image);
-            } else node.textContent = shell.initials(peer.name);
+            } else {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = shell.avatarFallback(peer.name, peer.kind);
+                node.replaceChildren(image);
+            }
         }
 
         // ---------- carga e atualização ----------
@@ -266,7 +271,7 @@
         }
         function renderDraft() {
             const peer = { id: draft.vendor.id, name: draft.vendor.name, sub: "Vendedor",
-                photo: draft.vendor.avatar || profiles.get(draft.vendor.id)?.photo || perfil.fallbackAvatar(draft.vendor.name, draft.vendor.id) };
+                photo: draft.vendor.avatar || profiles.get(draft.vendor.id)?.photo || perfil.fallbackAvatar(draft.vendor.name), kind: "vendor" };
             el("chatTitle").textContent = "Conversa com " + peer.name;
             el("chatPeerStatus").textContent = peer.sub;
             shell.setPeer("conversa", peer);

@@ -45,15 +45,28 @@
         shell().toggleAttribute("data-scrolled", section.scrollTop > 4);
     }
 
-    // Foto (ou iniciais) dentro de um avatar.
-    function paintFace(node, name, photo) {
+    // Avatar de reserva, sem foto: vendedor = cabana da marca; demais perfis = pessoa simples.
+    // Uma cor por nome (mesma paleta da marca) e sempre um ícone, nunca iniciais.
+    const avatarColors = ["#BB4938", "#173F3C", "#2F7D5B", "#5B4A8A", "#B5651D"];
+    const cabana = '<path d="M10 -197.33 H550 a40 40 0 0 1 40 40 V-137.33 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0 V-157.33 a40 40 0 0 1 40 -40 Z"/>'
+        + '<path d="M40 0 H520 A40 40 0 0 1 560 40 V160 A40 40 0 0 1 520 200 H40 A40 40 0 0 1 0 160 V40 A40 40 0 0 1 40 0 Z"/>';
+    const pessoa = '<circle cx="64" cy="50" r="17"/><path d="M28 106 C28 86 44 77 64 77 C84 77 100 86 100 106 Z"/>';
+    function avatarFallback(name = "", kind = "user") {
+        let hash = 0;
+        for (const char of String(name)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+        const glyph = kind === "vendor" ? '<g transform="translate(64 66) scale(0.14) translate(-280 -1.5)">' + cabana + "</g>" : pessoa;
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="'
+            + avatarColors[hash % avatarColors.length] + '"/><g fill="#FFF7EF">' + glyph + "</g></svg>";
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    // Foto (ou avatar de reserva) dentro de um avatar.
+    function paintFace(node, name, photo, kind = "user") {
         if (!node) return;
-        if (photo) {
-            const image = document.createElement("img");
-            image.alt = "";
-            image.src = photo;
-            node.replaceChildren(image);
-        } else node.textContent = initials(name);
+        const image = document.createElement("img");
+        image.alt = "";
+        image.src = photo || avatarFallback(name, kind);
+        node.replaceChildren(image);
     }
     const firstName = name => name.trim().split(/\s+/)[0] || "";
     for (const section of document.querySelectorAll(".telas > [data-view]")) {
@@ -79,7 +92,7 @@
     }
     function setIdentity(patch) {
         identity = { ...identity, ...patch };
-        paintFace(el("profileInitials"), identity.name, identity.photo);
+        paintFace(el("profileInitials"), identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
         el("profileName").textContent = identity.name;
         el("profileEditValue").textContent = identity.name;
         paintTopbar();
@@ -165,13 +178,13 @@
         el("topAvatar").disabled = pushed;
         el("topAvatar").hidden = !pushed && current === "perfil";
         if (pushed && peer) {
-            paintFace(face, peer.name, peer.photo);
+            paintFace(face, peer.name, peer.photo, peer.kind);
             el("appSub").textContent = peer.sub || "";
             el("appTitle").textContent = peer.name;
         } else {
             // "Olá, nome" só na tela inicial; nas demais, só o nome da aba (sem repetir o título do conteúdo).
             const home = current === config.home;
-            paintFace(face, identity.name, identity.photo);
+            paintFace(face, identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
             el("appSub").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : "";
             el("appTitle").textContent = (home && contexts[current]) || config.titles[current];
         }
@@ -463,7 +476,7 @@
     }
 
     window.appShell = {
-        skeleton, mount, unmount, go, show, setBadge, setBell, setPeer, setContext, setIdentity, toast, sheet, icon, initials,
+        skeleton, mount, unmount, go, show, setBadge, setBell, setPeer, setContext, setIdentity, toast, sheet, icon, initials, avatarFallback,
         confirm: confirmAction,
         isActive: view => current === view,
         get view() { return current; },

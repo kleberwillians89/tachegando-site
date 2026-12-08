@@ -44,19 +44,8 @@
         }
     }
 
-    // Foto de reserva (iniciais sobre a cor da marca), usada quando não há foto enviada.
-    const cores = [["#BB4938", "#F0B34F"], ["#173F3C", "#F0B34F"], ["#A33D2E", "#FFF7EF"], ["#2F7D5B", "#F6EBDD"]];
-    function fallbackAvatar(name, seed = name) {
-        const words = String(name).split(/\s+/).filter(word => word && !/^d[aeo]s?$/i.test(word));
-        const initials = (words.slice(0, 2).map(word => word[0]).join("") || "?").toUpperCase();
-        let hash = 0;
-        for (const char of String(seed)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-        const [fundo, destaque] = cores[hash % cores.length];
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="' + fundo + '"/>' +
-            '<circle cx="104" cy="22" r="40" fill="' + destaque + '" opacity=".85"/>' +
-            '<text x="64" y="80" font-family="Baloo 2, Nunito Sans, sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#FFF7EF">' + initials + '</text></svg>';
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
+    // Foto de reserva do vendedor: a cabana da marca sobre uma cor por nome (mesmo avatar do app).
+    const fallbackAvatar = name => window.appShell.avatarFallback(name, "vendor");
 
     function watch(listener) {
         channel.addEventListener("message", listener);

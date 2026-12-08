@@ -632,3 +632,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .chat-sugestoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
 .chat-sugestoes .pilula { white-space: normal; text-align: left; }
 .buscando .vend-tx b { white-space: normal; overflow: visible; text-overflow: clip; font: var(--t-title-3); }
+
+.iniciais { overflow: visible; }
+.iniciais img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }

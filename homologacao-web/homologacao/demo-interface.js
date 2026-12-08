@@ -658,7 +658,12 @@
                 image.alt = "";
                 image.src = url;
                 node.replaceChildren(image);
-            } else node.textContent = window.appShell.initials(name);
+            } else {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = window.appShell.avatarFallback(name, "vendor");
+                node.replaceChildren(image);
+            }
             el("profilePhotoRemove").hidden = !url;
         }
         el("profileEdit").addEventListener("click", async () => {
