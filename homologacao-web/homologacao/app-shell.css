@@ -679,12 +679,14 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   --ass-bg: var(--tc-petroleo-500); --ass-tx: var(--tc-creme); --ass-ico-bg: var(--tc-amarelo-500); --ass-ico: var(--tc-petroleo-500);
   --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(255, 247, 239, 0.12);
 }
-.aviso-assinatura[data-tom="erro"] {
-  --ass-bg: var(--tc-grafite); --ass-tx: var(--tc-creme); --ass-ico-bg: var(--tc-tomate-500); --ass-ico: var(--tc-creme);
-  --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(232, 112, 92, 0.35);
+/* atrasado e último aviso: vermelho da marca (não pode parecer "tudo certo") */
+.aviso-assinatura[data-tom="atraso"], .aviso-assinatura[data-tom="erro"] {
+  --ass-bg: var(--tc-tomate-600); --ass-tx: var(--tc-creme); --ass-ico-bg: var(--tc-amarelo-500); --ass-ico: var(--tc-tomate-600);
+  --ass-btn: var(--tc-amarelo-500); --ass-btn-tx: var(--tc-grafite); --ass-toldo: rgba(41, 37, 45, 0.22);
 }
+.aviso-assinatura[data-tom="erro"] { --ass-ico-bg: var(--tc-creme); }
 .aviso-assinatura[data-tom="erro"] .aviso-assin-ico { animation: assin-pulso 1.6s var(--ease-out) infinite; }
-@keyframes assin-pulso { 0% { box-shadow: 0 0 0 0 rgba(232, 112, 92, 0.6); } 100% { box-shadow: 0 0 0 14px rgba(232, 112, 92, 0); } }
+@keyframes assin-pulso { 0% { box-shadow: 0 0 0 0 rgba(255, 247, 239, 0.7); } 100% { box-shadow: 0 0 0 14px rgba(255, 247, 239, 0); } }
 @media (prefers-reduced-motion: reduce) { .aviso-assinatura[data-tom="erro"] .aviso-assin-ico { animation: none; } }
 .assin-aviso .vazio { box-shadow: none; background: transparent; padding: var(--s-4) 0; }
 .assin-aviso .vazio-ico { background: var(--c-warning-soft); color: var(--c-warning-text); }
