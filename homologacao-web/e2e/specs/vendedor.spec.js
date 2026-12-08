@@ -56,3 +56,26 @@ test("vendedor: reabrir o app mantém a entrada e não repete a folha de localiz
     await nova.waitForTimeout(1500);
     await expect(nova.locator("#locSkip")).toBeHidden();
 });
+
+test("vendedor ao vivo: a tela fica acesa e é liberada ao parar", async ({ context }) => {
+    await context.addInitScript(() => {
+        window.__tela = [];
+        Object.defineProperty(navigator, "wakeLock", { configurable: true, value: {
+            request: async () => {
+                window.__tela.push("acesa");
+                const lock = new EventTarget();
+                lock.release = async () => { window.__tela.push("liberada"); lock.dispatchEvent(new Event("release")); };
+                return lock;
+            },
+        } });
+    });
+    const v = await abrir(context, "vendor");
+    await expect(v.locator(".jornada-nota")).toContainText("tela fica acesa");
+    await v.click("#simulate");
+    await expect(v.locator("#sellerControls")).toHaveAttribute("data-state", "live");
+    await expect.poll(() => v.evaluate(() => window.__tela)).toEqual(["acesa"]);
+    await v.click("#stopGps");
+    await expect(v.locator("#sellerControls")).toHaveAttribute("data-state", "off");
+    await expect.poll(() => v.evaluate(() => window.__tela)).toEqual(["acesa", "liberada"]);
+    expect(v.erros).toEqual([]);
+});

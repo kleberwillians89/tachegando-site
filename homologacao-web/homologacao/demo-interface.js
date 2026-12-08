@@ -471,7 +471,23 @@
         renderPanel();
     }
 
+    // Tela acesa enquanto o vendedor está ao vivo: com a tela apagada o navegador pausa o GPS.
+    // O sistema solta o bloqueio quando o app sai da tela; ao voltar, pedimos de novo.
+    let telaAcesa = null;
+    async function manterTelaAcesa(ligar) {
+        if (!ligar) { telaAcesa?.release().catch(() => {}); telaAcesa = null; return; }
+        if (telaAcesa || !navigator.wakeLock || document.visibilityState !== "visible") return;
+        try {
+            telaAcesa = await navigator.wakeLock.request("screen");
+            telaAcesa.addEventListener("release", () => { telaAcesa = null; });
+        } catch { /* sem suporte ou bateria fraca: segue sem */ }
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && el("sellerControls").dataset.state === "live") manterTelaAcesa(true);
+    });
+
     function setJourney(state) {
+        manterTelaAcesa(state === "live");
         el("sellerControls").dataset.state = state;
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
