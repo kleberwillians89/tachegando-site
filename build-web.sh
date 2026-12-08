@@ -10,4 +10,5 @@ for file in novo/app/*.html novo/app/*.js novo/app/*.css novo/app/*.webmanifest;
   sed -i 's#/homologacao#/app#g' "$file"
 done
 sed -i -e 's/ data-demo-access=enabled//' -e 's#<span class="chip-teste[^>]*>[^<]*</span>##g' novo/app/index.html
+sed -i 's#<title>Tá Chegando · Teste</title>#<title>Tá Chegando</title>#' novo/app/index.html
 rm -f novo/app/design-system.html

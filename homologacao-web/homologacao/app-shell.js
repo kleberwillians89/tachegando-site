@@ -28,6 +28,8 @@
         },
     };
 
+    // Título da aba: o de antes de entrar (index.html) volta ao sair; na tela inicial vale só a marca.
+    const baseTitle = document.title;
     let role = null;
     let identity = { name: "", photo: "" };
     const peers = {};
@@ -192,7 +194,7 @@
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
         // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
         el("topBell").hidden = pushed || current === "perfil";
-        document.title = (pushed && peer ? peer.name : config.titles[current]) + " | Tá Chegando";
+        document.title = pushed && peer ? peer.name + " | Tá Chegando" : current === config.home ? "Tá Chegando" : config.titles[current] + " | Tá Chegando";
     }
 
     function go(view, { replace = false } = {}) {
@@ -279,6 +281,7 @@
         for (const key of Object.keys(peers)) delete peers[key];
         for (const key of Object.keys(contexts)) delete contexts[key];
         el("topBellBadge").hidden = true;
+        document.title = baseTitle;
         if (location.hash) history.replaceState(null, "", location.pathname + location.search);
         requestAnimationFrame(themeColor);
     }

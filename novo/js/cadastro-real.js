@@ -31,6 +31,7 @@
     byId('tab-criar').setAttribute('aria-selected', String(mode === 'signup'));
     byId('tab-entrar').setAttribute('aria-selected', String(mode === 'login'));
     byId('titulo').textContent = mode === 'login' ? 'Entre na sua conta' : mode === 'done' ? 'Tudo pronto!' : 'Crie sua conta';
+    document.title = (mode === 'login' ? 'Entrar' : mode === 'done' ? 'Tudo pronto' : 'Criar conta') + ' | Tá Chegando';
     if (mode !== 'done') message('');
   }
   function busyToggle(flag, button) {
