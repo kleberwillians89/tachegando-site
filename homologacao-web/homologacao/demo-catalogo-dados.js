@@ -12,7 +12,8 @@
         const { photos } = input;
         if (!name || name.length > 120) throw Error("Informe um nome com até 120 caracteres.");
         if (!Array.isArray(photos) || photos.length > photoLimit ||
-            photos.some(photo => !(photo instanceof Blob) || !["image/jpeg", "image/png", "image/webp"].includes(photo.type))) {
+            photos.some(photo => !(typeof photo === "string" && /^\/homologacao\/foto-[a-z-]+\.webp$/.test(photo)) &&
+                (!(photo instanceof Blob) || !["image/jpeg", "image/png", "image/webp"].includes(photo.type)))) {
             throw Error("Escolha até 5 fotos em JPEG, PNG ou WebP.");
         }
         return data.update(keyFor(ownerId), defaults, products => {

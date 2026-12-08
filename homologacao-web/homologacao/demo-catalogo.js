@@ -65,8 +65,12 @@
             const image = document.createElement("img");
             image.alt = label;
             if (className) image.className = className;
-            image.src = URL.createObjectURL(blob);
-            urls.push(image.src);
+            // Foto de exemplo (caminho do app) ou foto enviada pelo vendedor (Blob).
+            if (typeof blob === "string") image.src = blob;
+            else {
+                image.src = URL.createObjectURL(blob);
+                urls.push(image.src);
+            }
             return image;
         }
         function placeholder(className) {

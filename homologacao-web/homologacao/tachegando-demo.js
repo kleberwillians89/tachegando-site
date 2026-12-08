@@ -23,8 +23,8 @@
         return saved.name ? { ...account, name: saved.name } : account;
     }
     const products = [
-        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: [], revision: 1 },
-        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: [], revision: 1 },
+        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: ["/homologacao/foto-pao-frances.webp"], revision: 1 },
+        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: ["/homologacao/foto-pao-de-queijo.webp"], revision: 1 },
     ];
     const seller = {
         id: vendorId, name: "Pães do Bairro", description: "Vendedor de homologação",
@@ -88,6 +88,15 @@
 
     function defaults(ownerId) {
         return ownerId === vendorId ? structuredClone(products) : [];
+    }
+
+    // Navegadores que já guardaram os produtos de exemplo sem foto: os ainda intocados (revisão 1) ganham a foto.
+    function seedPhotos(list) {
+        for (const product of list) {
+            const sample = products.find(item => item.id === product.id);
+            if (sample && product.revision === 1 && !product.photos.length) product.photos = [...sample.photos];
+        }
+        return list;
     }
 
     function recentSession() {
@@ -269,7 +278,7 @@
             if (!account) throw Error("Sessão encerrada.");
             if (account.role !== "vendor" && demoVendors.some(item => item.id === forVendorId)) return [];
             const ownerId = account.role === "vendor" ? account.id : vendorId;
-            return catalog.list(ownerId, defaults(ownerId));
+            return seedPhotos(await catalog.list(ownerId, defaults(ownerId)));
         },
         async saveProduct(token, input) {
             const account = await activeAccount(token);
