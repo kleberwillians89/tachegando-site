@@ -100,8 +100,8 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 /* barra superior: flutuante em vidro (camada funcional), só o essencial.
  * Pílula com avatar + "Olá, nome" (ou o nome da tela) à esquerda; sino à direita. O conteúdo passa por baixo. */
 .topbar {
-  position: absolute; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
-  height: var(--top-space); padding: var(--sa-t) calc(var(--s-3) + var(--sa-r)) 0 calc(var(--s-3) + var(--sa-l));
+  position: absolute; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3);
+  height: var(--top-space); padding: calc(var(--sa-t) + var(--s-2)) calc(var(--s-3) + var(--sa-r)) 0 calc(var(--s-3) + var(--sa-l));
   pointer-events: none;
 }
 .topbar > * { pointer-events: auto; }
