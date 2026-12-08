@@ -23,6 +23,7 @@
     let chat;
     let stopLocation;
     let stopAvisos;
+    const searchingCopy = "Assim que um deles entrar na rota, aparece no mapa.";
     let unwatchPerfil;
     let markers = [];
     let markersLoaded = false;
@@ -126,11 +127,12 @@
         el("sheetCall").setAttribute("aria-disabled", String(Boolean(accountClient)));
     }
 
-    function callVendor(id) {
+    // Abre a tela de conversa com o vendedor (nada é enviado até o cliente escrever e enviar).
+    function messageVendor(id) {
         const blocked = callBlock();
         if (blocked) { shellApi().toast(blocked); return; }
         const marker = markers.find(item => item.id === id) ?? currentMarker();
-        if (marker) chat?.call({ id: marker.id, name: marker.name });
+        if (marker) chat?.compose({ id: marker.id, name: marker.name, avatar: marker.avatar });
     }
 
     function mapVendors() {
@@ -155,7 +157,12 @@
         }
     }
 
-    function vendorTop(marker) {
+    // Cartão minimalista: o cartão inteiro abre os detalhes/produtos; o botão redondo abre a conversa.
+    function vendorItem(marker, className) {
+        const item = document.createElement("article");
+        item.className = className;
+        item.dataset.id = marker.id;
+        item.dataset.selecionado = String(marker.id === currentMarker()?.id);
         const top = document.createElement("button");
         top.type = "button";
         top.className = "vcartao-topo";
@@ -167,45 +174,25 @@
         const name = document.createElement("b");
         name.textContent = marker.name;
         const meta = document.createElement("small");
-        meta.textContent = metaText(marker);
+        meta.textContent = [distanceText(marker), "ao vivo"].filter(Boolean).join(" · ");
         text.append(name, meta);
         top.append(avatar, text);
-        top.addEventListener("click", () => select(marker.id));
-        return top;
+        top.setAttribute("aria-label", marker.name + ", ver detalhes e produtos");
+        const open = () => { select(marker.id, { reveal: false }); openVendorSheet(marker.id); };
+        top.addEventListener("click", open);
+        const message = document.createElement("button");
+        message.type = "button";
+        message.className = "vcartao-msg";
+        message.setAttribute("aria-label", "Enviar mensagem para " + marker.name);
+        message.append(shellApi().icon("i-chat"));
+        message.setAttribute("aria-disabled", String(Boolean(accountClient)));
+        message.addEventListener("click", event => { event.stopPropagation(); messageVendor(marker.id); });
+        item.addEventListener("click", event => { if (!event.target.closest("button")) open(); });
+        item.append(top, message);
+        return item;
     }
-    function callButton(marker, small) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn brand sm";
-        button.append(shellApi().icon("i-chat"), document.createTextNode("Chamar"));
-        button.setAttribute("aria-disabled", String(Boolean(accountClient)));
-        button.addEventListener("click", () => callVendor(marker.id));
-        return button;
-    }
-    function vendorCard(marker) {
-        const card = document.createElement("article");
-        card.className = "vcartao";
-        card.dataset.id = marker.id;
-        card.dataset.selecionado = String(marker.id === currentMarker()?.id);
-        const actions = document.createElement("div");
-        actions.className = "vcartao-acoes";
-        const more = document.createElement("button");
-        more.type = "button";
-        more.className = "btn claro sm";
-        more.textContent = "Ver produtos";
-        more.addEventListener("click", () => openVendorSheet(marker.id));
-        actions.append(callButton(marker), more);
-        card.append(vendorTop(marker), actions);
-        return card;
-    }
-    function vendorRow(marker) {
-        const row = document.createElement("article");
-        row.className = "vlinha";
-        row.dataset.id = marker.id;
-        row.dataset.selecionado = String(marker.id === currentMarker()?.id);
-        row.append(vendorTop(marker), callButton(marker));
-        return row;
-    }
+    const vendorCard = marker => vendorItem(marker, "vcartao");
+    const vendorRow = marker => vendorItem(marker, "vlinha");
 
     function setPanel(state) {
         panelState = state;
@@ -246,7 +233,7 @@
         el("mapRadar").hidden = Boolean(marker);
         el("buyerCard").hidden = !marker;
         el("buyerActions").hidden = !marker;
-        el("searchingText").textContent = "Assim que alguém começar a rota, aparece aqui.";
+        el("searchingText").textContent = searchingCopy;
         el("vendorChoice").hidden = !marker;
         el("buyerDetails").hidden = !marker;
         el("buyerVendorName").textContent = marker ? marker.name : "Procurando vendedores";
@@ -600,12 +587,12 @@
     el("vendorChoice").addEventListener("click", () => followVendor());
     el("buyerDetails").addEventListener("click", () => openVendorSheet(currentMarker()?.id));
     el("buyerCard").addEventListener("click", event => { if (!event.target.closest("button")) openVendorSheet(currentMarker()?.id); });
-    el("callVendor").addEventListener("click", () => callVendor(currentMarker()?.id));
+    el("callVendor").addEventListener("click", () => messageVendor(currentMarker()?.id));
     el("sheetFollow").addEventListener("click", () => { window.appShell.sheet.close("vendor"); if (followId !== sheetVendorId) followVendor(sheetVendorId); });
     el("sheetCall").addEventListener("click", () => {
         const id = sheetVendorId;
         window.appShell.sheet.close("vendor");
-        window.appShell.sheet.afterClose(() => callVendor(id));
+        window.appShell.sheet.afterClose(() => messageVendor(id));
     });
     el("mapRecenter").addEventListener("click", async () => {
         const target = sellerPosition ?? clientPosition ?? currentMarker()?.location;
@@ -613,6 +600,21 @@
         try { mapAdapter.focus(map, await browserPosition()); }
         catch (error) { window.appShell.toast(error.message, true); }
     });
+
+    // Ao deslizar o carrossel, o vendedor do primeiro cartão fica destacado no mapa.
+    (() => {
+        const carousel = el("panelCarousel");
+        let timer;
+        carousel.addEventListener("scroll", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const cards = [...carousel.querySelectorAll("[data-id]")];
+                const edge = carousel.getBoundingClientRect().left;
+                const first = cards.reduce((best, card) => Math.abs(card.getBoundingClientRect().left - edge) < Math.abs(best.getBoundingClientRect().left - edge) ? card : best, cards[0]);
+                if (first && first.dataset.id !== selectedId) select(first.dataset.id, { reveal: false });
+            }, 140);
+        }, { passive: true });
+    })();
 
     // Painel de vendedores: toque alterna, arrastar para cima/baixo troca a altura (fechado, meio, aberto).
     (() => {

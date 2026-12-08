@@ -21,6 +21,7 @@
         const listNode = el(seller ? "callList" : "inboxList");
         let conversations = [];
         let activeId = null;
+        let draft = null; // conversa ainda não criada: só nasce quando o cliente envia a 1ª mensagem
         let profiles = new Map();
         let seen = null;
         let shareTimer;
@@ -188,6 +189,7 @@
         }
         function renderThread() {
             const conv = active();
+            if (!conv && draft) { renderDraft(); return; }
             if (!conv) { el("chatTitle").textContent = "Conversa"; return; }
             const peer = peerOf(conv);
             el("chatTitle").textContent = "Conversa com " + peer.name;
@@ -195,14 +197,7 @@
             shell.setPeer("conversa", peer);
 
             const fragment = document.createDocumentFragment();
-            if (!conv.mensagens.length) {
-                const empty = document.createElement("div");
-                empty.className = "chat-vazio";
-                const title = document.createElement("b");
-                title.textContent = "Nenhuma mensagem ainda";
-                empty.append(title);
-                fragment.append(empty);
-            }
+            if (!conv.mensagens.length) fragment.append(starter(peer.name));
             let lastDay = 0;
             for (const entry of conv.mensagens) {
                 if (!lastDay || !sameDay(lastDay, entry.at)) {
@@ -244,6 +239,42 @@
             }
         }
 
+        // Sugestões de primeira mensagem: preenchem o campo, nunca enviam sozinhas.
+        const suggestions = ["Oi! Quero fazer um pedido.", "Você está passando aqui perto?", "Pode passar na minha rua?"];
+        function starter(name) {
+            const box = document.createElement("div");
+            box.className = "chat-vazio";
+            const title = document.createElement("b");
+            title.textContent = seller ? "Nenhuma mensagem ainda" : "Escreva para " + name;
+            box.append(title);
+            if (!seller) {
+                const hint = document.createElement("p");
+                hint.textContent = "Escolha uma sugestão ou escreva a sua. Nada é enviado até você tocar em enviar.";
+                const list = document.createElement("div");
+                list.className = "chat-sugestoes";
+                for (const text of suggestions) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "pilula";
+                    button.textContent = text;
+                    button.addEventListener("click", () => { input.value = text; input.focus(); });
+                    list.append(button);
+                }
+                box.append(hint, list);
+            }
+            return box;
+        }
+        function renderDraft() {
+            const peer = { id: draft.vendor.id, name: draft.vendor.name, sub: "Vendedor",
+                photo: draft.vendor.avatar || profiles.get(draft.vendor.id)?.photo || perfil.fallbackAvatar(draft.vendor.name, draft.vendor.id) };
+            el("chatTitle").textContent = "Conversa com " + peer.name;
+            el("chatPeerStatus").textContent = peer.sub;
+            shell.setPeer("conversa", peer);
+            log.replaceChildren(starter(peer.name));
+            for (const id of ["chatOnWay", "chatShare", "chatStopShare", "chatViewLocation"]) el(id).hidden = true;
+            showLocationStatus("");
+        }
+
         // Pinos dos clientes que compartilharam a localização com este vendedor.
         function renderPins() {
             if (!seller) return;
@@ -255,11 +286,27 @@
 
         // ---------- ações ----------
         async function send(kind, text, requestId) {
-            const conv = active();
-            if (!conv) return null;
+            let first = false;
             try {
+                if (!active() && draft) {
+                    const vendor = draft.vendor;
+                    const created = await store.abrir({ id: vendor.id, name: vendor.name }, ctx.me);
+                    draft = null;
+                    activeId = created.id;
+                    await refresh();
+                    kind = "call";
+                    first = true;
+                }
+                const conv = active();
+                if (!conv) return null;
                 const entry = await store.enviar(conv.id, role, kind, text, requestId);
                 await refresh();
+                if (first && ctx.demoVendorIds?.has(conv.vendorId)) {
+                    // Vendedor de demonstração: responde sozinho para o histórico aparecer.
+                    setTimeout(async () => {
+                        try { await store.enviar(conv.id, "vendor", "on-way", "🛵 Tô chegando!", entry.id); await refresh(); } catch { /* conversa removida */ }
+                    }, 2200);
+                }
                 return entry;
             } catch (error) {
                 shell.toast(error.message, true);
@@ -267,27 +314,16 @@
             }
         }
 
-        // Cliente chama o vendedor escolhido. Chamado em aberto e sem resposta não se repete.
-        async function call(vendor) {
+        // Cliente abre a conversa com o vendedor escolhido. Se já existe, reabre; senão, começa um rascunho vazio.
+        async function compose(vendor) {
             if (seller || !vendor) return;
-            const conv = await store.abrir({ id: vendor.id, name: vendor.name }, ctx.me);
-            await refresh();
-            const pending = request(byId(conv.id) ?? conv);
-            if (pending && !replied(byId(conv.id) ?? conv, pending) && Date.now() - pending.at < 10 * 60_000) {
-                open(conv.id, true);
-                shell.toast("Seu chamado já foi enviado");
-                return;
-            }
-            const entry = await store.enviar(conv.id, "consumer", "call", "👋 Oi! Quero fazer um pedido.");
-            await refresh();
-            open(conv.id, true);
-            shell.toast("Você chamou " + vendor.name);
-            if (ctx.demoVendorIds?.has(vendor.id)) {
-                // Vendedor de demonstração: responde sozinho para o histórico aparecer.
-                setTimeout(async () => {
-                    try { await store.enviar(conv.id, "vendor", "on-way", "🛵 Tô chegando!", entry.id); await refresh(); } catch { /* conversa removida */ }
-                }, 2200);
-            }
+            const existing = conversations.find(item => item.vendorId === vendor.id);
+            if (existing) { open(existing.id, true); return; }
+            draft = { vendor };
+            activeId = null;
+            renderThread();
+            shell.go("conversa");
+            setTimeout(() => input.focus({ preventScroll: true }), 80);
         }
 
         async function share(value) {
@@ -341,7 +377,8 @@
         });
 
         const offView = shell.onView(view => {
-            if (view === "conversa" && !activeId) { shell.go(inbox, { replace: true }); return; }
+            if (view !== "conversa") draft = null;
+            if (view === "conversa" && !activeId && !draft) { shell.go(inbox, { replace: true }); return; }
             if (view === "conversa") markRead();
             if (view === inbox) renderInbox();
         });
@@ -362,7 +399,7 @@
         refresh();
 
         return {
-            call,
+            compose,
             open,
             disconnect() {
                 closed = true;
@@ -373,6 +410,7 @@
                 offProfile();
                 if (!seller) for (const conv of conversations) if (liveShare(conv)) store.compartilhar(conv.id, null);
                 input.value = "";
+                draft = null;
                 shell.setBadge(inbox, 0);
                 shell.setPeer("conversa", null);
                 listNode?.replaceChildren();
