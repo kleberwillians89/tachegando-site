@@ -30,15 +30,27 @@
         return "ontem";
     }
 
-    function start(role) {
+    // backend: avisos reais (conta de verdade); sem ele, valem os avisos de exemplo do perfil de teste.
+    function start(role, backend) {
         const shell = window.appShell;
         const key = "tc_avisos_lidos_" + role;
         const born = Date.now();
-        const items = (samples[role] ?? []).map(item => ({ ...item, at: born - item.ago }));
+        let items = backend ? [] : (samples[role] ?? []).map(item => ({ ...item, at: born - item.ago }));
         const events = new AbortController();
-        const read = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+        const read = new Set(backend ? [] : JSON.parse(localStorage.getItem(key) || "[]"));
         const unread = () => items.filter(item => !read.has(item.id)).length;
-        const save = () => localStorage.setItem(key, JSON.stringify([...read]));
+        const save = () => { if (!backend) localStorage.setItem(key, JSON.stringify([...read])); };
+        let timer;
+        async function load() {
+            try {
+                const list = await backend.listar();
+                if (events.signal.aborted) return;
+                items = list;
+                read.clear();
+                for (const item of list) if (item.read) read.add(item.id);
+                shell.setBell(unread());
+            } catch { /* tenta de novo no próximo ciclo */ }
+        }
         const listen = (target, event, callback) => target.addEventListener(event, callback, { signal: events.signal });
 
         function row(item, wasUnread) {
@@ -77,22 +89,40 @@
             return li;
         }
 
-        function open() {
+        function empty() {
+            const li = document.createElement("li");
+            li.className = "vazio";
+            const title = document.createElement("b");
+            title.textContent = "Nenhum aviso por enquanto";
+            const text = document.createElement("p");
+            text.textContent = "Chamados, respostas e novidades da sua conta aparecem aqui.";
+            li.append(title, text);
+            return li;
+        }
+        async function open() {
             // Destaca o que ainda não foi lido; ao fechar, tudo conta como lido.
-            el("avisosLista").replaceChildren(...items.map(item => row(item, !read.has(item.id))));
+            if (backend) await load();
+            el("avisosLista").replaceChildren(...(items.length ? items.map(item => row(item, !read.has(item.id))) : [empty()]));
             shell.sheet.open("avisos", "Avisos");
         }
 
         listen(el("topBell"), "click", open);
         listen(document, "app:sheetclose", event => {
             if (event.detail.pane !== "avisos") return;
+            const fresh = items.filter(item => !read.has(item.id)).map(item => item.id);
             for (const item of items) read.add(item.id);
             save();
             shell.setBell(0);
+            if (backend && fresh.length) backend.marcarLidos(fresh).catch(() => {});
         });
         shell.setBell(unread());
+        if (backend) {
+            load();
+            timer = setInterval(() => { if (document.visibilityState !== "hidden") load(); }, 20_000);
+        }
 
         return () => {
+            clearInterval(timer);
             events.abort();
             shell.sheet.close("avisos");
             shell.setBell(0);

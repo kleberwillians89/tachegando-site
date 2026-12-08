@@ -1,0 +1,92 @@
+const { test, expect } = require("@playwright/test");
+const { abrirReal, aba } = require("./ajuda");
+
+const base = () => ({
+    role: "consumer", me: { id: "u-cliente", name: "Marcelo" },
+    convs: [], notices: [], products: [], profiles: [],
+    markers: [{ vendor_id: "v-1", name: "Pães da Thauane", latitude: -23.5503, longitude: -46.6331, transport: "bicycle", has_photo: false, avatar_revision: null }],
+});
+
+test("conta real (cliente): só vendedores reais, mensagem real e aviso do servidor", async ({ context }) => {
+    const c = await abrirReal(context, { ...base(), notices: [
+        { id: "n1", kind: "message", title: "Pães da Thauane respondeu", text: "🛵 Tô chegando!", go: "conversas", at: new Date().toISOString(), read: false },
+    ] });
+    // Nenhum vendedor de demonstração, e o botão de mensagem está ativo.
+    await aba(c, "buscar");
+    await expect(c.locator("#vendorList .cartao")).toHaveCount(1, { timeout: 15_000 });
+    await expect(c.locator("#vendorList")).not.toContainText("Tapioca");
+    await expect(c.locator("#topBellBadge")).toHaveText("1");
+    await aba(c, "mapa");
+    const botao = c.locator("#callVendor");
+    await expect(botao).not.toHaveAttribute("aria-disabled", "true");
+    await botao.click();
+    await expect(c.locator("#chatInput")).toBeVisible();
+    // Abrir a conversa não envia nada ao servidor.
+    expect((await c.chamadas()).filter(x => x.name === "tc_web_pilot" && /chat_/.test(x.args.p_action))).toHaveLength(0);
+    await c.fill("#chatInput", "Oi, tem pão quente?");
+    await c.keyboard.press("Enter");
+    await expect(c.locator("#chatMessages")).toContainText("tem pão quente");
+    const acoes = (await c.chamadas()).filter(x => x.name === "tc_web_pilot").map(x => x.args.p_action);
+    expect(acoes).toEqual(expect.arrayContaining(["chat_call", "chat_send"]));
+    await c.locator("#appBack").click();
+    await aba(c, "conversas");
+    await expect(c.locator("#inboxList")).toContainText("Pães da Thauane");
+    // Sino: lê do servidor e marca como lido ao fechar.
+    await c.click("#topBell");
+    await expect(c.locator("#avisosLista")).toContainText("respondeu");
+    await c.waitForTimeout(600);
+    await c.keyboard.press("Escape");
+    await expect(c.locator("#topBellBadge")).toBeHidden();
+    expect((await c.chamadas()).some(x => x.name === "tc_web_notices" && x.args.p_action === "read")).toBe(true);
+    expect(c.erros).toEqual([]);
+});
+
+test("conta real (vendedor): chamados do servidor, responder, perfil e produtos", async ({ context }) => {
+    const estado = { ...base(), role: "vendor", me: { id: "u-vend", vendorId: "v-1", name: "Thauane", business: "Pães da Thauane" }, markers: [],
+        convs: [{ id: "c1", vendorId: "v-1", peerId: "u-cli", name: "Marcelo", unread: 1, messages: [
+            { id: "m1", own: false, kind: "call", text: "👋 Oi! Quero fazer um pedido.", at: new Date().toISOString() }] }],
+        products: [{ id: "p1", name: "Pão francês", cents: 0, stock: 0, photos: [], revision: 1 }] };
+    const v = await abrirReal(context, estado);
+    await aba(v, "chamados");
+    const linha = v.locator("#callList .conversa-linha").first();
+    await expect(linha).toContainText("Marcelo");
+    await expect(linha).toContainText("Oi! Quero fazer um pedido");
+    await linha.click();
+    await expect(v.locator("#chatOnWay")).toBeEnabled();
+    await v.click("#chatOnWay");
+    await expect(v.locator("#chatMessages")).toContainText("Tô chegando");
+    const enviados = (await v.chamadas()).filter(x => x.name === "tc_web_pilot" && x.args.p_action === "chat_send");
+    expect(enviados[0].args.p_data.kind).toBe("on-way");
+    expect((await v.chamadas()).some(x => x.name === "tc_web_mark_read")).toBe(true);
+
+    // Perfil: nome vai ao servidor.
+    await v.locator("#appBack").click();
+    await aba(v, "perfil");
+    await expect(v.locator("#profileName")).toContainText("Pães da Thauane");
+    await v.click("#profileEdit");
+    await v.fill("#profileNameInput", "Pães da Thauane Premium");
+    await v.click("#profileSave");
+    await expect(v.locator("#profileName")).toContainText("Premium");
+    expect((await v.chamadas()).some(x => x.name === "tc_web_save_name" && x.args.p_name === "Pães da Thauane Premium")).toBe(true);
+
+    // Produtos: lista e salva sem preço nem estoque informados.
+    await aba(v, "produtos");
+    await expect(v.locator("#sellerProducts")).toContainText("Pão francês");
+    await v.click("#productNew");
+    await v.fill("#productName", "Bolo de fubá");
+    await v.click("#productSave");
+    await expect(v.locator("#sellerProducts")).toContainText("Bolo de fubá");
+    expect(v.erros).toEqual([]);
+});
+
+test("conta real (Super Admin): lista usuários e suspende vendedor no servidor", async ({ context }) => {
+    const estado = { ...base(), role: "admin", me: { id: "u-adm", name: "Admin" }, markers: [],
+        profiles: [{ id: "v-user", name: "Pães da Thauane", email: "t@exemplo.com", role: "vendor", onlineSince: null, lastLogin: Date.now(), suspended: false, reason: "" }] };
+    const a = await abrirReal(context, estado);
+    await aba(a, "usuarios");
+    await a.locator("#adminProfiles [data-detail-id]").filter({ hasText: "Thauane" }).first().click();
+    await a.locator("#userActions .btn").click();
+    await a.fill("#accessReason", "Mensalidade em aberto");
+    await a.click("#accessForm button[type=submit]");
+    await expect.poll(async () => (await a.chamadas()).some(x => x.args.p_action === "admin_access" && x.args.p_data.suspended === true)).toBe(true);
+});

@@ -1,6 +1,5 @@
 (() => {
     const el = id => document.getElementById(id);
-    const api = window.tachegandoTestApi;
     const photoLimit = window.tachegandoDemoCatalog.photoLimit;
 
     async function preparePhoto(file) {
@@ -25,7 +24,9 @@
         }
     }
 
-    function connect(session) {
+    // backend: catálogo real (conta de verdade); sem ele, valem os produtos de teste do navegador.
+    function connect(session, backend) {
+        const api = backend ?? window.tachegandoTestApi;
         const shell = window.appShell;
         const vendor = session.user.user_metadata.role === "vendor";
         const token = session.access_token;

@@ -1,0 +1,334 @@
+/* Backend real (Supabase) do app, com o mesmo contrato dos módulos de teste:
+ *   conversas  → listar / abrir / enviar / marcarLida / compartilhar / naoLidas / watch
+ *   perfil     → get / save / preparePhoto / fallbackAvatar / watch
+ *   catalogo   → listProducts / saveProduct / removeProduct
+ *   avisos     → listar / marcarLidos
+ *   admin      → listProfiles / setVendorAccess / watchAccess
+ * Só é usado em contas reais. Os perfis de teste continuam com dados de exemplo no navegador. */
+(() => {
+    const photoLimit = 5;
+    const maxPhotoChars = 262_000;
+    const tiposFoto = ["image/jpeg", "image/png", "image/webp"];
+
+    function create(client, profile, handlers = {}) {
+        const role = profile.role; // vendor | consumer | admin
+        const me = {
+            role,
+            userId: profile.user_id,
+            vendorId: profile.vendor_id ?? null,
+            name: (role === "vendor" ? profile.business_name : profile.name) || profile.name || "Sua conta",
+        };
+        // Identificador usado nas conversas: o vendedor é o id do negócio; o cliente, o id da conta.
+        me.chatId = role === "vendor" ? me.vendorId : me.userId;
+
+        let fatal = false;
+        function failure(error) {
+            const result = Error(error?.message || "Não foi possível concluir. Tente novamente.");
+            if (error?.code === "42501" && !fatal && /suspenso|encerrada|novamente|confirmed|Live session/i.test(error.message ?? "")) {
+                fatal = true;
+                handlers.onFatal?.(error.message);
+            }
+            return result;
+        }
+        async function rpc(name, args = {}) {
+            const { data, error } = await client.rpc(name, args);
+            if (error) throw failure(error);
+            return data;
+        }
+        const pilot = (action, data = {}) => rpc("tc_web_pilot", { p_action: action, p_data: data });
+        const uuid = () => crypto.randomUUID();
+
+        // ---------- conversas ----------
+        const cache = new Map();
+        const otherRole = role === "vendor" ? "consumer" : "vendor";
+
+        function toConversation(item, thread) {
+            let lastCall = null;
+            const mensagens = thread.messages.map(entry => {
+                const message = {
+                    id: entry.id, at: Date.parse(entry.at), author: entry.own ? role : otherRole,
+                    kind: entry.kind, text: entry.text,
+                };
+                if (entry.kind === "call") lastCall = message.id;
+                else if (entry.kind === "on-way") message.requestId = lastCall;
+                return message;
+            });
+            const vendorSide = role === "vendor";
+            return {
+                id: item.id,
+                vendorId: item.vendorId,
+                vendorName: vendorSide ? me.name : item.name,
+                clientId: vendorSide ? item.peerId : me.chatId,
+                clientName: vendorSide ? item.name : me.name,
+                mensagens,
+                lidas: { vendor: 0, consumer: 0 },
+                unread: Number(item.unread) || 0,
+                hasPhoto: Boolean(item.hasPhoto),
+                share: thread.position
+                    ? { position: thread.position, expiresAt: Date.parse(thread.expiresAt) || Date.now() + 10 * 60_000 }
+                    : null,
+            };
+        }
+
+        async function listar() {
+            const inbox = await rpc("tc_web_inbox");
+            const seen = new Set();
+            const list = await Promise.all(inbox.map(async item => {
+                seen.add(item.id);
+                const signature = [item.updated, item.unread, item.last?.at, item.name].join("|");
+                const hit = cache.get(item.id);
+                if (hit?.signature === signature) return hit.conversation;
+                const thread = await rpc("tc_web_thread", { p_chat: item.id });
+                const conversation = toConversation(item, thread);
+                cache.set(item.id, { signature, conversation });
+                return conversation;
+            }));
+            for (const id of cache.keys()) if (!seen.has(id)) cache.delete(id);
+            return list;
+        }
+
+        // Cliente chama um vendedor ao vivo: cria a conversa (e o chamado) no servidor.
+        async function abrir(vendedor) {
+            const created = await pilot("chat_call", { vendor: vendedor.id, id: uuid() });
+            return { id: created.id, vendorId: vendedor.id };
+        }
+
+        async function enviar(id, autor, tipo, texto) {
+            // O chamado já nasceu em abrir(); o que o cliente escreveu vai como mensagem de texto.
+            const kind = tipo === "call" ? "text" : tipo;
+            const entryId = uuid();
+            await pilot("chat_send", { chat: id, id: entryId, kind, text: String(texto ?? "").trim() });
+            return { id: entryId, at: Date.now(), author: autor, kind, text: texto };
+        }
+
+        async function marcarLida(id) {
+            try { await rpc("tc_web_mark_read", { p_chat: id }); } catch { /* a próxima leitura tenta de novo */ }
+        }
+
+        async function compartilhar(id, valor) {
+            await pilot("chat_location", {
+                chat: id,
+                latitude: valor ? valor.position[0] : null,
+                longitude: valor ? valor.position[1] : null,
+            });
+        }
+
+        const naoLidas = conversa => conversa.unread ?? 0;
+
+        const chatListeners = new Set();
+        let chatTimer;
+        function watchChat(listener) {
+            chatListeners.add(listener);
+            if (!chatTimer) {
+                chatTimer = setInterval(() => {
+                    if (document.visibilityState === "hidden") return;
+                    for (const callback of chatListeners) callback({});
+                }, 3500);
+            }
+            return () => {
+                chatListeners.delete(listener);
+                if (!chatListeners.size) { clearInterval(chatTimer); chatTimer = undefined; }
+            };
+        }
+        const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat };
+
+        // ---------- perfil (nome e foto do vendedor) ----------
+        const profileListeners = new Set();
+        const photos = new Map();
+        const asPhoto = base64 => (base64 ? "data:image/jpeg;base64," + String(base64).replace(/\s+/g, "") : "");
+        let ownPhoto;
+        let transport = "bicycle";
+
+        async function loadOwn() {
+            if (role !== "vendor") return;
+            const data = await rpc("app_get_vendor_profile");
+            transport = data?.transport || "bicycle";
+            ownPhoto = asPhoto(data?.avatar);
+        }
+
+        async function get(id) {
+            if (role === "vendor" && (id === me.userId || id === me.vendorId)) {
+                if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
+                return { name: me.name, photo: ownPhoto ?? "" };
+            }
+            if (role === "consumer" && id === me.userId) return { name: me.name, photo: "" };
+            if (!photos.has(id)) {
+                photos.set(id, "");
+                try { photos.set(id, asPhoto(await rpc("tc_web_peer_photo", { p_vendor_id: id }))); } catch { /* segue o ícone */ }
+            }
+            return { name: "", photo: photos.get(id) };
+        }
+
+        async function save(id, { name, photo }) {
+            const clean = String(name ?? "").trim().replace(/\s+/g, " ");
+            if (!clean || clean.length > 60) throw Error("Informe um nome com até 60 caracteres.");
+            await rpc("tc_web_save_name", { p_name: clean });
+            me.name = clean;
+            if (role === "vendor") {
+                if (ownPhoto === undefined) await loadOwn().catch(() => {});
+                const changed = (photo || "") !== (ownPhoto || "");
+                if (changed && photo && !/^data:image\/jpeg;base64,/.test(photo)) throw Error("Foto inválida.");
+                if (changed || ownPhoto === undefined) {
+                    await rpc("app_save_vendor_profile", {
+                        p_transport: transport, p_photo_changed: changed,
+                        p_photo: changed && photo ? photo.replace(/^data:image\/jpeg;base64,/, "") : null,
+                    });
+                    ownPhoto = photo || "";
+                }
+            }
+            for (const callback of profileListeners) callback({});
+            return { name: clean, photo: photo || "" };
+        }
+
+        // Foto quadrada 256 px (recorte central) em JPEG: é o formato que o servidor guarda.
+        async function preparePhoto(file) {
+            if (!tiposFoto.includes(file.type)) throw Error("Escolha uma foto em JPEG, PNG ou WebP.");
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(file);
+                const side = Math.min(bitmap.width, bitmap.height);
+                const canvas = document.createElement("canvas");
+                canvas.width = canvas.height = 256;
+                const context = canvas.getContext("2d");
+                context.fillStyle = "#fff";
+                context.fillRect(0, 0, 256, 256);
+                context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+                return canvas.toDataURL("image/jpeg", 0.85);
+            } catch {
+                throw Error("Não foi possível abrir a foto.");
+            } finally {
+                bitmap?.close();
+            }
+        }
+        const perfil = {
+            get, save, preparePhoto,
+            fallbackAvatar: name => window.appShell.avatarFallback(name, "vendor"),
+            watch(listener) { profileListeners.add(listener); return () => profileListeners.delete(listener); },
+        };
+
+        // ---------- catálogo ----------
+        const extras = new Map(); // id -> { cents, stock } (preço e estoque não aparecem na tela, mas são mantidos)
+
+        function blobToDataUrl(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(Error("Não foi possível ler a foto."));
+                reader.readAsDataURL(blob);
+            });
+        }
+        async function shrink(blob) {
+            const bitmap = await createImageBitmap(blob);
+            try {
+                const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                return canvas.toDataURL("image/jpeg", 0.7);
+            } finally { bitmap.close(); }
+        }
+        async function toDataUrl(photo) {
+            if (typeof photo === "string") return photo;
+            let url = await blobToDataUrl(photo);
+            if (url.length > maxPhotoChars) url = await shrink(photo);
+            if (url.length > maxPhotoChars) throw Error("Uma das fotos é muito grande. Escolha uma menor.");
+            return url;
+        }
+
+        const catalogo = {
+            async listProducts(_token, forVendorId) {
+                const list = await pilot("products", role === "vendor" ? {} : { vendor: forVendorId });
+                return list.map(item => {
+                    extras.set(item.id, { cents: Number(item.cents) || 0, stock: Number(item.stock) || 0 });
+                    return { id: item.id, name: item.name, photos: item.photos ?? [], revision: item.revision ?? 0 };
+                });
+            },
+            async saveProduct(_token, input) {
+                const name = String(input.name ?? "").trim();
+                if (!name || name.length > 120) throw Error("Informe um nome com até 120 caracteres.");
+                if (!Array.isArray(input.photos) || input.photos.length > photoLimit) throw Error("Escolha até 5 fotos por produto.");
+                const dataUrls = await Promise.all(input.photos.map(toDataUrl));
+                const extra = extras.get(input.id) ?? { cents: 0, stock: 0 };
+                const body = { name, cents: extra.cents, stock: extra.stock, photos: dataUrls };
+                if (input.id) { body.id = input.id; body.revision = input.revision ?? 0; }
+                const saved = await pilot("product_save", body);
+                return { id: saved.id, name, photos: dataUrls, revision: (input.revision ?? 0) + 1 };
+            },
+            async removeProduct(_token, id, revision) {
+                await pilot("product_remove", { id, revision: revision ?? 0 });
+                extras.delete(id);
+            },
+        };
+
+        // ---------- avisos do sino ----------
+        const noticeIcons = { call: "i-sino", message: "i-chat", signup: "i-usuarios", access: "i-escudo" };
+        const avisos = {
+            async listar() {
+                const list = await rpc("tc_web_notices", { p_action: "list" });
+                return list.map(item => ({
+                    id: item.id, icon: noticeIcons[item.kind] ?? "i-sino", title: item.title,
+                    text: item.text, at: Date.parse(item.at), go: item.go, read: item.read,
+                }));
+            },
+            async marcarLidos(ids) {
+                await rpc("tc_web_notices", { p_action: "read", p_ids: ids ?? null });
+            },
+        };
+
+        // ---------- Super Admin ----------
+        const accessListeners = new Set();
+        let accessTimer;
+        const admin = {
+            async listProfiles() {
+                const list = await pilot("admin_list");
+                return list.map(item => ({
+                    id: item.id, name: item.name, email: item.email, role: item.role,
+                    onlineSince: item.onlineSince ? Math.round(item.onlineSince) : null,
+                    lastLogin: item.lastLogin ? Math.round(item.lastLogin) : null,
+                    suspended: item.suspended === true, reason: item.reason ?? "", history: [],
+                }));
+            },
+            async setVendorAccess(_token, id, suspended, reason) {
+                await pilot("admin_access", { id, suspended, reason: suspended ? reason : "" });
+                for (const callback of accessListeners) callback({ data: { id } });
+            },
+            watchAccess(listener) {
+                accessListeners.add(listener);
+                if (!accessTimer) accessTimer = setInterval(() => { for (const callback of accessListeners) callback({ data: {} }); }, 15_000);
+                return () => {
+                    accessListeners.delete(listener);
+                    if (!accessListeners.size) { clearInterval(accessTimer); accessTimer = undefined; }
+                };
+            },
+        };
+
+        // ---------- presença (online/offline para o Super Admin) ----------
+        function startPresence() {
+            let stopped = false;
+            const beat = async () => {
+                if (stopped || document.visibilityState === "hidden") return;
+                try { await pilot("presence"); } catch { /* o aviso de acesso encerrado vem de failure() */ }
+            };
+            const timer = setInterval(beat, 20_000);
+            beat();
+            return async () => {
+                stopped = true;
+                clearInterval(timer);
+                try { await pilot("leave"); } catch { /* sessão já encerrada */ }
+            };
+        }
+
+        function dispose() {
+            clearInterval(chatTimer);
+            chatListeners.clear();
+            clearInterval(accessTimer);
+            accessListeners.clear();
+            cache.clear();
+        }
+
+        return { me, conversas, perfil, catalogo, avisos, admin, startPresence, dispose };
+    }
+
+    window.TCRealBackend = { create };
+})();

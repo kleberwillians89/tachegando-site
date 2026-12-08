@@ -36,13 +36,14 @@
     let signingIn = false;
     let signingOut = false;
     let accountClient;
+    let backend; // dados reais (Supabase) quando a conta é de verdade; nos perfis de teste fica vazio
     let vendorAnnounced = false;
     let journeyTimer;
     let journeyStart = 0;
 
     // Foto do vendedor: o RPC pode devolver URL, data URL, base64 puro ou um objeto com esses campos.
     const demoVendorIds = new Set((api.demoVendors ?? []).map(item => item.id));
-    const perfil = window.tachegandoPerfil;
+    let perfil = window.tachegandoPerfil;
     const shellApi = () => window.appShell;
     const avatars = new Map();
     function avatarSource(value) {
@@ -95,7 +96,7 @@
         const current = session;
         if (!current) return;
         const details = current.user.user_metadata;
-        const saved = details.role === "vendor" ? await perfil.get(current.user.id) : { name: "", photo: "" };
+        const saved = details.role === "vendor" || backend ? await perfil.get(current.user.id) : { name: "", photo: "" };
         if (current !== session) return;
         shellApi().setIdentity({ name: saved.name || details.name || "Sua conta", photo: saved.photo });
     }
@@ -118,13 +119,12 @@
     const metaText = marker => [distanceText(marker), "Ao vivo agora"].filter(Boolean).join(" · ");
 
     function callBlock() {
-        if (accountClient) return "Chamados reais chegam em breve.";
         if (!markers.length) return "Nenhum vendedor por perto agora.";
         return "";
     }
     function paintCallButton() {
         el("callVendor").setAttribute("aria-disabled", String(Boolean(callBlock())));
-        el("sheetCall").setAttribute("aria-disabled", String(Boolean(accountClient)));
+        el("sheetCall").setAttribute("aria-disabled", String(Boolean(callBlock())));
     }
 
     // Abre a tela de conversa com o vendedor (nada é enviado até o cliente escrever e enviar).
@@ -185,7 +185,7 @@
         message.className = "vcartao-msg";
         message.setAttribute("aria-label", "Enviar mensagem para " + marker.name);
         message.append(shellApi().icon("i-chat"));
-        message.setAttribute("aria-disabled", String(Boolean(accountClient)));
+        message.setAttribute("aria-disabled", String(Boolean(callBlock())));
         message.addEventListener("click", event => { event.stopPropagation(); messageVendor(marker.id); });
         item.addEventListener("click", event => { if (!event.target.closest("button")) open(); });
         item.append(top, message);
@@ -253,10 +253,10 @@
         el("login").hidden = true;
         el("dashboard").hidden = false;
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
-        disconnectPresence = watchPresence(session);
-        stopAvisos = window.TCAvisos?.start(details.role);
+        disconnectPresence = backend ? backend.startPresence() : watchPresence(session);
+        stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
         if (isAdmin) {
-            disconnectAdmin = window.tachegandoAdminUi.connect(session);
+            disconnectAdmin = window.tachegandoAdminUi.connect(session, backend?.admin);
             return;
         }
         applyIdentity();
@@ -265,7 +265,7 @@
         el("simulate").hidden = Boolean(accountClient);
         el("buyerControls").hidden = isVendor;
         setJourney("off");
-        disconnectCatalog = window.tachegandoCatalogUi.connect(session);
+        disconnectCatalog = window.tachegandoCatalogUi.connect(session, backend?.catalogo);
         mapAdapter.mount(map, () => {}, id => {
             if (markers.length > 1) {
                 select(id);
@@ -273,10 +273,12 @@
             } else openVendorSheet(id);
         });
         draw(undefined);
-        const me = { id: session.user.id, name: details.name || (isVendor ? "Vendedor" : "Cliente") };
+        const me = { id: backend?.me.chatId ?? session.user.id, name: details.name || (isVendor ? "Vendedor" : "Cliente") };
         chat = window.tachegandoChat.connect(details.role, {
             me,
-            demoVendorIds,
+            store: backend?.conversas,
+            perfil: backend?.perfil,
+            demoVendorIds: backend ? new Set() : demoVendorIds,
             readPosition: browserPosition,
             updatePins: pins => { clientPins = pins; if (isVendor) drawSeller(); },
             focusPin: position => mapAdapter.focus(map, position),
@@ -314,7 +316,7 @@
                 throw Error(detail.message || "Confira os dados de homologação.");
             }
             session = await result.json();
-            api.rememberSession(session.access_token);
+            if (!backend) api.rememberSession(session.access_token);
             showDashboard();
         } catch (reason) {
             error.textContent = reason.message || "Não foi possível entrar na homologação.";
@@ -672,6 +674,9 @@
             photo = undefined;
             currentPhoto = saved.photo;
             el("profileNameInput").value = saved.name || session.user.user_metadata.name || "";
+            const seller = session.user.user_metadata.role === "vendor";
+            form.querySelector(".campo span").textContent = seller ? "Nome que o cliente vê" : "Seu nome";
+            el("profileNameInput").placeholder = seller ? "Ex.: Pães do Bairro" : "Como você quer ser chamado";
             paintPreview();
             window.appShell.sheet.open("perfil-edicao", "Editar perfil");
         });
@@ -716,7 +721,7 @@
     async function signOut(message = "") {
         if (!session || signingOut) return;
         signingOut = true;
-        disconnectPresence?.();
+        const leavePresence = disconnectPresence?.();
         disconnectPresence = undefined;
         clearInterval(mapTimer);
         const endingMovement = movement ? stopMovement() : null;
@@ -735,16 +740,20 @@
         disconnectAdmin = undefined;
         try {
             await endingMovement;
+            await leavePresence;
             if (accountClient) {
                 const { error } = await accountClient.auth.signOut({ scope: "local" });
                 if (error) message ||= "Não foi possível encerrar o login da sua conta.";
                 accountClient = undefined;
             }
-            await api.signOut(session.access_token);
+            if (!backend) await api.signOut(session.access_token);
         } catch {
             message ||= "Você saiu do painel. Não foi possível confirmar o encerramento.";
         }
         api.clearProfile();
+        backend?.dispose();
+        backend = undefined;
+        perfil = window.tachegandoPerfil;
         session = undefined;
         signingOut = false;
         followId = null;
@@ -802,15 +811,32 @@
         if (identityError || !identity?.user?.email_confirmed_at) {
             throw new Error("Não foi possível validar sua conta. Entre novamente.");
         }
-        const { data: profile, error: profileError } = await client.rpc("get_my_account_profile");
-        if (profileError || profile?.user_id !== identity.user.id ||
-            !["vendor", "consumer"].includes(profile.role)) {
+        const { data: account, error: profileError } = await client.rpc("tc_web_pilot", { p_action: "profile", p_data: {} });
+        if (profileError?.code === "42501" && /suspenso|encerrada/i.test(profileError.message)) {
+            await client.auth.signOut({ scope: "local" });
+            throw new Error(profileError.message);
+        }
+        if (profileError || account?.user_id !== identity.user.id ||
+            !["vendor", "consumer", "admin"].includes(account.role)) {
             throw new Error("Não foi possível validar seu perfil. Revise seu cadastro para continuar.");
         }
 
-        const result = await api.signInProfile(profile.role);
-        if (result?.ok) accountClient = client;
-        return result;
+        accountClient = client;
+        perfilBackend(client, { ...account, user_id: identity.user.id });
+        const name = backend.me.name;
+        return {
+            ok: true,
+            json: async () => ({
+                access_token: "conta-real",
+                user: { id: identity.user.id, email: identity.user.email, user_metadata: { role: account.role, name } },
+            }),
+        };
+    }
+
+    // Liga as telas ao banco real (conversas, perfil, produtos, avisos, presença).
+    function perfilBackend(client, account) {
+        backend = window.TCRealBackend.create(client, account, { onFatal: message => signOut(message) });
+        perfil = backend.perfil;
     }
 
     signIn(restoreAccountOrDemo);

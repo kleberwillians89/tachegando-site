@@ -42,7 +42,13 @@ Suíte em `homologacao-web/e2e/`, rodando contra o resultado do build (`novo/`) 
 cd homologacao-web/e2e && npm install && npm run e2e
 ```
 
-Cobre cliente (busca, mensagem em rascunho, histórico após recarregar, sino, tema), vendedor (perfil editável, avisos, produto sem preço), admin, tema claro/escuro, contraste e PWA. Em ambiente com Chromium pré-instalado, use `PW_CHROMIUM=/opt/pw-browsers/chromium`. Rode antes de cada deploy.
+Cobre cliente (busca, mensagem em rascunho, histórico após recarregar, sino, tema), vendedor (perfil editável, avisos, produto sem preço), admin, tema claro/escuro, contraste e PWA. `conta-real.spec.js` roda o app como **conta real** contra um servidor Supabase falso em memória (`specs/supabase-falso.js`), com o mesmo contrato das funções do banco; a lógica do banco em si foi testada em SQL. Em ambiente com Chromium pré-instalado, use `PW_CHROMIUM=/opt/pw-browsers/chromium`. Rode antes de cada deploy.
+
+## Contas reais x perfis de teste
+
+Quem entra com e-mail e senha usa o banco real (projeto Supabase do Tá Chegando): conversas com histórico e não lidas, perfil (nome e foto), produtos com até 5 fotos, avisos do sino e Super Admin (`app-real.js`). Só os três botões de teste (Cliente, Vendedor, Super Admin) usam dados de exemplo salvos no navegador.
+
+O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_avisos.sql` (caixa de conversas, histórico, nome, avisos e gatilhos) e `20261208130000_tc_web_thread_expiracao_foto.sql` (expiração da localização e foto do vendedor). Ambas já aplicadas no projeto do Tá Chegando.
 
 ## GPS com a tela bloqueada
 

@@ -2,8 +2,6 @@
  * Os dados vêm de tachegandoConversas (salvos no navegador); este módulo só desenha a interface. */
 (() => {
     const el = id => document.getElementById(id);
-    const store = window.tachegandoConversas;
-    const perfil = window.tachegandoPerfil;
     const locationLifetime = 10 * 60_000;
     const hour = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
     const dayMonth = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
@@ -11,7 +9,10 @@
     const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
     // ctx: { me:{id,name}, readPosition(), updatePins(list), focusPin(position), demoVendorIds:Set }
+    // ctx.store / ctx.perfil: backend real (conta de verdade); sem eles, valem os dados de teste do navegador.
     function connect(role, ctx) {
+        const store = ctx.store ?? window.tachegandoConversas;
+        const perfil = ctx.perfil ?? window.tachegandoPerfil;
         const seller = role === "vendor";
         const shell = window.appShell;
         const inbox = seller ? "chamados" : "conversas";

@@ -1,6 +1,5 @@
 (() => {
     const el = id => document.getElementById(id);
-    const api = window.tachegandoTestApi;
     const roleNames = { vendor: "Vendedor", consumer: "Cliente", admin: "Super Admin" };
     const clock = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
@@ -14,7 +13,9 @@
         return Math.floor(hours / 24) + " d " + (hours % 24) + " h";
     }
 
-    function connect(session) {
+    // backend: Super Admin real; sem ele, valem os perfis de teste do navegador.
+    function connect(session, backend) {
+        const api = backend ?? window.tachegandoTestApi;
         const shell = window.appShell;
         const token = session.access_token;
         const events = new AbortController();

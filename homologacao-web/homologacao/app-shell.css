@@ -635,3 +635,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 
 .iniciais { overflow: visible; }
 .iniciais img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+
+/* Cliente edita só o nome: sem bloco de foto. */
+#profileForm[data-papel="consumer"] .foto-perfil { display: none; }
