@@ -1,4 +1,13 @@
 set -eu
-# A /homologacao é publicada como está, com os perfis de teste (vendedor, cliente e Super Admin).
+# /homologacao: versão de teste, com os perfis de teste (vendedor, cliente e Super Admin).
 # O modo de teste é local ao navegador e não usa dados reais.
 mkdir -p novo/homologacao && cp homologacao-web/homologacao/* novo/homologacao/ && cp homologacao-web/carregamento.css novo/
+
+# /app: o aplicativo de verdade, gerado dos mesmos arquivos, só com conta real (sem perfis de teste e sem selo de teste).
+# Quem entra pelo login do site cai aqui, na primeira aba do perfil.
+rm -rf novo/app && mkdir -p novo/app && cp homologacao-web/homologacao/* novo/app/
+for file in novo/app/*.html novo/app/*.js novo/app/*.css novo/app/*.webmanifest; do
+  sed -i 's#/homologacao#/app#g' "$file"
+done
+sed -i -e 's/ data-demo-access=enabled//' -e 's#<span class="chip-teste[^>]*>[^<]*</span>##g' novo/app/index.html
+rm -f novo/app/design-system.html

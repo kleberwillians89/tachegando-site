@@ -193,7 +193,7 @@
     message('');
   }
   // Depois de entrar, a pessoa vai direto para a primeira aba do aplicativo (sem tela intermediária).
-  const appPath = '/homologacao/';
+  const appPath = '/app/';
   let enteringApp = false;
   async function verifyAndFinalize(method, expectedUserId) {
     const {data, error} = await client.auth.getUser();

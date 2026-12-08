@@ -28,7 +28,7 @@ async function abrirReal(context, estado) {
     await page.route(/tile|openstreetmap|cartocdn/, route => route.abort());
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>
         route.fulfill({ contentType: "application/javascript", body: "window.supabase = { createClient: () => window.__fakeClient() };" }));
-    await page.goto("/homologacao/");
+    await page.goto("/app/");
     await page.locator("#tabbar").waitFor();
     page.erros = erros;
     page.chamadas = () => page.evaluate(() => window.__rpc);

@@ -16,7 +16,7 @@ window.supabase = { createClient: () => ({
 
 async function abrir(page, caminho) {
     await page.route(/supabase-js@.*supabase\.min\.js/, route => route.fulfill({ contentType: "application/javascript", body: stub }));
-    await page.route(/\/homologacao\/?$/, route => route.fulfill({ contentType: "text/html", body: "<title>app</title><main id='app'>app</main>" }));
+    await page.route(/\/app\/?$/, route => route.fulfill({ contentType: "text/html", body: "<title>app</title><main id='app'>app</main>" }));
     await page.goto(caminho);
 }
 
@@ -25,7 +25,7 @@ test("entrar com e-mail e senha leva direto ao aplicativo", async ({ page }) => 
     await page.fill("#login-email", "a@b.com");
     await page.fill("#login-password", "senha-segura-1");
     await page.click("#submit-login");
-    await page.waitForURL(/\/homologacao\/?$/);
+    await page.waitForURL(/\/app\/?$/);
     await expect(page.locator("#app")).toBeVisible();
 });
 

@@ -44,6 +44,12 @@ cd homologacao-web/e2e && npm install && npm run e2e
 
 Cobre cliente (busca, mensagem em rascunho, histórico após recarregar, sino, tema), vendedor (perfil editável, avisos, produto sem preço), admin, tema claro/escuro, contraste e PWA. `conta-real.spec.js` roda o app como **conta real** contra um servidor Supabase falso em memória (`specs/supabase-falso.js`), com o mesmo contrato das funções do banco; a lógica do banco em si foi testada em SQL. Em ambiente com Chromium pré-instalado, use `PW_CHROMIUM=/opt/pw-browsers/chromium`. Rode antes de cada deploy.
 
+## Rotas: /app (de verdade) e /homologacao (teste)
+
+- **`/app`** é o aplicativo real, só com conta de verdade (sem botões nem selo de teste). Quem entra pelo login do site cai aqui, na primeira aba do perfil (mapa para cliente e vendedor, Visão geral para o Super Admin). Sem sessão, volta ao login.
+- **`/homologacao`** segue como versão de teste, com os três perfis de exemplo, sem link no site.
+- O `/app` é gerado pelo `build-web.sh` a partir dos mesmos arquivos de `homologacao-web/homologacao/` (troca o caminho e desliga o modo de teste), então os dois não divergem.
+
 ## Contas reais x perfis de teste
 
 Quem entra com e-mail e senha usa o banco real (projeto Supabase do Tá Chegando): conversas com histórico e não lidas, perfil (nome e foto), produtos com até 5 fotos, avisos do sino e Super Admin (`app-real.js`). Só os três botões de teste (Cliente, Vendedor, Super Admin) usam dados de exemplo salvos no navegador.

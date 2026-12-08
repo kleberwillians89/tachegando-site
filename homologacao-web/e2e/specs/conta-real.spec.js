@@ -90,3 +90,25 @@ test("conta real (Super Admin): lista usuários e suspende vendedor no servidor"
     await a.click("#accessForm button[type=submit]");
     await expect.poll(async () => (await a.chamadas()).some(x => x.args.p_action === "admin_access" && x.args.p_data.suspended === true)).toBe(true);
 });
+
+// O /app é o aplicativo de verdade: sem perfis de teste e, ao entrar, cada perfil cai na sua primeira aba.
+test("/app: sem botões de teste e primeira aba de cada perfil", async ({ context }) => {
+    const primeira = { consumer: "mapa", vendor: "mapa", admin: "inicio" };
+    for (const role of ["consumer", "vendor", "admin"]) {
+        const estado = { ...base(), role, markers: [], me: { id: "u-" + role, vendorId: role === "vendor" ? "v-1" : null, name: "Teste", business: "Teste" } };
+        const page = await abrirReal(context, estado);
+        await expect(page.locator(`.tab[data-tab=${primeira[role]}]`)).toHaveAttribute("aria-current", "page");
+        await expect(page.locator("#demoProfiles")).toBeHidden();
+        await expect(page.locator(".chip-teste")).toHaveCount(0);
+        await page.close();
+    }
+});
+
+test("/app sem sessão vai para o login do site", async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); } catch {} });
+    await page.route(/supabase-js@.*supabase\.min\.js/, route => route.fulfill({ contentType: "application/javascript",
+        body: "window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null},error:null})}})};" }));
+    await page.route(/cadastro/, route => route.fulfill({ contentType: "text/html", body: "<title>login</title>" }));
+    await page.goto("/app/");
+    await page.waitForURL(/cadastro.*modo=entrar/);
+});
