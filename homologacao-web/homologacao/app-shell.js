@@ -187,8 +187,9 @@
             // "Olá, nome" só na tela inicial; nas demais, só o nome da aba (sem repetir o título do conteúdo).
             const home = current === config.home;
             paintFace(face, identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
-            el("appSub").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : "";
-            el("appTitle").textContent = (home && contexts[current]) || config.titles[current];
+            // Na tela inicial (mapa/rota), só a saudação; nas demais, só o nome da aba.
+            el("appSub").textContent = "";
+            el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[current];
         }
         el("appSub").hidden = !el("appSub").textContent;
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
