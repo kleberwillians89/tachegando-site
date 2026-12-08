@@ -151,6 +151,7 @@
     }
   }
   function done(title, msg, products) {
+    if (enteringApp) return;
     view('done');
     byId('success-title').textContent = title;
     byId('success-message').textContent = msg;
@@ -162,14 +163,25 @@
     }
     message('');
   }
+  // Depois de entrar, a pessoa vai direto para a primeira aba do aplicativo (sem tela intermediária).
+  const appPath = '/homologacao/';
+  let enteringApp = false;
   async function verifyAndFinalize(method, expectedUserId) {
     const {data, error} = await client.auth.getUser();
     const user = data?.user;
     if (error || !user?.id || user.id !== expectedUserId) {
       throw new Error('Não foi possível verificar sua conta.');
     }
-    await finalize(user, method);
+    enteringApp = !client.isDemo;
+    try {
+      await finalize(user, method);
+    } catch (failure) {
+      enteringApp = false;
+      throw failure;
+    }
     visibleUserId = user.id;
+    message('Entrando no aplicativo…');
+    if (!client.isDemo) location.assign(appPath);
   }
   function createGoogleClient() {
     // Isola o verificador PKCE no navegador que iniciou o fluxo e preserva os links de e-mail existentes.
