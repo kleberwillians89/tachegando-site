@@ -39,7 +39,9 @@ test("teste grátis: nada fixo sobre o mapa; cartão no Perfil abre a mini LP do
     await expect(v.locator("#faixaAssinatura")).toBeHidden();
     await aba(v, "perfil");
     await expect(v.locator("#faixaAssinatura")).toBeVisible();
-    await expect(v.locator("#faixaTexto")).toContainText("Teste grátis: faltam 15 dias");
+    await expect(v.locator("#faixaTitulo")).toHaveText("Você está no teste grátis");
+    await expect(v.locator("#faixaDias")).toHaveText("15 dias grátis restantes de 15");
+    await expect(v.locator("#faixaBarra")).toBeVisible();
     await expect(v.locator("#profileSubValue")).toHaveText("Teste · 15 dias");
     await v.click("#faixaBotao");
     await expect(v.locator("#planoLp")).toBeVisible();
@@ -63,7 +65,7 @@ test("teste grátis: nada fixo sobre o mapa; cartão no Perfil abre a mini LP do
 test("pagar com Pix pela mini LP libera a assinatura e aparece no histórico", async ({ context }) => {
     const v = await abrir(context, "vendor");
     await sim(v, "atraso1");
-    await expect(v.locator("#faixaTexto")).toContainText("Pagamento pendente");
+    await expect(v.locator("#faixaTitulo")).toHaveText("Pagamento pendente");
     await v.click("#faixaBotao");
     await v.click("#payPixGerar");
     await expect(v.locator("#payPixQr svg")).toBeVisible();
@@ -162,7 +164,8 @@ test("cancelar mantém o acesso até o fim do período pago e dá para reativar"
     await v.click("#profileSub");
     await v.click("#assinCancelar");
     await v.click("#confirmOk");
-    await expect(v.locator("#faixaTexto")).toContainText("Assinatura cancelada. Seu acesso vai até");
+    await expect(v.locator("#faixaTitulo")).toHaveText("Assinatura cancelada");
+    await expect(v.locator("#faixaTexto")).toContainText("Seu acesso vai até");
     await expect(v.locator("#acessoPausado")).toBeHidden();
     await v.click("#faixaBotao");
     await expect(v.locator(".toast")).toContainText("reativada");

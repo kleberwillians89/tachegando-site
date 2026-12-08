@@ -31,13 +31,14 @@
         // Cartão fixo no Perfil (nunca fixo sobre o mapa).
         function faixa() {
             const diaFim = A.dia(st.venceEm || 0);
+            const vendas = "100% das vendas ficam com você";
             switch (st.code) {
-                case "teste": return { tom: "info", texto: "Teste grátis: faltam " + plural(st.dias, "dia", "dias") + ".", botao: "Ver plano", acao: openPlano };
-                case "teste_acabando": return { tom: "alerta", texto: st.dias <= 1 ? "Seu teste grátis termina hoje." : "Seu teste grátis termina em " + st.dias + " dias.", botao: "Assinar", acao: openPlano };
-                case "vencendo": return { tom: "alerta", texto: "Sua cobrança vence em " + plural(st.dias, "dia", "dias") + ". Pague o Pix para não pausar.", botao: "Pagar Pix", acao: () => openPagamento() };
-                case "atrasado": return { tom: "alerta", texto: "Pagamento pendente desde " + diaFim + ". Regularize para não perder o acesso.", botao: "Pagar agora", acao: () => openPagamento() };
-                case "ultimo_aviso": return { tom: "erro", texto: "Em até " + st.horasParaBloquear + "h seu acesso será pausado.", botao: "Pagar agora", acao: () => openPagamento() };
-                case "ativo": return st.cancelando ? { tom: "info", texto: "Assinatura cancelada. Seu acesso vai até " + diaFim + ".", botao: "Reativar", acao: reativar } : null;
+                case "teste": return { tom: "info", icone: "i-presente", titulo: "Você está no teste grátis", texto: "Aproveite tudo sem pagar nada. Depois, só R$ 49,90 por mês e " + vendas + ".", botao: "Conhecer o plano", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
+                case "teste_acabando": return { tom: "alerta", icone: "i-relogio", titulo: st.dias <= 1 ? "Último dia de teste grátis" : "Seu teste acaba em " + st.dias + " dias", texto: "Assine agora e continue no mapa sem pausa. Os dias grátis que faltam não se perdem.", botao: "Assinar por R$ 49,90", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
+                case "vencendo": return { tom: "alerta", icone: "i-pix", titulo: "Sua mensalidade vence em " + plural(st.dias, "dia", "dias"), texto: "Pague o Pix agora e fique tranquilo até o próximo mês.", botao: "Pagar com Pix", acao: () => openPagamento() };
+                case "atrasado": return { tom: "alerta", icone: "i-alerta", titulo: "Pagamento pendente", texto: "Venceu em " + diaFim + ". Pague hoje para continuar aparecendo para os clientes.", botao: "Pagar agora", acao: () => openPagamento() };
+                case "ultimo_aviso": return { tom: "erro", icone: "i-alerta", titulo: "Em até " + st.horasParaBloquear + "h seu acesso será pausado", texto: "Pague agora e continue vendendo sem interrupção.", botao: "Pagar agora", acao: () => openPagamento() };
+                case "ativo": return st.cancelando ? { tom: "info", icone: "i-relogio", titulo: "Assinatura cancelada", texto: "Seu acesso vai até " + diaFim + ". Mudou de ideia? Volte com um toque.", botao: "Reativar assinatura", acao: reativar } : null;
                 default: return null;
             }
         }
@@ -68,7 +69,14 @@
             bar.hidden = !f;
             if (f) {
                 bar.dataset.tom = f.tom;
+                el("faixaIcone").setAttribute("href", "#" + f.icone);
+                el("faixaTitulo").textContent = f.titulo;
                 el("faixaTexto").textContent = f.texto;
+                el("faixaBarra").hidden = f.progresso == null;
+                if (f.progresso != null) {
+                    el("faixaProgresso").style.width = Math.max(4, Math.min(100, f.progresso * 100)) + "%";
+                    el("faixaDias").textContent = plural(st.dias, "dia grátis restante", "dias grátis restantes") + " de " + A.TRIAL_DIAS;
+                }
                 el("faixaBotao").textContent = f.botao;
                 el("faixaBotao").onclick = f.acao;
             }
@@ -202,6 +210,14 @@
             payWatch = how === "pagar" ? (sub.payments[0]?.id ?? "") : null;
             resetPix();
             el("payCard").reset();
+            // Teste: o cartão que aprova já vem preenchido (pagamento simulado).
+            if (document.body.matches("[data-demo-access=enabled]")) {
+                el("cardNumber").value = A.CARTAO_OK;
+                el("cardExpiry").value = "12/" + String((new Date().getFullYear() + 3) % 100).padStart(2, "0");
+                el("cardCvv").value = "123";
+                el("cardName").value = "Maria da Silva";
+                el("cardCpf").value = "529.982.247-25";
+            }
             el("cardErro").hidden = true;
             el("payMethod").hidden = how === "trocar";
             el("payPixTexto").textContent = "Pague pelo app do seu banco. A confirmação chega sozinha, em segundos.";
