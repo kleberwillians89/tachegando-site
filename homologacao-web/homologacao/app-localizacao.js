@@ -75,7 +75,7 @@
             shell.sheet.open("localizacao", "Localização exata");
         }
 
-        // Ao entrar no mapa: já concedida, usa em silêncio; senão pergunta uma vez por sessão.
+        // Ao entrar no mapa: já concedida, usa em silêncio; senão pergunta uma vez neste aparelho.
         async function onMap(force = false) {
             if (stopped || shell.role === "admin") return;
             const current = await query();
@@ -87,8 +87,11 @@
                 if (force) shell.toast("Localização já está ativada");
                 return;
             }
-            if (!force && sessionStorage.getItem(SKIP_KEY)) return;
-            sessionStorage.setItem(SKIP_KEY, "1");
+            // Pergunta uma vez só neste aparelho; depois, só pela linha "Localização" do Perfil.
+            let seen = null;
+            try { seen = localStorage.getItem(SKIP_KEY); } catch { /* sem armazenamento: pergunta nesta visita */ }
+            if (!force && seen) return;
+            try { localStorage.setItem(SKIP_KEY, "1"); } catch { /* ignora */ }
             openSheet();
         }
 

@@ -35,6 +35,12 @@
     const catalog = window.tachegandoDemoCatalog;
     const profileKey = "tachegando-homologacao:perfil";
     const sessionKey = "tachegando-homologacao:sessao";
+    // localStorage: a sessão de teste sobrevive a fechar e abrir o app (sessionStorage some ao fechar).
+    const store = {
+        get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+        set(k, v) { try { localStorage.setItem(k, v); } catch { /* sem armazenamento: vale só nesta visita */ } },
+        remove(k) { try { localStorage.removeItem(k); } catch { /* ignora */ } },
+    };
     const channel = new BroadcastChannel("tachegando-homologacao-v1");
     const accessEvents = new BroadcastChannel("tachegando-homologacao-acesso");
     let active = null;
@@ -233,22 +239,22 @@
     }
     window.tachegandoTestApi = {
         rememberSession(token) {
-            sessionStorage.setItem(sessionKey, token);
-            sessionStorage.removeItem(profileKey);
+            store.set(sessionKey, token);
+            store.remove(profileKey);
         },
         async restoreSession() {
-            const token = sessionStorage.getItem(sessionKey);
+            const token = store.get(sessionKey);
             if (token) {
                 const account = await activeAccount(token);
                 return account ? sessionResponse(await withProfile(account), token) : deny("Sessão encerrada ou acesso suspenso.");
             }
-            const previous = sessionStorage.getItem(profileKey);
+            const previous = store.get(profileKey);
             const account = accounts.find(account => account.role === previous && account.role !== "admin");
             return account ? login(account) : null;
         },
         clearProfile() {
-            sessionStorage.removeItem(profileKey);
-            sessionStorage.removeItem(sessionKey);
+            store.remove(profileKey);
+            store.remove(sessionKey);
         },
         signInProfile(role) {
             const account = accounts.find(item => item.role === role);

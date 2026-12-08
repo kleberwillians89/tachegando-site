@@ -39,3 +39,18 @@ test("vendedor: produto aceita nome sem preço e sem estoque", async ({ context 
     await v.click("#productSave");
     await expect(v.locator("#sellerProducts")).toContainText("Bolo de fubá");
 });
+
+test("vendedor: reabrir o app mantém a entrada e não repete a folha de localização", async ({ context }) => {
+    await context.clearPermissions();
+    const v = await abrir(context, "vendor");
+    await expect(v.locator("#locSkip")).toBeVisible();
+    await v.click("#locSkip");
+    // "Fechar e abrir o app": o contexto mantém o armazenamento do navegador, só a página é nova.
+    await v.close();
+    const nova = await context.newPage();
+    await nova.route(/tile|openstreetmap|cartocdn/, route => route.abort());
+    await nova.goto("/homologacao/");
+    await expect(nova.locator("#tabbar")).toBeVisible();
+    await nova.waitForTimeout(1500);
+    await expect(nova.locator("#locSkip")).toBeHidden();
+});

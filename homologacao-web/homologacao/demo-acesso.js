@@ -1,7 +1,7 @@
 (() => {
     const data = window.tachegandoDemoData;
     const presenceWindow = 60_000;
-    const sessionLifetime = 60 * 60_000;
+    const sessionLifetime = 30 * 24 * 60 * 60_000; // 30 dias: o app de teste não pede entrada a cada abertura
     const empty = () => ({ profiles: {}, sessions: {} });
 
     function blocked(state, account) {
