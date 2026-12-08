@@ -3,7 +3,7 @@
  * Só serve para o app ser instalável e mostrar uma tela amigável sem internet.
  * Não guarda em cache mapa, login, chat nem dados: tudo isso vai sempre à rede.
  */
-const VERSAO = "tc-app-v5";
+const VERSAO = "tc-app-v6";
 // Endereço limpo: com cleanUrls a Vercel redireciona offline.html, e uma resposta redirecionada não pode ser servida como página.
 const OFFLINE_URL = "/homologacao/offline";
 

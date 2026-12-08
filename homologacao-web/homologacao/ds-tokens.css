@@ -134,54 +134,53 @@
   color-scheme: light;
 }
 
-/* Escuro: mesma marca, passos próprios (não é inversão automática). */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-bg:           #171416;
-    --c-bg-2:         #171416;
-    --c-surface:      #231F23;
-    --c-surface-2:    #2E292E;
-    --c-surface-3:    #3A343A;
-    --c-border:       #3A343A;
-    --c-separator:    #322C32;
-    --c-text:         #F4EDE4;
-    --c-text-2:       #C9BFC5;
-    --c-text-3:       #B8AEB4;
-    --c-ink:          #F4EDE4;
-    --c-brand:        var(--tc-tomate-500);
-    --c-brand-press:  #C9533F;
-    --c-brand-text:   var(--tc-tomate-400);
-    --c-brand-soft:   #3D2420;
-    --c-accent-soft:  #3B2F18;
-    --c-ink-fill:     #2F5A55;
-    --c-on-ink:       #FFF7EF;
-    --c-success:      #5FB58C;
-    --c-success-soft: #1D3A2D;
-    --c-success-text: #7FC4A6;
-    --c-warning-soft: #3B2F18;
-    --c-warning-text: #F0C77A;
-    --c-danger:       var(--tc-tomate-400);
-    --c-danger-soft:  #3D2420;
-    --c-danger-text:  #F09A89;
-    --c-scrim:        rgba(0, 0, 0, 0.55);
-    --c-focus:        #F0B34F;
-    --c-map-bg:       #2E292E;
-    --c-toast:        #F4EDE4;
-    --c-on-toast:     #171416;
-    --glass-bg:        rgba(35, 31, 35, 0.72);
-    --glass-bg-strong: rgba(35, 31, 35, 0.92);
-    --glass-border:    rgba(255, 255, 255, 0.08);
-    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --glass-shadow:    0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --e-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --e-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
-    color-scheme: dark;
-  }
+/* Escuro: mesma marca, passos próprios (não é inversão automática).
+ * app-tema.js escreve data-theme="dark" em <html> (Escuro, ou Automático com o aparelho escuro). */
+:root[data-theme="dark"] {
+  --c-bg:           #171416;
+  --c-bg-2:         #171416;
+  --c-surface:      #231F23;
+  --c-surface-2:    #2E292E;
+  --c-surface-3:    #3A343A;
+  --c-border:       #3A343A;
+  --c-separator:    #322C32;
+  --c-text:         #F4EDE4;
+  --c-text-2:       #C9BFC5;
+  --c-text-3:       #B8AEB4;
+  --c-ink:          #F4EDE4;
+  --c-brand:        var(--tc-tomate-500);
+  --c-brand-press:  #C9533F;
+  --c-brand-text:   var(--tc-tomate-400);
+  --c-brand-soft:   #3D2420;
+  --c-accent-soft:  #3B2F18;
+  --c-ink-fill:     #2F5A55;
+  --c-on-ink:       #FFF7EF;
+  --c-success:      #5FB58C;
+  --c-success-soft: #1D3A2D;
+  --c-success-text: #7FC4A6;
+  --c-warning-soft: #3B2F18;
+  --c-warning-text: #F0C77A;
+  --c-danger:       var(--tc-tomate-400);
+  --c-danger-soft:  #3D2420;
+  --c-danger-text:  #F09A89;
+  --c-scrim:        rgba(0, 0, 0, 0.55);
+  --c-focus:        #F0B34F;
+  --c-map-bg:       #2E292E;
+  --c-toast:        #F4EDE4;
+  --c-on-toast:     #171416;
+  --glass-bg:        rgba(35, 31, 35, 0.72);
+  --glass-bg-strong: rgba(35, 31, 35, 0.92);
+  --glass-border:    rgba(255, 255, 255, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow:    0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --e-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --e-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
 }
 
 /* Mais contraste: bordas visíveis e vidro quase opaco. */
 @media (prefers-contrast: more) {
-  :root {
+  :root:root {
     --c-border: currentColor;
     --c-text-2: var(--c-text);
     --c-text-3: var(--c-text);
@@ -191,5 +190,5 @@
 }
 /* Menos transparência: vidro vira superfície sólida. */
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass-bg: var(--glass-bg-strong); --glass-blur: none; }
+  :root:root { --glass-bg: var(--glass-bg-strong); --glass-blur: none; }
 }

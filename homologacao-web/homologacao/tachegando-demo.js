@@ -9,6 +9,19 @@
         { email: "superadmin@tachegando.test", role: "admin",
           id: "demo-super-admin", name: "Super Admin" },
     ];
+    // Vendedores de demonstração: só aparecem para o cliente enquanto "Pães do Bairro" está ao vivo,
+    // parados perto dele, para testar a lista com vários vendedores. Respondem sozinhos aos chamados.
+    const demoVendors = [
+        { id: "demo-vendor-tapioca", name: "Tapioca da Zefa", dx: 0.0009, dy: -0.0012 },
+        { id: "demo-vendor-acai", name: "Açaí do Zé", dx: -0.0013, dy: 0.0006 },
+        { id: "demo-vendor-churros", name: "Churros do Léo", dx: 0.0004, dy: 0.0016 },
+    ];
+    const perfil = window.tachegandoPerfil;
+    // Nome e foto editados pelo vendedor valem sobre os da conta de teste.
+    async function withProfile(account) {
+        const saved = await perfil.get(account.id);
+        return saved.name ? { ...account, name: saved.name } : account;
+    }
     const products = [
         { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: [], revision: 1 },
         { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: [], revision: 1 },
@@ -55,7 +68,8 @@
         });
     }
 
-    async function login(account) {
+    async function login(baseAccount) {
+        const account = await withProfile(baseAccount);
         const claims = {
             sub: account.id, role: "authenticated", aud: "authenticated",
             exp: Math.floor(Date.now() / 1000) + 3600, demo_session: crypto.randomUUID(),
@@ -106,17 +120,22 @@
 
     addEventListener("pagehide", () => endPosition(ownedSessionId));
 
-    function mapRpc(name, body, account) {
+    async function mapRpc(name, body, account) {
         if (name === "app_get_map_markers") {
             const current = recentSession();
             const matches = !body.p_vendor_id || body.p_vendor_id === vendorId;
             if (!current || current.seenAt == null) channel.postMessage({ kind: "sync" });
             if (!matches || current?.seenAt == null) return json([]);
+            const saved = await perfil.get(vendorId);
+            const extras = body.p_vendor_id ? [] : demoVendors.map(item => ({
+                vendor_id: item.id, name: item.name, latitude: current.latitude + item.dx, longitude: current.longitude + item.dy,
+                transport: "bicycle", has_photo: true, avatar_revision: 1, traveled: [],
+            }));
             return json([{
-                vendor_id: vendorId, name: seller.name, latitude: current.latitude, longitude: current.longitude,
-                transport: "bicycle", has_photo: true, avatar_revision: 1,
+                vendor_id: vendorId, name: saved.name || seller.name, latitude: current.latitude, longitude: current.longitude,
+                transport: "bicycle", has_photo: true, avatar_revision: saved.photo ? saved.photo.length : 0,
                 traveled: current.traveled,
-            }]);
+            }, ...extras]);
         }
 
         if (account.role !== "vendor") return deny();
@@ -163,7 +182,7 @@
         }
         const account = await activeAccount(token);
         if (!account) return deny();
-        if (path === "/auth/v1/user" && request.method === "GET") return json(publicUser(account));
+        if (path === "/auth/v1/user" && request.method === "GET") return json(publicUser(await withProfile(account)));
         if (path === "/rest/v1/vendors" && request.method === "GET") {
             const matches = ["id", "user_id", "category"].every(field => {
                 const actual = field === "category" ? seller.category : vendorId;
@@ -178,7 +197,7 @@
                 case "app_publish_map_position":
                 case "app_end_map_session":
                 case "app_get_map_markers":
-                    return mapRpc(name, await readBody(), account);
+                    return await mapRpc(name, await readBody(), account);
                 case "app_get_catalog":
                     return json((await catalog.list(vendorId, defaults(vendorId))).map(product => ({
                         id: product.id, name: product.name, has_photo: product.photos.length > 0,
@@ -186,12 +205,11 @@
                 case "app_get_vendor_profile":
                     return account.role === "vendor" ? json({ transport: "bicycle" }) : deny();
                 case "app_get_map_avatar": {
-                    // Foto de demonstração: iniciais do vendedor sobre o tomate da marca.
-                    const initials = seller.name.split(/\s+/).filter(word => word && !/^d[aeo]s?$/i.test(word)).slice(0, 2).map(part => part[0].toUpperCase()).join("");
-                    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#BB4938"/>' +
-                        '<circle cx="104" cy="22" r="40" fill="#F0B34F" opacity=".85"/>' +
-                        '<text x="64" y="80" font-family="Baloo 2, Nunito Sans, sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#FFF7EF">' + initials + '</text></svg>';
-                    return json("data:image/svg+xml;utf8," + encodeURIComponent(svg));
+                    const { p_vendor_id: id } = await readBody();
+                    const demo = demoVendors.find(item => item.id === id);
+                    if (demo) return json(perfil.fallbackAvatar(demo.name, demo.id));
+                    const saved = await perfil.get(vendorId);
+                    return json(saved.photo || perfil.fallbackAvatar(saved.name || seller.name, vendorId));
                 }
                 case "app_get_product_photo":
                     return json(null);
@@ -213,7 +231,7 @@
             const token = sessionStorage.getItem(sessionKey);
             if (token) {
                 const account = await activeAccount(token);
-                return account ? sessionResponse(account, token) : deny("Sessão encerrada ou acesso suspenso.");
+                return account ? sessionResponse(await withProfile(account), token) : deny("Sessão encerrada ou acesso suspenso.");
             }
             const previous = sessionStorage.getItem(profileKey);
             const account = accounts.find(account => account.role === previous && account.role !== "admin");
@@ -240,14 +258,16 @@
             accessEvents.addEventListener("message", listener);
             return () => accessEvents.removeEventListener("message", listener);
         },
-        listProfiles: token => access.profiles(token, accounts),
+        listProfiles: async token => access.profiles(token, await Promise.all(accounts.map(withProfile))),
+        demoVendors: demoVendors.map(({ id, name }) => ({ id, name })),
         async setVendorAccess(token, id, suspended, reason) {
             await access.setVendorAccess(token, accounts, id, suspended, reason);
             accessEvents.postMessage({ id });
         },
-        async listProducts(token) {
+        async listProducts(token, forVendorId) {
             const account = await activeAccount(token);
             if (!account) throw Error("Sessão encerrada.");
+            if (account.role !== "vendor" && demoVendors.some(item => item.id === forVendorId)) return [];
             const ownerId = account.role === "vendor" ? account.id : vendorId;
             return catalog.list(ownerId, defaults(ownerId));
         },

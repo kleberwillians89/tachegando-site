@@ -11,6 +11,8 @@ O diretório `homologacao-web/` é uma raiz estática independente. Para testá-
 - **Mapa** com Leaflet e OpenStreetMap, posição do vendedor, movimentação livre e trajeto percorrido em roxo.
 - **Conversa** com solicitação de parada, emojis, compartilhamento de localização por ação do cliente e resposta rápida **Tô chegando**.
 - **Produtos** no painel do vendedor: só nome e fotos opcionais (o app apresenta o vendedor ao cliente; preço, estoque e venda ficam fora do app).
+- **Conversas e chamados com histórico**: cada par cliente–vendedor tem sua conversa, salva no navegador (aba Conversas do cliente, Chamados do vendedor, com não lidas). O cliente chama o vendedor selecionado; com 2 ou mais vendedores por perto aparece um painel arrastável sobre o mapa (carrossel e lista). No modo teste há 3 vendedores de demonstração, que só aparecem com o "Pães do Bairro" ao vivo e respondem sozinhos. Na conta real o Chamar fica desativado até existir o backend de conversas.
+- **Perfil do vendedor** (nome e foto) editável em Perfil, refletido no mapa, na ficha do cliente e na barra do topo. **Tema** claro, escuro ou do dispositivo (Perfil). **Localização exata** é pedida ao entrar no mapa.
 - **Super Admin** com presença, duração da sessão, último login, suspensão manual e reativação do vendedor.
 - **Identidade do site** preservada, com animação contínua do símbolo e revisão dos textos institucionais.
 
@@ -18,7 +20,7 @@ As contas e comunicações deste diretório usam dados de teste no navegador. O 
 
 ## Interface do app (shell nativo)
 
-A `/homologacao` usa um shell mobile first, com cara de app: top bar, tab bar por perfil (vira trilho lateral a partir de 861px), folha inferior (bottom sheet), toast e navegação por hash (`#/mapa`, `#/perfil`…). Estilo em `homologacao/app-shell.css` e navegação em `homologacao/app-shell.js` (`window.appShell`). Abas: **Cliente** Mapa · Buscar · Conversa · Perfil; **Vendedor** Rota · Chamados · Produtos · Perfil; **Super Admin** Visão geral · Usuários · Perfil. Os módulos de mapa, conversa, catálogo e admin continuam com a mesma lógica; só a interface mudou.
+A `/homologacao` usa um shell mobile first, com cara de app: top bar, tab bar por perfil (vira trilho lateral a partir de 861px), folha inferior (bottom sheet), toast e navegação por hash (`#/mapa`, `#/perfil`…). Estilo em `homologacao/app-shell.css` e navegação em `homologacao/app-shell.js` (`window.appShell`). Abas: **Cliente** Mapa · Buscar · Conversa · Perfil; **Vendedor** Rota · Chamados · Produtos · Perfil; **Super Admin** Visão geral · Usuários · Perfil. Os módulos de mapa, catálogo e admin continuam com a mesma lógica. Conversas (`demo-conversas.js`, `demo-chat.js`) e perfil (`demo-perfil.js`) usam um armazém local com o mesmo contrato do Supabase. O rascunho do banco está em `supabase/migrations/` e ainda não foi aplicado.
 
 **Design system.** Tokens em `homologacao/ds-tokens.css`, em três camadas: primitivos da marca (`--tc-*`, as mesmas cores do site), semânticos (`--c-*`, os únicos que os componentes usam e que trocam no modo escuro) e escalas (tipo `--t-*`, espaço `--s-*`, raio `--r-*`, elevação `--e-*`, movimento, vidro). Regras: vidro só na camada funcional (barras, tab bar, controles do mapa, compositor do chat); uma ação primária em tomate por tela; status sempre com ícone + texto; contraste ≥ 4,5:1 no texto. Também há suporte a mais contraste, menos transparência, menos movimento e cores forçadas. A referência viva está em `/homologacao/design-system`, que usa os mesmos CSS do app.
 

@@ -85,6 +85,7 @@
             const existing = state.vendorMarkers.get(vendor.id);
             if (existing && existing.name === vendor.name && existing.symbol === vendor.symbol && existing.avatar === vendor.avatar) {
                 existing.marker.setLatLng(vendor.location);
+                existing.marker.getElement()?.classList.toggle('selecionado', Boolean(vendor.selected));
                 continue;
             }
             existing?.marker.remove();
@@ -97,6 +98,7 @@
             }).bindTooltip(tooltip)
                 .on('click', () => state.onVendorClick(vendor.id))
                 .addTo(state.map);
+            marker.getElement()?.classList.toggle('selecionado', Boolean(vendor.selected));
             state.vendorMarkers.set(vendor.id, { marker, name: vendor.name, symbol: vendor.symbol, avatar: vendor.avatar });
         }
     }

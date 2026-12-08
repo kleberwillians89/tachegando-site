@@ -13,11 +13,19 @@
     let session;
     let movement;
     let mapTimer;
-    let following = false;
+    let followId = null;
+    let selectedId = null;
+    let panelState = "mid";
+    let panelCount = 0;
+    let panelSignature = "";
+    let clientPosition;
+    let clientPins = [];
+    let chat;
+    let stopLocation;
+    let unwatchPerfil;
     let markers = [];
     let markersLoaded = false;
     let disconnectChat;
-    let customerPin;
     let sellerPosition;
     let sellerTrail = [];
     let disconnectCatalog;
@@ -31,6 +39,9 @@
     let journeyStart = 0;
 
     // Foto do vendedor: o RPC pode devolver URL, data URL, base64 puro ou um objeto com esses campos.
+    const demoVendorIds = new Set((api.demoVendors ?? []).map(item => item.id));
+    const perfil = window.tachegandoPerfil;
+    const shellApi = () => window.appShell;
     const avatars = new Map();
     function avatarSource(value) {
         if (!value) return null;
@@ -74,10 +85,170 @@
     }
 
     function drawSeller() {
-        const pins = customerPin ? [{
-            id: "customer-location", name: "Cliente de Teste", location: customerPin, symbol: "#i-usuario",
-        }] : [];
-        draw(sellerPosition, pins, sellerTrail);
+        draw(sellerPosition, clientPins, sellerTrail);
+    }
+
+    // ---------- identidade (nome e foto do vendedor vêm do perfil editável) ----------
+    async function applyIdentity() {
+        const current = session;
+        if (!current) return;
+        const details = current.user.user_metadata;
+        const saved = details.role === "vendor" ? await perfil.get(current.user.id) : { name: "", photo: "" };
+        if (current !== session) return;
+        shellApi().setIdentity({ name: saved.name || details.name || "Sua conta", photo: saved.photo });
+    }
+
+    // ---------- vendedores por perto (cliente) ----------
+    const currentMarker = () => markers.find(item => item.id === selectedId) ?? markers[0];
+
+    function metersBetween(a, b) {
+        const rad = value => value * Math.PI / 180;
+        const dLat = rad(b[0] - a[0]);
+        const dLng = rad(b[1] - a[1]);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+        return 2 * 6371000 * Math.asin(Math.sqrt(h));
+    }
+    function distanceText(marker) {
+        if (!clientPosition) return "";
+        const meters = metersBetween(clientPosition, marker.location);
+        return meters < 1000 ? "a " + Math.max(10, Math.round(meters / 10) * 10) + " m" : "a " + (meters / 1000).toFixed(1).replace(".", ",") + " km";
+    }
+    const metaText = marker => [distanceText(marker), "Ao vivo agora"].filter(Boolean).join(" · ");
+
+    function callBlock() {
+        if (accountClient) return "Chamados reais chegam em breve.";
+        if (!markers.length) return "Nenhum vendedor por perto agora.";
+        return "";
+    }
+    function paintCallButton() {
+        el("callVendor").setAttribute("aria-disabled", String(Boolean(callBlock())));
+        el("sheetCall").setAttribute("aria-disabled", String(Boolean(accountClient)));
+    }
+
+    function callVendor(id) {
+        const blocked = callBlock();
+        if (blocked) { shellApi().toast(blocked); return; }
+        const marker = markers.find(item => item.id === id) ?? currentMarker();
+        if (marker) chat?.call({ id: marker.id, name: marker.name });
+    }
+
+    function mapVendors() {
+        const multi = markers.length > 1;
+        return markers.map(item => ({ ...item, selected: multi && item.id === currentMarker()?.id }));
+    }
+    function drawBuyer() {
+        draw(clientPosition, mapVendors(), markers[0]?.traveled);
+    }
+
+    function select(id, { focus = true, reveal = true } = {}) {
+        if (!markers.some(item => item.id === id)) return;
+        selectedId = id;
+        const marker = currentMarker();
+        drawBuyer();
+        if (focus) mapAdapter.focus(map, marker.location);
+        paintBuyerCard();
+        for (const node of el("vendorPanel").querySelectorAll("[data-id]")) {
+            const on = node.dataset.id === id;
+            node.dataset.selecionado = String(on);
+            if (on && reveal) node.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "smooth" });
+        }
+    }
+
+    function vendorTop(marker) {
+        const top = document.createElement("button");
+        top.type = "button";
+        top.className = "vcartao-topo";
+        const avatar = document.createElement("span");
+        avatar.className = "vend-avatar";
+        setAvatar(avatar, marker.avatar, "i-bike");
+        const text = document.createElement("span");
+        text.className = "vcartao-tx";
+        const name = document.createElement("b");
+        name.textContent = marker.name;
+        const meta = document.createElement("small");
+        meta.textContent = metaText(marker);
+        text.append(name, meta);
+        top.append(avatar, text);
+        top.addEventListener("click", () => select(marker.id));
+        return top;
+    }
+    function callButton(marker, small) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn brand sm";
+        button.append(shellApi().icon("i-chat"), document.createTextNode("Chamar"));
+        button.setAttribute("aria-disabled", String(Boolean(accountClient)));
+        button.addEventListener("click", () => callVendor(marker.id));
+        return button;
+    }
+    function vendorCard(marker) {
+        const card = document.createElement("article");
+        card.className = "vcartao";
+        card.dataset.id = marker.id;
+        card.dataset.selecionado = String(marker.id === currentMarker()?.id);
+        const actions = document.createElement("div");
+        actions.className = "vcartao-acoes";
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "btn claro sm";
+        more.textContent = "Ver produtos";
+        more.addEventListener("click", () => openVendorSheet(marker.id));
+        actions.append(callButton(marker), more);
+        card.append(vendorTop(marker), actions);
+        return card;
+    }
+    function vendorRow(marker) {
+        const row = document.createElement("article");
+        row.className = "vlinha";
+        row.dataset.id = marker.id;
+        row.dataset.selecionado = String(marker.id === currentMarker()?.id);
+        row.append(vendorTop(marker), callButton(marker));
+        return row;
+    }
+
+    function setPanel(state) {
+        panelState = state;
+        const panel = el("vendorPanel");
+        panel.dataset.state = state;
+        el("panelToggle").textContent = state === "max" ? "Ver no mapa" : "Ver lista";
+        el("panelHandle").setAttribute("aria-expanded", String(state !== "min"));
+    }
+    function stepPanel(direction) {
+        const order = ["min", "mid", "max"];
+        setPanel(order[Math.min(2, Math.max(0, order.indexOf(panelState) + direction))]);
+    }
+
+    // Um vendedor: o cartão de sempre. Dois ou mais: painel arrastável sobre o mapa.
+    function renderPanel() {
+        const multi = markers.length > 1;
+        el("vendorPanel").hidden = !multi;
+        el("mapChip").hidden = !multi;
+        el("buyerControls").hidden = multi;
+        if (!multi) { panelCount = 0; panelSignature = ""; return; }
+        if (panelCount < 2) setPanel("mid");
+        panelCount = markers.length;
+        const label = markers.length + " vendedores por perto";
+        el("panelCount").textContent = label;
+        el("mapChipText").textContent = markers.length + " por perto";
+        const signature = markers.map(item => [item.id, item.name, item.avatar?.length ?? 0, metaText(item)].join(":")).join("|");
+        if (signature === panelSignature) return;
+        panelSignature = signature;
+        el("panelCarousel").replaceChildren(...markers.map(vendorCard));
+        el("panelList").replaceChildren(...markers.map(vendorRow));
+    }
+
+    function paintBuyerCard() {
+        const marker = currentMarker();
+        const following = Boolean(marker) && followId === marker.id;
+        el("vendorChoice").hidden = !marker;
+        el("buyerDetails").hidden = !marker;
+        el("buyerVendorName").textContent = marker ? marker.name : "Procurando vendedores";
+        setAvatar(el("buyerAvatar"), marker?.avatar, "i-bike");
+        el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
+        el("buyerStatus").textContent = marker
+            ? [distanceText(marker), following ? "Acompanhando ao vivo." : "Compartilhando a localização ao vivo."].filter(Boolean).join(" · ")
+            : "Aguardando um vendedor compartilhar a localização.";
+        paintCallButton();
     }
 
     function showDashboard() {
@@ -93,21 +264,42 @@
             disconnectAdmin = window.tachegandoAdminUi.connect(session);
             return;
         }
+        applyIdentity();
+        unwatchPerfil = perfil.watch(() => { applyIdentity(); });
         el("sellerControls").hidden = !isVendor;
         el("simulate").hidden = Boolean(accountClient);
         el("buyerControls").hidden = isVendor;
         setJourney("off");
         disconnectCatalog = window.tachegandoCatalogUi.connect(session);
-        mapAdapter.mount(map, () => {}, id => { openVendorSheet(id); });
+        mapAdapter.mount(map, () => {}, id => {
+            if (markers.length > 1) {
+                select(id);
+                if (panelState === "min") setPanel("mid");
+            } else openVendorSheet(id);
+        });
         draw(undefined);
-        disconnectChat = window.tachegandoChat.connect(details.role, browserPosition, position => {
-            customerPin = position;
-            drawSeller();
-        }, position => {
-            mapAdapter.focus(map, position);
+        const me = { id: session.user.id, name: details.name || (isVendor ? "Vendedor" : "Cliente") };
+        chat = window.tachegandoChat.connect(details.role, {
+            me,
+            demoVendorIds,
+            readPosition: browserPosition,
+            updatePins: pins => { clientPins = pins; if (isVendor) drawSeller(); },
+            focusPin: position => mapAdapter.focus(map, position),
+        });
+        disconnectChat = () => chat?.disconnect();
+        stopLocation = window.TCLocation?.start({
+            role: details.role,
+            read: browserPosition,
+            onPosition: position => {
+                clientPosition = position;
+                mapAdapter.focus(map, position);
+                if (!isVendor) { drawBuyer(); renderPanel(); paintBuyerCard(); }
+            },
         });
         if (!isVendor) {
             renderVendorList();
+            paintBuyerCard();
+            shell.setContext("mapa", "Perto de você");
             refreshMarkers();
             mapTimer = setInterval(refreshMarkers, 2_000);
         }
@@ -192,7 +384,7 @@
             name.textContent = marker.name;
             const sub = document.createElement("small");
             sub.className = "ao-vivo-tag";
-            sub.textContent = "Ao vivo agora";
+            sub.textContent = metaText(marker);
             text.append(name, sub);
             card.append(avatar, text, window.appShell.icon("i-seta"));
             card.addEventListener("click", () => openVendorSheet(marker.id));
@@ -200,12 +392,16 @@
         }));
     }
 
+    let sheetVendorId = null;
     function openVendorSheet(id) {
-        const marker = markers.find(item => item.id === id) ?? markers[0];
+        const marker = markers.find(item => item.id === id) ?? currentMarker();
         if (!marker || !window.appShell.role || window.appShell.role === "vendor") return;
+        sheetVendorId = marker.id;
         el("sheetVendorName").textContent = marker.name;
-        el("sheetVendorMeta").textContent = "Ao vivo agora";
+        el("sheetVendorMeta").textContent = metaText(marker);
         setAvatar(el("sheetVendorAvatar"), marker.avatar, "i-loja");
+        el("sheetFollow").lastChild.textContent = followId === marker.id ? "Acompanhando" : "Acompanhar";
+        disconnectCatalog?.view?.(marker.id);
         window.appShell.sheet.open("vendor", "Vendedor");
     }
 
@@ -220,43 +416,44 @@
         if (viewer !== session) return;
         markers = points.map((point, index) => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
-            symbol: "#i-bike", avatar: photos[index],
+            symbol: "#i-bike", avatar: photos[index], traveled: point.traveled,
         }));
+        // Mais perto primeiro quando a posição do cliente é conhecida.
+        if (clientPosition) markers.sort((a, b) => metersBetween(clientPosition, a.location) - metersBetween(clientPosition, b.location));
         markersLoaded = true;
-        draw(undefined, markers, points[0]?.traveled);
-        const first = markers[0];
-        el("vendorChoice").hidden = markers.length === 0;
-        el("buyerDetails").hidden = markers.length === 0;
-        el("buyerVendorName").textContent = first ? first.name : "Procurando vendedores";
-        setAvatar(el("buyerAvatar"), first?.avatar, "i-bike");
-        el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
-        if (markers.length === 0) following = false;
-        if (first && !known.has(first.id) && known.size === 0 && !vendorAnnounced) {
+        if (!markers.some(item => item.id === selectedId)) selectedId = markers[0]?.id ?? null;
+        if (followId && !markers.some(item => item.id === followId)) followId = null;
+        const first = currentMarker();
+        drawBuyer();
+        if (!markers.length) vendorAnnounced = false;
+        else if (known.size === 0 && !vendorAnnounced) {
             vendorAnnounced = true;
-            window.appShell.toast(first.name + " começou a rota.");
+            window.appShell.toast(markers.length > 1 ? markers.length + " vendedores por perto." : first.name + " começou a rota.");
         }
-        if (markers.length === 0) vendorAnnounced = false;
-        if (following && first) mapAdapter.focus(map, first.location);
-        el("buyerStatus").textContent = !result.ok
-            ? "Não foi possível atualizar o mapa. Tentando novamente…"
-            : first
-            ? (following ? "Acompanhando ao vivo." : "Compartilhando a localização ao vivo.")
-            : "Aguardando um vendedor compartilhar a localização.";
+        const followed = markers.find(item => item.id === followId);
+        if (followed) mapAdapter.focus(map, followed.location);
+        window.appShell.setContext("mapa", markers.length ? markers.length + (markers.length === 1 ? " vendedor por perto" : " vendedores por perto") : "Perto de você");
+        el("buyerStatus").dataset.erro = String(!result.ok);
+        paintBuyerCard();
+        if (!result.ok) el("buyerStatus").textContent = "Não foi possível atualizar o mapa. Tentando novamente…";
+        renderPanel();
         renderVendorList();
     }
 
-    function followVendor() {
-        if (markers.length === 0) return;
-        following = !following;
-        if (following) mapAdapter.focus(map, markers[0].location);
-        el("vendorChoice").lastChild.textContent = following ? "Acompanhando" : "Acompanhar";
-        el("buyerStatus").textContent = following ? "Acompanhando ao vivo." : "Compartilhando a localização ao vivo.";
+    function followVendor(id = currentMarker()?.id) {
+        if (!id || !markers.some(item => item.id === id)) return;
+        followId = followId === id ? null : id;
+        if (followId) { selectedId = id; mapAdapter.focus(map, markers.find(item => item.id === id).location); }
+        drawBuyer();
+        paintBuyerCard();
     }
 
     function setJourney(state) {
         el("sellerControls").dataset.state = state;
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
+        window.appShell.setContext("mapa", session?.user.user_metadata.role === "vendor"
+            ? (state === "live" ? "Você está ao vivo" : state === "locating" ? "Buscando sua localização…" : "Você está offline") : null);
         clearInterval(journeyTimer);
         el("journeyTime").textContent = "";
         if (state === "live") {
@@ -388,17 +585,108 @@
     el("startGps").addEventListener("click", () => startMovement(false));
     el("simulate").addEventListener("click", () => startMovement(true));
     el("stopGps").addEventListener("click", () => stopMovement());
-    el("vendorChoice").addEventListener("click", followVendor);
-    el("buyerDetails").addEventListener("click", () => openVendorSheet());
-    el("buyerCard").addEventListener("click", event => { if (!event.target.closest("button")) openVendorSheet(); });
-    el("sheetFollow").addEventListener("click", () => { window.appShell.sheet.close("vendor"); if (!following) followVendor(); });
-    el("sheetCall").addEventListener("click", () => { window.appShell.sheet.close("vendor"); window.appShell.sheet.afterClose(() => el("callVendor").click()); });
+    el("vendorChoice").addEventListener("click", () => followVendor());
+    el("buyerDetails").addEventListener("click", () => openVendorSheet(currentMarker()?.id));
+    el("buyerCard").addEventListener("click", event => { if (!event.target.closest("button")) openVendorSheet(currentMarker()?.id); });
+    el("callVendor").addEventListener("click", () => callVendor(currentMarker()?.id));
+    el("sheetFollow").addEventListener("click", () => { window.appShell.sheet.close("vendor"); if (followId !== sheetVendorId) followVendor(sheetVendorId); });
+    el("sheetCall").addEventListener("click", () => {
+        const id = sheetVendorId;
+        window.appShell.sheet.close("vendor");
+        window.appShell.sheet.afterClose(() => callVendor(id));
+    });
     el("mapRecenter").addEventListener("click", async () => {
-        const target = sellerPosition ?? markers[0]?.location;
+        const target = sellerPosition ?? clientPosition ?? currentMarker()?.location;
         if (target) { mapAdapter.focus(map, target); return; }
         try { mapAdapter.focus(map, await browserPosition()); }
         catch (error) { window.appShell.toast(error.message, true); }
     });
+
+    // Painel de vendedores: toque alterna, arrastar para cima/baixo troca a altura (fechado, meio, aberto).
+    (() => {
+        const panel = el("vendorPanel");
+        let startY = null;
+        let moved = false;
+        const begin = event => { startY = event.clientY; moved = false; event.currentTarget.setPointerCapture?.(event.pointerId); };
+        const end = (event, tap) => {
+            if (startY === null) return;
+            const delta = event.clientY - startY;
+            startY = null;
+            if (Math.abs(delta) > 24) { moved = true; stepPanel(delta < 0 ? 1 : -1); }
+            else if (tap) stepPanel(panelState === "mid" ? 1 : panelState === "max" ? -1 : 1);
+        };
+        for (const zone of [el("panelHandle"), panel.querySelector(".painel-cabeca b")]) {
+            zone.addEventListener("pointerdown", begin);
+            zone.addEventListener("pointerup", event => end(event, zone === el("panelHandle")));
+            zone.addEventListener("pointercancel", () => { startY = null; });
+        }
+        el("panelHandle").addEventListener("keydown", event => {
+            if (event.key === "ArrowUp") { event.preventDefault(); stepPanel(1); }
+            else if (event.key === "ArrowDown") { event.preventDefault(); stepPanel(-1); }
+            else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); stepPanel(panelState === "mid" ? 1 : panelState === "max" ? -1 : 1); }
+        });
+        el("panelToggle").addEventListener("click", () => setPanel(panelState === "max" ? "mid" : "max"));
+        el("mapChip").addEventListener("click", () => setPanel(panelState === "max" ? "mid" : "max"));
+    })();
+
+    // Editar perfil (vendedor): nome e foto, salvos e mostrados ao cliente, no mapa e na barra do topo.
+    (() => {
+        const form = el("profileForm");
+        let photo;          // undefined = manter; "" = remover; data URL = nova foto
+        let currentPhoto = "";
+        let saving = false;
+        function paintPreview() {
+            const url = photo === undefined ? currentPhoto : photo;
+            const name = el("profileNameInput").value.trim() || "?";
+            const node = el("profilePhotoPreview");
+            if (url) {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = url;
+                node.replaceChildren(image);
+            } else node.textContent = window.appShell.initials(name);
+            el("profilePhotoRemove").hidden = !url;
+        }
+        el("profileEdit").addEventListener("click", async () => {
+            if (!session) return;
+            const saved = await perfil.get(session.user.id);
+            photo = undefined;
+            currentPhoto = saved.photo;
+            el("profileNameInput").value = saved.name || session.user.user_metadata.name || "";
+            paintPreview();
+            window.appShell.sheet.open("perfil-edicao", "Editar perfil");
+        });
+        el("profileNameInput").addEventListener("input", paintPreview);
+        el("profilePhoto").addEventListener("change", async event => {
+            const [file] = event.target.files;
+            event.target.value = "";
+            if (!file) return;
+            try { photo = await perfil.preparePhoto(file); paintPreview(); }
+            catch (error) { window.appShell.toast(error.message, true); }
+        });
+        el("profilePhotoRemove").addEventListener("click", () => { photo = ""; paintPreview(); });
+        el("profileCancel").addEventListener("click", () => window.appShell.sheet.close("perfil-edicao"));
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (saving || !session) return;
+            saving = true;
+            el("profileSave").disabled = true;
+            try {
+                await perfil.save(session.user.id, {
+                    name: el("profileNameInput").value,
+                    photo: photo === undefined ? currentPhoto : photo,
+                });
+                window.appShell.sheet.close("perfil-edicao");
+                await applyIdentity();
+                window.appShell.toast("Perfil atualizado");
+            } catch (error) {
+                window.appShell.toast(error.message, true);
+            } finally {
+                saving = false;
+                el("profileSave").disabled = false;
+            }
+        });
+    })();
     // Sem sessão o /homologacao vai para o login do site, exceto quando o aviso de instalação
     // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
     function goToLogin() {
@@ -415,6 +703,11 @@
         const endingMovement = movement ? stopMovement() : null;
         disconnectChat?.();
         disconnectChat = undefined;
+        chat = undefined;
+        stopLocation?.();
+        stopLocation = undefined;
+        unwatchPerfil?.();
+        unwatchPerfil = undefined;
         disconnectCatalog?.();
         disconnectCatalog = undefined;
         disconnectAdmin?.();
@@ -433,7 +726,12 @@
         api.clearProfile();
         session = undefined;
         signingOut = false;
-        following = false;
+        followId = null;
+        selectedId = null;
+        panelCount = 0;
+        panelSignature = "";
+        clientPosition = undefined;
+        clientPins = [];
         markers = [];
         markersLoaded = false;
         avatars.clear();
@@ -449,7 +747,10 @@
         el("buyerStatus").textContent = "Aguardando um vendedor compartilhar a localização.";
         el("vendorChoice").hidden = true;
         el("buyerDetails").hidden = true;
+        el("vendorPanel").hidden = true;
+        el("mapChip").hidden = true;
         el("buyerVendorName").textContent = "Procurando vendedores";
+        window.appShell.setContext("mapa", null);
         if (!demoAccess && !message) goToLogin();
     }
     el("signOut").addEventListener("click", async () => {

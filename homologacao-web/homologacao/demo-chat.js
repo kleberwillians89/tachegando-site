@@ -1,347 +1,384 @@
+/* Conversas e chamados (modo de teste): caixa de entrada com histórico por vendedor/cliente e a tela de conversa.
+ * Os dados vêm de tachegandoConversas (salvos no navegador); este módulo só desenha a interface. */
 (() => {
     const el = id => document.getElementById(id);
+    const store = window.tachegandoConversas;
+    const perfil = window.tachegandoPerfil;
     const locationLifetime = 10 * 60_000;
+    const hour = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
+    const dayMonth = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+    const onlyEmoji = text => ["👋", "👍", "😊"].includes(text);
+    const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
-    function connect(role, readPosition, updateCustomerPin, focusCustomerPin) {
+    // ctx: { me:{id,name}, readPosition(), updatePins(list), focusPin(position), demoVendorIds:Set }
+    function connect(role, ctx) {
         const seller = role === "vendor";
-        const peerName = seller ? "Cliente de Teste" : "Pães do Bairro";
-        const channel = new BroadcastChannel("tachegando-homologacao-conversa");
-        const instance = crypto.randomUUID();
+        const shell = window.appShell;
+        const inbox = seller ? "chamados" : "conversas";
         const events = new AbortController();
-        const messages = new Map();
-        const panel = el("chatPanel");
         const log = el("chatMessages");
-        const notice = el("chatNotice");
         const input = el("chatInput");
-        let request = null;
-        let location = null;
-        let locationTimer;
-        let locationStamp = 0;
+        const listNode = el(seller ? "callList" : "inboxList");
+        let conversations = [];
+        let activeId = null;
+        let profiles = new Map();
+        let seen = null;
+        let shareTimer;
         let locating = false;
         let closed = false;
+        let loading = Promise.resolve();
 
-        const listen = (target, event, callback) =>
-            target.addEventListener(event, callback, { signal: events.signal });
-        const send = (kind, payload = {}) => channel.postMessage({ kind, instance, role, ...payload });
-        const ordered = () => [...messages.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
-        const setNotice = text => {
-            notice.textContent = text;
-            notice.hidden = !text;
-        };
+        const listen = (target, event, callback) => target.addEventListener(event, callback, { signal: events.signal });
+        const byId = id => conversations.find(item => item.id === id);
+        const active = () => byId(activeId);
+        const lastAt = conv => conv.mensagens.at(-1)?.at ?? 0;
+        const request = conv => [...conv.mensagens].reverse().find(item => item.kind === "call");
+        const replied = (conv, call) => Boolean(call) && conv.mensagens.some(item => item.kind === "on-way" && item.requestId === call.id);
+        const liveShare = conv => (conv.share && conv.share.expiresAt > Date.now() ? conv.share : null);
+        const unread = conv => store.naoLidas(conv, role);
 
-        const shell = window.appShell;
-        const inboxView = seller ? "chamados" : "conversa";
-        let unread = 0;
-        const clock = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
-        const onlyEmoji = text => ["👋", "👍", "😊"].includes(text);
-
-        function showChat(open, focus = false) {
-            if (!open) return;
-            shell.go("conversa");
-            unread = 0;
-            shell.setBadge(inboxView, 0);
-            if (focus) setTimeout(() => input.focus(), 60);
+        function peerOf(conv) {
+            if (seller) return { id: conv.clientId, name: conv.clientName, photo: "", sub: "Cliente" };
+            const saved = profiles.get(conv.vendorId);
+            const name = saved?.name || conv.vendorName;
+            return { id: conv.vendorId, name, photo: saved?.photo || perfil.fallbackAvatar(name, conv.vendorId), sub: "Vendedor" };
         }
-        function notify() {
-            if (shell.view === "conversa") return;
-            unread += 1;
-            shell.setBadge(inboxView, unread);
-        }
-        const offView = shell.onView(view => {
-            if (view === "conversa") { unread = 0; shell.setBadge(inboxView, 0); renderMessages(); }
-            if (view === "chamados") renderCalls();
-        });
 
-        function renderCalls() {
-            const list = el("callList");
-            if (!seller || !list) return;
-            if (!request) {
-                const empty = document.createElement("div");
-                empty.className = "vazio";
-                const ico = document.createElement("span");
-                ico.className = "vazio-ico";
-                ico.append(shell.icon("i-sino"));
-                const title = document.createElement("b");
-                title.textContent = "Nenhum chamado por enquanto";
-                const text = document.createElement("p");
-                text.textContent = "Quando um cliente chamar, o pedido aparece aqui.";
-                empty.append(ico, title, text);
-                list.replaceChildren(empty);
-                return;
+        function face(node, peer) {
+            if (peer.photo) {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = peer.photo;
+                node.replaceChildren(image);
+            } else node.textContent = shell.initials(peer.name);
+        }
+
+        // ---------- carga e atualização ----------
+        async function reload() {
+            const all = await store.listar();
+            if (closed) return;
+            conversations = all.filter(item => (seller ? item.vendorId === ctx.me.id : item.clientId === ctx.me.id));
+            const ids = [...new Set(conversations.map(item => item.vendorId))];
+            const entries = await Promise.all(ids.map(async id => [id, await perfil.get(id)]));
+            if (closed) return;
+            profiles = new Map(entries.filter(([, saved]) => saved.name || saved.photo));
+            announce();
+            renderAll();
+            // Conversa aberta na tela: mensagens que chegam já contam como lidas.
+            const watching = active();
+            if (watching && shell.view === "conversa" && unread(watching)) {
+                await store.marcarLida(watching.id, role);
+                if (!closed) await reload();
             }
-            const replied = [...messages.values()].some(entry => entry.kind === "on-way" && entry.requestId === request.id);
-            const card = document.createElement("article");
-            card.className = "cartao col";
-            const row = document.createElement("div");
-            row.className = "produto-linha";
+        }
+        const refresh = () => { loading = loading.then(reload).catch(() => {}); return loading; };
+
+        // Avisos de mensagens novas do outro lado (a primeira carga só registra o que já existia).
+        function announce() {
+            const first = seen === null;
+            seen ??= new Set();
+            for (const conv of conversations) {
+                for (const entry of conv.mensagens) {
+                    if (seen.has(entry.id)) continue;
+                    seen.add(entry.id);
+                    if (first || entry.author === role) continue;
+                    const watching = shell.view === "conversa" && activeId === conv.id;
+                    if (watching) continue;
+                    const name = peerOf(conv).name;
+                    if (entry.kind === "call") shell.toast("Novo chamado de " + name);
+                    else if (entry.kind === "on-way") shell.toast(name + " está a caminho");
+                    else shell.toast("Nova mensagem de " + name);
+                }
+            }
+        }
+
+        function renderAll() {
+            const total = conversations.reduce((sum, conv) => sum + unread(conv), 0);
+            shell.setBadge(inbox, total);
+            renderInbox();
+            renderThread();
+            renderPins();
+        }
+
+        // ---------- caixa de entrada ----------
+        function stamp(at) {
+            return sameDay(at, Date.now()) ? hour.format(at) : dayMonth.format(at);
+        }
+        function emptyInbox() {
+            const box = document.createElement("div");
+            box.className = "vazio";
+            const ico = document.createElement("span");
+            ico.className = "vazio-ico";
+            ico.append(shell.icon(seller ? "i-sino" : "i-chat"));
+            const title = document.createElement("b");
+            title.textContent = seller ? "Nenhum chamado por enquanto" : "Nenhuma conversa ainda";
+            const text = document.createElement("p");
+            text.textContent = seller ? "Quando um cliente chamar, o pedido e a conversa ficam guardados aqui."
+                : "Toque em Chamar em um vendedor no mapa para começar.";
+            box.append(ico, title, text);
+            return box;
+        }
+        function row(conv) {
+            const peer = peerOf(conv);
+            const count = unread(conv);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cartao conversa-linha";
+            button.dataset.nova = String(count > 0);
+            button.dataset.conversationId = conv.id;
             const avatar = document.createElement("span");
-            avatar.className = "vend-avatar sm";
-            avatar.append(shell.icon("i-usuario"));
-            const body = document.createElement("div");
-            body.className = "cartao-tx";
+            avatar.className = "vend-avatar";
+            face(avatar, peer);
+            const text = document.createElement("span");
+            text.className = "cartao-tx";
             const name = document.createElement("b");
-            name.textContent = peerName;
-            const detail = document.createElement("small");
-            detail.textContent = "Chamou às " + clock.format(request.at) + (location ? " · compartilhando localização" : "");
-            body.append(name, detail);
-            const tag = document.createElement("span");
-            tag.className = "selo " + (replied ? "ok" : "alerta");
-            tag.append(shell.icon(replied ? "i-bike" : "i-sino"), replied ? "A caminho" : "Novo");
-            row.append(avatar, body, tag);
-            const actions = document.createElement("div");
-            actions.className = "cartao-acoes";
-            const open = document.createElement("button");
-            open.type = "button";
-            open.className = "btn claro sm";
-            open.textContent = "Abrir conversa";
-            open.addEventListener("click", () => showChat(true));
-            actions.append(open);
-            if (!replied) {
-                const way = document.createElement("button");
-                way.type = "button";
-                way.className = "btn brand sm";
-                way.textContent = "Tô chegando!";
-                way.addEventListener("click", () => el("chatOnWay").click());
-                actions.append(way);
+            name.textContent = peer.name;
+            const last = conv.mensagens.at(-1);
+            const preview = document.createElement("small");
+            preview.textContent = last ? (last.author === role ? "Você: " : "") + last.text : "Sem mensagens";
+            text.append(name, preview);
+            const meta = document.createElement("span");
+            meta.className = "conversa-meta";
+            const time = document.createElement("time");
+            time.textContent = last ? stamp(last.at) : "";
+            meta.append(time);
+            if (count) {
+                const badge = document.createElement("span");
+                badge.className = "badge-nao-lida";
+                badge.textContent = count > 9 ? "9+" : String(count);
+                badge.setAttribute("aria-label", count + (count === 1 ? " mensagem nova" : " mensagens novas"));
+                meta.append(badge);
+            } else if (seller) {
+                const call = request(conv);
+                if (call) {
+                    const done = replied(conv, call);
+                    const tag = document.createElement("span");
+                    tag.className = "selo " + (done ? "ok" : "alerta");
+                    tag.append(shell.icon(done ? "i-bike" : "i-sino"), done ? "A caminho" : "Novo");
+                    meta.append(tag);
+                }
             }
-            card.append(row, actions);
-            list.replaceChildren(card);
+            button.append(avatar, text, meta);
+            button.addEventListener("click", () => open(conv.id, true));
+            return button;
+        }
+        function renderInbox() {
+            if (!listNode) return;
+            const ordered = [...conversations].sort((a, b) => lastAt(b) - lastAt(a));
+            listNode.replaceChildren(...(ordered.length ? ordered.map(row) : [emptyInbox()]));
         }
 
-        function renderActions() {
-            const replied = request && [...messages.values()].some(entry =>
-                entry.kind === "on-way" && entry.requestId === request.id);
-            el("callVendor").hidden = seller;
-            renderCalls();
-            el("chatOnWay").hidden = !seller || !request;
-            el("chatOnWay").disabled = Boolean(replied);
-            el("chatShare").hidden = seller || !request || Boolean(location);
-            el("chatShare").disabled = locating;
-            el("chatShare").setAttribute("aria-busy", String(locating));
-            el("chatStopShare").hidden = seller || !location;
-            el("chatViewLocation").hidden = !seller || !location;
+        // ---------- conversa ----------
+        function open(id, focus = false) {
+            if (!byId(id)) return;
+            activeId = id;
+            renderThread();
+            shell.go("conversa");
+            markRead();
+            if (focus) setTimeout(() => input.focus({ preventScroll: true }), 80);
         }
-
+        function markRead() {
+            const conv = active();
+            if (conv && shell.view === "conversa" && unread(conv)) store.marcarLida(conv.id, role);
+        }
         function showLocationStatus(text) {
             const status = el("chatLocationStatus");
             status.textContent = text;
             status.hidden = !text;
         }
+        function renderThread() {
+            const conv = active();
+            if (!conv) { el("chatTitle").textContent = "Conversa"; return; }
+            const peer = peerOf(conv);
+            el("chatTitle").textContent = "Conversa com " + peer.name;
+            el("chatPeerStatus").textContent = peer.sub;
+            shell.setPeer("conversa", peer);
 
-        function setLocation(value) {
-            clearTimeout(locationTimer);
-            location = value;
-            if (location) {
-                locationTimer = setTimeout(() => {
-                    if (seller) setLocation(null);
-                    else shareLocation(null);
-                    showLocationStatus("O compartilhamento de localização terminou.");
-                }, Math.max(0, location.expiresAt - Date.now()));
-            }
-            if (seller) updateCustomerPin(location?.position ?? null);
-            showLocationStatus(location
-                ? (seller ? "O cliente compartilhou a localização deste chamado."
-                    : "Localização compartilhada com o vendedor por até 10 minutos.")
-                : "");
-            renderActions();
-        }
-
-        function renderMessages() {
-            const entries = ordered();
             const fragment = document.createDocumentFragment();
-            if (!entries.length) {
+            if (!conv.mensagens.length) {
                 const empty = document.createElement("div");
                 empty.className = "chat-vazio";
-                const ico = document.createElement("span");
-                ico.className = "vazio-ico";
-                ico.append(shell.icon("i-chat"));
                 const title = document.createElement("b");
-                title.textContent = "Nenhuma conversa ainda";
-                const text = document.createElement("p");
-                text.textContent = seller ? "As mensagens dos clientes aparecem aqui."
-                    : "Toque em Chamar no mapa para falar com o vendedor.";
-                empty.append(ico, title, text);
+                title.textContent = "Nenhuma mensagem ainda";
+                empty.append(title);
                 fragment.append(empty);
             }
-            for (const entry of entries) {
+            let lastDay = 0;
+            for (const entry of conv.mensagens) {
+                if (!lastDay || !sameDay(lastDay, entry.at)) {
+                    lastDay = entry.at;
+                    const divider = document.createElement("div");
+                    divider.className = "chat-dia";
+                    divider.textContent = sameDay(entry.at, Date.now()) ? "Hoje" : dayMonth.format(entry.at);
+                    fragment.append(divider);
+                }
                 const line = document.createElement("div");
                 line.className = "chat-line" + (entry.kind === "text" && onlyEmoji(entry.text) ? " so-emoji" : "");
                 line.dataset.own = String(entry.author === role);
                 line.dataset.kind = entry.kind;
                 const text = document.createElement("span");
                 text.textContent = entry.text;
-                const hour = document.createElement("time");
-                hour.className = "chat-hora";
-                hour.textContent = clock.format(entry.at);
-                line.append(text, hour);
+                const time = document.createElement("time");
+                time.className = "chat-hora";
+                time.textContent = hour.format(entry.at);
+                line.append(text, time);
                 fragment.append(line);
             }
             log.replaceChildren(fragment);
             log.scrollTop = log.scrollHeight;
-        }
 
-        function acceptMessage(entry, author) {
-            if (!entry || entry.author !== author || typeof entry.id !== "string" ||
-                !Number.isFinite(entry.at) || typeof entry.text !== "string" ||
-                !entry.text.trim() || entry.text.length > 280 || messages.has(entry.id)) return false;
-            if (entry.kind === "call" && author !== "consumer") return false;
-            if (entry.kind === "on-way" && (author !== "vendor" || typeof entry.requestId !== "string")) return false;
-            if (!["call", "on-way", "text"].includes(entry.kind)) return false;
-
-            messages.set(entry.id, entry);
-            if (entry.kind === "call" && (!request || entry.at > request.at ||
-                (entry.at === request.at && entry.id > request.id))) {
-                request = entry;
-                locationStamp = 0;
-                locating = false;
-                setLocation(null);
+            const call = request(conv);
+            const share = liveShare(conv);
+            el("chatOnWay").hidden = !seller || !call;
+            el("chatOnWay").disabled = replied(conv, call);
+            el("chatShare").hidden = seller || !call || Boolean(share);
+            el("chatShare").disabled = locating;
+            el("chatShare").setAttribute("aria-busy", String(locating));
+            el("chatStopShare").hidden = seller || !share;
+            el("chatViewLocation").hidden = !seller || !share;
+            if (!locating) {
+                showLocationStatus(share
+                    ? (seller ? peer.name + " compartilhou a localização deste chamado."
+                        : "Localização compartilhada com o vendedor por até 10 minutos.")
+                    : "");
             }
-            if (messages.size > 100) {
-                const oldest = ordered().find(item => item.id !== request?.id);
-                if (oldest) messages.delete(oldest.id);
+        }
+
+        // Pinos dos clientes que compartilharam a localização com este vendedor.
+        function renderPins() {
+            if (!seller) return;
+            ctx.updatePins(conversations.flatMap(conv => {
+                const share = liveShare(conv);
+                return share ? [{ id: "cliente-" + conv.id, name: conv.clientName, location: share.position, symbol: "#i-usuario" }] : [];
+            }));
+        }
+
+        // ---------- ações ----------
+        async function send(kind, text, requestId) {
+            const conv = active();
+            if (!conv) return null;
+            try {
+                const entry = await store.enviar(conv.id, role, kind, text, requestId);
+                await refresh();
+                return entry;
+            } catch (error) {
+                shell.toast(error.message, true);
+                return null;
             }
-            return true;
         }
 
-        function append(kind, text, requestId = undefined) {
-            const entry = { id: crypto.randomUUID(), author: role, kind, text, at: Date.now(), requestId };
-            if (!acceptMessage(entry, role)) return false;
-            send("message", { entry });
-            renderMessages();
-            renderActions();
-            return true;
-        }
-
-        function shareLocation(value) {
-            if (seller || !request || closed) return;
-            locationStamp = Math.max(Date.now(), locationStamp + 1);
-            setLocation(value);
-            send("location", { requestId: request.id, stamp: locationStamp, value });
-        }
-
-        function acceptLocation(data) {
-            if (!seller || !request || data.requestId !== request.id ||
-                !Number.isFinite(data.stamp) || data.stamp <= locationStamp) return;
-            const { value } = data;
-            if (value !== null) {
-                const coordinates = value?.position;
-                if (!Array.isArray(coordinates) || coordinates.length !== 2 ||
-                    !coordinates.every(Number.isFinite) || Math.abs(coordinates[0]) > 90 ||
-                    Math.abs(coordinates[1]) > 180 || !Number.isFinite(value.expiresAt) ||
-                    value.expiresAt <= Date.now() || value.expiresAt > Date.now() + locationLifetime) return;
+        // Cliente chama o vendedor escolhido. Chamado em aberto e sem resposta não se repete.
+        async function call(vendor) {
+            if (seller || !vendor) return;
+            const conv = await store.abrir({ id: vendor.id, name: vendor.name }, ctx.me);
+            await refresh();
+            const pending = request(byId(conv.id) ?? conv);
+            if (pending && !replied(byId(conv.id) ?? conv, pending) && Date.now() - pending.at < 10 * 60_000) {
+                open(conv.id, true);
+                shell.toast("Seu chamado já foi enviado");
+                return;
             }
-            locationStamp = data.stamp;
-            setLocation(value);
-            if (value) setNotice("O cliente compartilhou a localização.");
-            if (!value && notice.textContent === "O cliente compartilhou a localização.") setNotice("");
+            const entry = await store.enviar(conv.id, "consumer", "call", "👋 Oi! Quero fazer um pedido.");
+            await refresh();
+            open(conv.id, true);
+            shell.toast("Você chamou " + vendor.name);
+            if (ctx.demoVendorIds?.has(vendor.id)) {
+                // Vendedor de demonstração: responde sozinho para o histórico aparecer.
+                setTimeout(async () => {
+                    try { await store.enviar(conv.id, "vendor", "on-way", "🛵 Tô chegando!", entry.id); await refresh(); } catch { /* conversa removida */ }
+                }, 2200);
+            }
         }
 
-        channel.onmessage = ({ data }) => {
-            if (!data || data.instance === instance || data.role === role ||
-                data.role !== (seller ? "consumer" : "vendor") ||
-                (data.to && data.to !== instance)) return;
+        async function share(value) {
+            const conv = active();
+            if (!conv || seller) return;
+            await store.compartilhar(conv.id, value);
+            await refresh();
+        }
 
-            if (data.kind === "hello") {
-                send("history", {
-                    to: data.instance, entries: ordered(),
-                    position: seller || !location || !request ? null
-                        : { requestId: request.id, stamp: locationStamp, value: location },
-                });
-            } else if (data.kind === "history" && Array.isArray(data.entries)) {
-                for (const entry of data.entries) {
-                    if (entry?.author === "vendor" || entry?.author === "consumer") acceptMessage(entry, entry.author);
-                }
-                renderMessages();
-                renderActions();
-                if (data.position) acceptLocation(data.position);
-                if (seller && request && !el("chatOnWay").disabled && !notice.textContent) {
-                    setNotice("Cliente de Teste chamou você.");
-                }
-            } else if (data.kind === "message" && acceptMessage(data.entry, data.role)) {
-                renderMessages();
-                renderActions();
-                const entry = data.entry;
-                if (entry.kind === "call") {
-                    setNotice("Cliente de Teste chamou você.");
-                    notify();
-                    shell.toast("Novo chamado de " + peerName);
-                } else if (entry.kind === "on-way" && entry.requestId === request?.id) {
-                    setNotice("Pães do Bairro está indo até você. 🛵");
-                    notify();
-                } else if (shell.view !== "conversa") {
-                    setNotice("Nova mensagem de " + peerName + ".");
-                    notify();
-                }
-            } else if (data.kind === "location") {
-                acceptLocation(data);
-            }
-        };
-
-        el("chatTitle").textContent = "Conversa com " + peerName;
-        el("chatPeerStatus").textContent = seller ? "Cliente" : "Vendedor";
-        shell.setTitle("conversa", peerName, seller ? "Cliente" : "Vendedor");
-        setNotice("");
-        renderMessages();
-        renderActions();
-        listen(el("callVendor"), "click", () => {
-            if (seller) return;
-            append("call", "👋 Oi! Quero fazer um pedido.");
-            showChat(true, true);
-            shell.toast("Você chamou " + peerName + ".");
-        });
-        listen(el("chatForm"), "submit", event => {
+        listen(el("chatForm"), "submit", async event => {
             event.preventDefault();
             const value = input.value.trim();
-            if (value && append("text", value)) input.value = "";
+            if (!value) return;
+            input.value = "";
+            await send("text", value);
         });
         for (const button of document.querySelectorAll("[data-chat-emoji]")) {
-            listen(button, "click", () => append("text", button.dataset.chatEmoji));
+            listen(button, "click", () => send("text", button.dataset.chatEmoji));
         }
-        listen(el("chatOnWay"), "click", () => {
-            if (!seller || !request || el("chatOnWay").disabled) return;
-            append("on-way", "🛵 Tô chegando!", request.id);
-            shell.toast("Cliente avisado: você está a caminho.");
+        listen(el("chatOnWay"), "click", async () => {
+            const conv = active();
+            const call = conv && request(conv);
+            if (!seller || !call || replied(conv, call)) return;
+            if (await send("on-way", "🛵 Tô chegando!", call.id)) shell.toast("Cliente avisado: tô chegando");
         });
         listen(el("chatShare"), "click", async () => {
-            if (seller || !request || locating || location) return;
-            const current = request.id;
+            const conv = active();
+            if (seller || !conv || locating || liveShare(conv)) return;
             locating = true;
-            renderActions();
+            renderThread();
             showLocationStatus("Aguardando a localização…");
             try {
-                const position = await readPosition();
-                if (!closed && request?.id === current) {
-                    shareLocation({ position, expiresAt: Date.now() + locationLifetime });
-                }
+                const position = await ctx.readPosition();
+                if (!closed) await share({ position, expiresAt: Date.now() + locationLifetime });
             } catch (error) {
-                if (!closed && request?.id === current) showLocationStatus(error.message);
+                if (!closed) showLocationStatus(error.message);
             } finally {
-                if (!closed && request?.id === current) {
-                    locating = false;
-                    renderActions();
-                }
+                locating = false;
+                if (!closed) renderThread();
             }
         });
-        listen(el("chatStopShare"), "click", () => shareLocation(null));
+        listen(el("chatStopShare"), "click", () => share(null));
         listen(el("chatViewLocation"), "click", () => {
-            if (seller && location) { shell.go("mapa"); focusCustomerPin(location.position); }
+            const conv = active();
+            const live = conv && liveShare(conv);
+            if (seller && live) { shell.go("mapa"); ctx.focusPin(live.position); }
         });
         listen(window, "pagehide", () => {
-            if (!seller && location) shareLocation(null);
+            if (seller) return;
+            for (const conv of conversations) if (liveShare(conv)) store.compartilhar(conv.id, null);
         });
-        send("hello");
 
-        return () => {
-            if (!seller && location) shareLocation(null);
-            closed = true;
-            clearTimeout(locationTimer);
-            events.abort();
-            channel.close();
-            input.value = "";
-            setLocation(null);
-            setNotice("");
-            offView();
-            shell.setBadge(inboxView, 0);
+        const offView = shell.onView(view => {
+            if (view === "conversa" && !activeId) { shell.go(inbox, { replace: true }); return; }
+            if (view === "conversa") markRead();
+            if (view === inbox) renderInbox();
+        });
+        const offStore = store.watch(() => refresh());
+        const offProfile = perfil.watch(() => refresh());
+        // O compartilhamento expira sozinho: relê a tela e libera o pino/aviso.
+        shareTimer = setInterval(() => {
+            for (const conv of conversations) {
+                if (conv.share && conv.share.expiresAt <= Date.now()) {
+                    if (!seller) store.compartilhar(conv.id, null);
+                    showLocationStatus("O compartilhamento de localização terminou.");
+                }
+            }
+            renderThread();
+            renderPins();
+        }, 15_000);
+
+        refresh();
+
+        return {
+            call,
+            open,
+            disconnect() {
+                closed = true;
+                clearInterval(shareTimer);
+                events.abort();
+                offView();
+                offStore();
+                offProfile();
+                if (!seller) for (const conv of conversations) if (liveShare(conv)) store.compartilhar(conv.id, null);
+                input.value = "";
+                shell.setBadge(inbox, 0);
+                shell.setPeer("conversa", null);
+                listNode?.replaceChildren();
+                log.replaceChildren();
+                ctx.updatePins?.([]);
+            },
         };
     }
 

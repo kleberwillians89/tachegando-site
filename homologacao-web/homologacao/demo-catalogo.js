@@ -44,6 +44,7 @@
         let listVersion = 0;
         let busy = false;
         let closed = false;
+        let viewing;
 
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: events.signal });
         const revoke = urls => urls.forEach(url => URL.revokeObjectURL(url));
@@ -234,7 +235,7 @@
         async function refresh() {
             const version = ++listVersion;
             try {
-                const products = await api.listProducts(token);
+                const products = await api.listProducts(token, viewing);
                 if (!closed && version === listVersion) render(products);
             } catch (error) {
                 if (!closed && version === listVersion) list.textContent = error.message;
@@ -304,7 +305,8 @@
         list.replaceChildren(...shell.skeleton(vendor ? "produto" : "grade", vendor ? 3 : 2));
         list.setAttribute("aria-busy", "true");
         refresh();
-        return () => {
+        // Cliente: escolhe de qual vendedor mostrar os produtos (ficha do vendedor).
+        const disconnect = () => {
             closed = true;
             events.abort();
             channel.close();
@@ -316,6 +318,13 @@
             shell.sheet.close("product");
             status();
         };
+        disconnect.view = id => {
+            if (vendor || viewing === id) return;
+            viewing = id;
+            list.replaceChildren(...shell.skeleton("grade", 2));
+            refresh();
+        };
+        return disconnect;
     }
     window.tachegandoCatalogUi = { connect };
 })();

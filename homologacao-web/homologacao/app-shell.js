@@ -6,9 +6,10 @@
         consumer: {
             label: "Cliente",
             home: "mapa",
-            tabs: [["mapa", "Mapa", "i-mapa"], ["buscar", "Buscar", "i-buscar"], ["conversa", "Conversa", "i-chat"], ["perfil", "Perfil", "i-usuario"]],
-            titles: { mapa: "Por perto", buscar: "Buscar", conversa: "Conversa", perfil: "Perfil" },
-            parents: {},
+            tabs: [["mapa", "Mapa", "i-mapa"], ["buscar", "Buscar", "i-buscar"], ["conversas", "Conversas", "i-chat"], ["perfil", "Perfil", "i-usuario"]],
+            titles: { mapa: "Por perto", buscar: "Buscar", conversas: "Conversas", conversa: "Conversa", perfil: "Perfil" },
+            parents: { conversa: "conversas" },
+            inbox: "conversas",
         },
         vendor: {
             label: "Vendedor",
@@ -16,6 +17,7 @@
             tabs: [["mapa", "Rota", "i-rota"], ["chamados", "Chamados", "i-sino"], ["produtos", "Produtos", "i-caixa"], ["perfil", "Perfil", "i-usuario"]],
             titles: { mapa: "Sua rota", chamados: "Chamados", produtos: "Produtos", conversa: "Conversa", perfil: "Perfil" },
             parents: { conversa: "chamados" },
+            inbox: "chamados",
         },
         admin: {
             label: "Super Admin",
@@ -27,24 +29,33 @@
     };
 
     let role = null;
-    const customTitles = {};
-    const dark = matchMedia("(prefers-color-scheme: dark)");
+    let identity = { name: "", photo: "" };
+    const peers = {};
+    const contexts = {};
 
     function themeColor() {
         const inApp = !el("dashboard").hidden;
-        el("themeColor").content = dark.matches ? "#171416" : inApp ? "#FFF7EF" : "#BB4938";
+        el("themeColor").content = window.TCTema.escuro ? "#171416" : inApp ? "#FFF7EF" : "#BB4938";
     }
-    dark.addEventListener?.("change", themeColor);
+    document.addEventListener("tc:tema", themeColor);
 
-    // Título grande da tela: a barra mostra o título pequeno só depois que ele sai de vista (como no iOS).
+    // A barra do topo ganha uma linha fina quando o conteúdo rola por baixo dela.
     function updateScroll(section) {
         if (!section || section.dataset.view !== current) return;
-        const large = section.querySelector(".tela-titulo");
-        const top = section.scrollTop;
-        shell().toggleAttribute("data-scrolled", top > 4);
-        if (large) shell().toggleAttribute("data-title-out", top > large.offsetTop + large.offsetHeight - 52);
-        else shell().removeAttribute("data-title-out");
+        shell().toggleAttribute("data-scrolled", section.scrollTop > 4);
     }
+
+    // Foto (ou iniciais) dentro de um avatar.
+    function paintFace(node, name, photo) {
+        if (!node) return;
+        if (photo) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.src = photo;
+            node.replaceChildren(image);
+        } else node.textContent = initials(name);
+    }
+    const firstName = name => name.trim().split(/\s+/)[0] || "";
     for (const section of document.querySelectorAll(".telas > [data-view]")) {
         section.addEventListener("scroll", () => updateScroll(section), { passive: true });
     }
@@ -54,10 +65,24 @@
         if (event.target.closest(".btn.brand, .fab, .tab, .pilula.brand, .enviar")) navigator.vibrate?.(8);
     }, { passive: true });
 
-    function setTitle(view, title, sub = "") {
-        if (title) customTitles[view] = { title, sub };
-        else delete customTitles[view];
-        if (current === view) show(view, { animate: false });
+    // Interlocutor de uma tela empilhada (conversa): nome, papel e foto na barra do topo.
+    function setPeer(view, peer) {
+        if (peer) peers[view] = peer;
+        else delete peers[view];
+        if (current === view) paintTopbar();
+    }
+    // Linha de contexto de uma tela raiz (ex.: "Você está ao vivo" na rota do vendedor).
+    function setContext(view, text) {
+        if (text) contexts[view] = text;
+        else delete contexts[view];
+        if (current === view) paintTopbar();
+    }
+    function setIdentity(patch) {
+        identity = { ...identity, ...patch };
+        paintFace(el("profileInitials"), identity.name, identity.photo);
+        el("profileName").textContent = identity.name;
+        el("profileEditValue").textContent = identity.name;
+        paintTopbar();
     }
     let current = null;
     const badges = {};
@@ -77,7 +102,7 @@
     }
 
     function initials(name = "") {
-        const parts = name.trim().split(/\s+/).filter(Boolean);
+        const parts = name.trim().split(/\s+/).filter(word => word && !/^d[aeo]s?$/i.test(word));
         return (parts.slice(0, 2).map(p => p[0]).join("") || "?").toUpperCase();
     }
 
@@ -121,19 +146,36 @@
             if (tab.dataset.tab === tabView) tab.setAttribute("aria-current", "page");
             else tab.removeAttribute("aria-current");
         }
-        el("appBack").hidden = !config.parents[view];
-        const custom = customTitles[view];
-        el("appTitle").textContent = custom?.title || config.titles[view];
-        el("appSub").textContent = custom?.sub || "";
-        el("appSub").hidden = !custom?.sub;
-        document.title = (custom?.title || config.titles[view]) + " | Tá Chegando";
+        paintTopbar();
         const section = views().find(node => node.dataset.view === view);
-        const large = section?.querySelector(".tela-titulo");
-        shell().toggleAttribute("data-large", Boolean(large));
-        shell().toggleAttribute("data-scrolled", Boolean(section && section.scrollTop > 8));
+        shell().toggleAttribute("data-scrolled", Boolean(section && section.scrollTop > 4));
         updateScroll(section);
-        if (badges[view]) setBadge(view, 0);
         viewListeners.forEach(listener => listener(view, previous));
+    }
+
+    // Barra do topo: avatar + "Olá, nome" / contexto nas telas raiz; interlocutor nas telas empilhadas.
+    function paintTopbar() {
+        if (!role || !current) return;
+        const config = ROLES[role];
+        const pushed = Boolean(config.parents[current]);
+        const peer = peers[current];
+        el("appBack").hidden = !pushed;
+        shell().toggleAttribute("data-pushed", pushed);
+        const face = el("topAvatarFace");
+        el("topAvatar").disabled = pushed;
+        if (pushed && peer) {
+            paintFace(face, peer.name, peer.photo);
+            el("appSub").textContent = peer.sub || "";
+            el("appTitle").textContent = peer.name;
+        } else {
+            paintFace(face, identity.name, identity.photo);
+            el("appSub").textContent = identity.name ? "Olá, " + firstName(identity.name) : "";
+            el("appTitle").textContent = contexts[current] || config.titles[current];
+        }
+        el("appSub").hidden = !el("appSub").textContent;
+        el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
+        el("topBell").hidden = !config.inbox || current === config.inbox || pushed;
+        document.title = (pushed && peer ? peer.name : config.titles[current]) + " | Tá Chegando";
     }
 
     function go(view, { replace = false } = {}) {
@@ -146,6 +188,12 @@
 
     function setBadge(view, count) {
         badges[view] = count;
+        if (role && ROLES[role].inbox === view) {
+            const bell = el("topBellBadge");
+            bell.hidden = !count;
+            bell.textContent = count > 9 ? "9+" : String(count);
+            el("topBell").setAttribute("aria-label", count ? "Abrir conversas, " + count + (count === 1 ? " nova" : " novas") : "Abrir conversas");
+        }
         const tab = el("tabbar").querySelector(`[data-tab="${view}"]`);
         if (!tab) return;
         let badge = tab.querySelector(".badge");
@@ -164,14 +212,15 @@
         role = ROLES[nextRole] ? nextRole : "consumer";
         const config = ROLES[role];
         shell().dataset.role = role;
-        const name = info.name || "Sua conta";
-        el("profileInitials").textContent = initials(name);
-        el("profileName").textContent = name;
         el("profileEmail").textContent = info.email || "";
+        el("profileBusiness").hidden = role !== "vendor";
+        el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;
         themeColor();
         renderAccount(info);
         renderTabs();
+        identity = { name: "", photo: "" };
+        setIdentity({ name: info.name || "Sua conta", photo: info.photo || "" });
         const start = viewFromHash();
         history.replaceState(null, "", "#/" + start);
         show(start, { animate: false });
@@ -206,7 +255,9 @@
         current = null;
         for (const key of Object.keys(badges)) delete badges[key];
         el("tabbar").replaceChildren();
-        for (const key of Object.keys(customTitles)) delete customTitles[key];
+        for (const key of Object.keys(peers)) delete peers[key];
+        for (const key of Object.keys(contexts)) delete contexts[key];
+        el("topBellBadge").hidden = true;
         if (location.hash) history.replaceState(null, "", location.pathname + location.search);
         requestAnimationFrame(themeColor);
     }
@@ -217,6 +268,8 @@
         if ("#/" + view !== location.hash) history.replaceState(history.state, "", "#/" + view);
         show(view);
     });
+    el("topAvatar").addEventListener("click", () => { if (role) go("perfil"); });
+    el("topBell").addEventListener("click", () => { const inbox = role && ROLES[role].inbox; if (inbox) go(inbox); });
     el("appBack").addEventListener("click", () => {
         const parent = role && ROLES[role].parents[current];
         if (!parent) return;
@@ -342,6 +395,15 @@
         });
     }
 
+    // ---------- aparência (Dispositivo / Claro / Escuro) ----------
+    const themeButtons = [...document.querySelectorAll("#themeChoice [data-tema]")];
+    function syncTheme() {
+        for (const button of themeButtons) button.setAttribute("aria-checked", String(button.dataset.tema === window.TCTema.modo));
+    }
+    for (const button of themeButtons) button.addEventListener("click", () => window.TCTema.definir(button.dataset.tema));
+    document.addEventListener("tc:tema", syncTheme);
+    syncTheme();
+
     // ---------- toast ----------
     let toastTimer;
     function hideToast() {
@@ -396,7 +458,7 @@
     }
 
     window.appShell = {
-        skeleton, mount, unmount, go, show, setBadge, setTitle, toast, sheet, icon, initials,
+        skeleton, mount, unmount, go, show, setBadge, setPeer, setContext, setIdentity, toast, sheet, icon, initials,
         confirm: confirmAction,
         isActive: view => current === view,
         get view() { return current; },

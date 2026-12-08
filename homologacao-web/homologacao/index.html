@@ -17,6 +17,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Mapa | Tá Chegando</title>
   <link rel="icon" href="/favicon.svg">
+  <script src="/homologacao/app-tema.js"></script>
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/carregamento.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
@@ -27,6 +28,8 @@
 </head>
 <body class="app" data-demo-access=enabled>
   <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
     <symbol id="i-rota" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2Z"/></symbol>
     <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
@@ -100,18 +103,20 @@
   <div id="dashboard" class="shell" hidden>
     <header class="topbar">
       <button type="button" class="icone-btn topbar-voltar" id="appBack" aria-label="Voltar" hidden><svg><use href="#i-voltar"/></svg></button>
+      <button type="button" class="topbar-avatar" id="topAvatar" aria-label="Abrir meu perfil"><span class="vend-avatar sm" id="topAvatarFace" aria-hidden="true"></span></button>
       <div class="topbar-tx">
+        <p id="appSub" class="topbar-sub"></p>
         <h1 id="appTitle">Mapa</h1>
-        <p id="appSub" class="topbar-sub" hidden></p>
       </div>
       <span class="chip-teste">Teste</span>
+      <button type="button" class="icone-btn topbar-sino" id="topBell" aria-label="Abrir conversas" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
     </header>
 
     <div class="telas" id="principal" tabindex="-1">
       <!-- Mapa (cliente e vendedor) -->
       <section class="tela tela-mapa" data-view="mapa" id="mapArea" aria-label="Mapa">
         <div id="map" class="mapa"></div>
-        <p id="chatNotice" class="banner-mapa" role="status" hidden></p>
+        <button type="button" class="chip-mapa vidro" id="mapChip" hidden><svg><use href="#i-pino"/></svg><span id="mapChipText"></span></button>
         <button type="button" class="fab-mira icone-btn vidro" id="mapRecenter" aria-label="Centralizar no mapa"><svg><use href="#i-mira"/></svg></button>
 
         <section class="cartao-flutuante jornada" id="sellerControls" aria-label="Jornada" data-state="off" hidden>
@@ -141,9 +146,19 @@
             <button type="button" class="icone-btn" id="buyerDetails" aria-label="Ver produtos do vendedor" hidden><svg><use href="#i-seta"/></svg></button>
           </div>
           <div class="vend-acoes">
-            <button type="button" class="btn brand" id="callVendor"><svg><use href="#i-chat"/></svg>Chamar</button>
+            <button type="button" class="btn brand" id="callVendor" aria-disabled="true"><svg><use href="#i-chat"/></svg>Chamar</button>
             <button type="button" class="btn claro" id="vendorChoice" hidden><svg><use href="#i-mira"/></svg>Acompanhar</button>
           </div>
+        </section>
+
+        <section class="painel-vendedores" id="vendorPanel" data-state="mid" aria-label="Vendedores por perto" hidden>
+          <div class="painel-alca" id="panelHandle" role="button" tabindex="0" aria-label="Expandir ou recolher os vendedores"><span></span></div>
+          <div class="painel-cabeca">
+            <b id="panelCount"></b>
+            <button type="button" class="btn claro sm" id="panelToggle"></button>
+          </div>
+          <div class="painel-carrossel" id="panelCarousel"></div>
+          <div class="painel-lista" id="panelList"></div>
         </section>
       </section>
 
@@ -154,10 +169,17 @@
         <div class="lista" id="vendorList"></div>
       </section>
 
+      <!-- Conversas (cliente) -->
+      <section class="tela tela-lista" data-view="conversas" aria-labelledby="conversasTitulo" hidden>
+        <h2 class="tela-titulo" id="conversasTitulo">Conversas</h2>
+        <p class="tela-sub">Seus chamados e mensagens com os vendedores.</p>
+        <div class="lista" id="inboxList"></div>
+      </section>
+
       <!-- Chamados (vendedor) -->
       <section class="tela tela-lista" data-view="chamados" aria-labelledby="chamadosTitulo" hidden>
         <h2 class="tela-titulo" id="chamadosTitulo">Chamados</h2>
-        <p class="tela-sub">Clientes que pediram para você passar.</p>
+        <p class="tela-sub">Clientes que pediram para você passar, com o histórico das conversas.</p>
         <div class="lista" id="callList"></div>
       </section>
 
@@ -228,7 +250,20 @@
             <span class="selo no-marca" id="profileRole"></span>
           </div>
         </div>
+        <div class="grupo" id="profileBusiness" hidden>
+          <button type="button" class="linha" id="profileEdit"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Editar perfil</span><span class="linha-valor" id="profileEditValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
         <div class="grupo" id="profileAccount"></div>
+        <h3 class="secao-titulo">Preferências</h3>
+        <div class="grupo">
+          <div class="linha linha-tema"><span class="linha-ico"><svg><use href="#i-lua"/></svg></span><span class="linha-tx" id="themeLabel">Aparência</span></div>
+          <div class="segmentado" role="radiogroup" aria-labelledby="themeLabel" id="themeChoice">
+            <button type="button" role="radio" data-tema="auto" aria-checked="true">Dispositivo</button>
+            <button type="button" role="radio" data-tema="light" aria-checked="false">Claro</button>
+            <button type="button" role="radio" data-tema="dark" aria-checked="false">Escuro</button>
+          </div>
+          <button type="button" class="linha" id="profileLocation"><span class="linha-ico"><svg><use href="#i-pino"/></svg></span><span class="linha-tx">Localização exata</span><span class="linha-valor" id="profileLocationValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
         <h3 class="secao-titulo">Ajuda e informações</h3>
         <div class="grupo">
           <a class="linha" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20o%20app%20T%C3%A1%20Chegando." target="_blank" rel="noopener">
@@ -285,6 +320,32 @@
         <div class="form-acoes" id="userActions"></div>
       </div>
 
+      <form class="folha-corpo form-app" data-pane="perfil-edicao" id="profileForm" hidden novalidate>
+        <span class="sr">Editar perfil</span>
+        <div class="foto-perfil">
+          <span class="vend-avatar grande" id="profilePhotoPreview" aria-hidden="true"></span>
+          <div class="foto-perfil-acoes">
+            <label class="btn claro sm" for="profilePhoto"><svg><use href="#i-foto"/></svg>Trocar foto
+              <input id="profilePhoto" class="sr" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <button type="button" class="btn claro sm" id="profilePhotoRemove" hidden>Remover foto</button>
+          </div>
+        </div>
+        <label class="campo" for="profileNameInput"><span>Nome que o cliente vê</span><input id="profileNameInput" maxlength="60" required autocomplete="organization" placeholder="Ex.: Pães do Bairro"></label>
+        <div class="form-acoes">
+          <button type="submit" class="btn brand cheio" id="profileSave">Salvar perfil</button>
+          <button type="button" class="btn claro cheio" id="profileCancel">Cancelar</button>
+        </div>
+      </form>
+
+      <div class="folha-corpo" data-pane="localizacao" hidden>
+        <div class="loc-ico" aria-hidden="true"><svg><use href="#i-pino"/></svg></div>
+        <p class="folha-texto" id="locText"></p>
+        <div class="form-acoes">
+          <button type="button" class="btn brand cheio" id="locAllow">Ativar localização exata</button>
+          <button type="button" class="btn claro cheio" id="locSkip">Agora não</button>
+        </div>
+      </div>
+
       <form class="folha-corpo form-app" data-pane="product" id="productForm" hidden novalidate>
         <span id="productFormTitle" class="sr">Novo produto</span>
         <label class="campo" for="productName"><span>Nome do produto</span><input id="productName" maxlength="120" required placeholder="Ex.: Pão de queijo"></label>
@@ -329,12 +390,15 @@
   <script src="/homologacao/demo-dados.js"></script>
   <script src="/homologacao/demo-acesso.js"></script>
   <script src="/homologacao/demo-catalogo-dados.js"></script>
+  <script src="/homologacao/demo-perfil.js"></script>
+  <script src="/homologacao/demo-conversas.js"></script>
   <script src="/homologacao/tachegando-demo.js"></script>
   <script src="/homologacao/demo-chat.js"></script>
   <script src="/homologacao/demo-catalogo.js"></script>
   <script src="/homologacao/demo-admin.js"></script>
   <script src="/js/config-real.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+  <script src="/homologacao/app-localizacao.js"></script>
   <script src="/homologacao/instalar-app.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
 </body>
