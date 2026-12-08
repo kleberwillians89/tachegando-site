@@ -631,3 +631,4 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .chat-vazio { display: grid; justify-items: center; gap: var(--s-2); text-align: center; padding: var(--s-6) var(--s-4); color: var(--c-text-2); font: var(--t-callout); }
 .chat-sugestoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
 .chat-sugestoes .pilula { white-space: normal; text-align: left; }
+.buscando .vend-tx b { white-space: normal; overflow: visible; text-overflow: clip; font: var(--t-title-3); }
