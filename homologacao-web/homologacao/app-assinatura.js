@@ -136,7 +136,7 @@
             sub.cancelAt = null;
             sub.pix = null;
             sub.declinedAt = 0;
-            const payment = { id: "pg_" + Math.random().toString(36).slice(2, 10), at: now, amountCents: PRECO_CENTAVOS, method, status: "pago", ...extra };
+            const payment = { id: "pg_" + Math.random().toString(36).slice(2, 10), at: now, amountCents: PRECO_CENTAVOS, method, status: "pago", validUntil: sub.paidUntil, ...extra };
             sub.payments.unshift(payment);
             return payment;
         }

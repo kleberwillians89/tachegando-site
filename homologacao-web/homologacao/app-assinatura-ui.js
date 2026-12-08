@@ -253,8 +253,24 @@
         function paid(payment) {
             payWatch = null;
             resetPix();
-            el("assinadoTexto").textContent = "Pagamento de " + A.brl(payment.amountCents) + " confirmado. Próxima cobrança em " + A.dia(sub.paidUntil) + ".";
-            shell.sheet.open("assinado", "Tudo certo");
+            el("pagoValor").textContent = A.brl(payment.amountCents);
+            el("pagoMetodo").textContent = metodoNome(payment);
+            el("pagoProxima").textContent = A.dia(payment.validUntil || sub.paidUntil);
+            // Fecha a folha de pagamento e mostra a tela cheia de aprovado (com o próprio passo no histórico).
+            shell.sheet.close("pagamento");
+            shell.sheet.afterClose(() => {
+                history.pushState({ pago: true }, "", location.href);
+                pagoAberto = true;
+                el("pagoTela").hidden = false;
+                el("pagoOk").focus({ preventScroll: true });
+            });
+        }
+        let pagoAberto = false;
+        function fecharPago(viaHistorico = false) {
+            if (!pagoAberto) return;
+            pagoAberto = false;
+            el("pagoTela").hidden = true;
+            if (!viaHistorico && history.state?.pago) history.back();
         }
         async function pagarCartao(event) {
             event.preventDefault();
@@ -334,6 +350,9 @@
         listen(el("lpAgoraNao"), "click", () => closeLp());
         listen(el("avisoAcao"), "click", () => avisoAcao());
         listen(window, "popstate", () => { if (lpAberta && !history.state?.lp) finishLp(); });
+        listen(window, "popstate", () => { if (pagoAberto && !history.state?.pago) fecharPago(true); });
+        listen(el("pagoOk"), "click", () => fecharPago());
+        listen(document, "keydown", event => { if (event.key === "Escape" && pagoAberto) fecharPago(); });
         listen(document, "keydown", event => { if (event.key === "Escape" && lpAberta && shell.sheet.current === null) closeLp(); });
         listen(el("payMethod"), "click", event => { const b = event.target.closest("[data-metodo]"); if (b) setMetodo(b.dataset.metodo); });
         listen(el("payPixGerar"), "click", gerarPix);
@@ -386,7 +405,8 @@
             el("profileSim").hidden = true;
                 el("dashboard").removeAttribute("data-bloqueado");
             document.dispatchEvent(new CustomEvent("tc:avisos-extra", { detail: [] }));
-            for (const pane of ["aviso-assinatura", "pagamento", "assinado", "assinatura"]) shell.sheet.close(pane);
+            for (const pane of ["aviso-assinatura", "pagamento", "assinatura"]) shell.sheet.close(pane);
+            fecharPago();
         };
     }
 

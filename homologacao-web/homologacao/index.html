@@ -344,6 +344,27 @@
     <nav class="tabbar" id="tabbar" aria-label="Navegação principal"></nav>
   </div>
 
+  <!-- Pagamento aprovado: tela cheia, verde, com o selo animado -->
+  <section class="pago" id="pagoTela" role="dialog" aria-modal="true" aria-labelledby="pagoTitulo" hidden>
+    <div class="pago-topo">
+      <div class="pago-selo" aria-hidden="true">
+        <span class="pago-onda"></span><span class="pago-onda"></span>
+        <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h2 id="pagoTitulo">Pagamento aprovado</h2>
+      <p class="pago-valor" id="pagoValor">R$ 49,90</p>
+      <p class="pago-sub">Sua assinatura está ativa. Bora vender!</p>
+    </div>
+    <div class="pago-base">
+      <dl class="pago-detalhes">
+        <div><dt>Forma de pagamento</dt><dd id="pagoMetodo"></dd></div>
+        <div><dt>Próxima cobrança</dt><dd id="pagoProxima"></dd></div>
+        <div><dt>Comissão por venda</dt><dd>Nenhuma</dd></div>
+      </dl>
+      <button type="button" class="btn brand cheio" id="pagoOk">Começar a usar</button>
+    </div>
+  </section>
+
   <!-- Mini LP do plano do vendedor: tela cheia no app -->
   <section class="lp" id="planoLp" role="dialog" aria-modal="true" aria-labelledby="lpTitulo" hidden>
     <div class="lp-rolagem">
@@ -524,15 +545,6 @@
             <button type="submit" class="btn brand cheio" id="cardPagar">Pagar R$ 49,90</button>
           </div>
         </form>
-      </div>
-
-      <div class="folha-corpo assinado" data-pane="assinado" hidden>
-        <div class="vazio">
-          <span class="vazio-ico ok"><svg><use href="#i-check"/></svg></span>
-          <b>Assinatura ativa</b>
-          <p id="assinadoTexto"></p>
-        </div>
-        <div class="form-acoes"><button type="button" class="btn brand cheio" data-sheet-close>Começar a usar</button></div>
       </div>
 
       <div class="folha-corpo minha-assinatura" data-pane="assinatura" hidden>

@@ -71,7 +71,7 @@ test("pagar com Pix pela mini LP libera a assinatura e aparece no histórico", a
     await expect(v.locator("#payPixQr svg")).toBeVisible();
     await expect(v.locator("#payPixCodigo")).toHaveValue(/br\.gov\.bcb\.pix/);
     await v.click("#payPixSimular");
-    await expect(v.locator("#sheet [data-pane=assinado]")).toContainText("Assinatura ativa");
+    await expect(v.locator("#pagoTela")).toContainText("Pagamento aprovado");
     await v.keyboard.press("Escape");
     await expect(v.locator("#faixaAssinatura")).toBeHidden();
     await expect(v.locator("#profileSubValue")).toHaveText("Em dia");
@@ -105,7 +105,7 @@ test("cartão: número inválido e recusa mostram erro; cartão aprovado ativa",
     await expect(v.locator("#cardErro")).toContainText("recusou");
     await v.fill("#cardNumber", "4242424242424242");
     await v.click("#cardPagar");
-    await expect(v.locator("#sheet [data-pane=assinado]")).toContainText("Assinatura ativa");
+    await expect(v.locator("#pagoTela")).toContainText("Pagamento aprovado");
     await v.keyboard.press("Escape");
     await v.click("#profileSub");
     await expect(v.locator("#assinMetodo")).toHaveText("Visa final 4242");
@@ -145,7 +145,7 @@ test("atraso: faixa laranja, aviso final em vermelho e bloqueio que deixa entrar
     await v.click("#bloqueioPagar");
     await v.click("#payPixGerar");
     await v.click("#payPixSimular");
-    await expect(v.locator("#sheet [data-pane=assinado]")).toContainText("Assinatura ativa");
+    await expect(v.locator("#pagoTela")).toContainText("Pagamento aprovado");
     await v.keyboard.press("Escape");
     await expect(v.locator("#acessoPausado")).toBeHidden();
     expect(v.erros).toEqual([]);

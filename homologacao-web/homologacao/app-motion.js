@@ -200,24 +200,29 @@
         }, true);
     }
 
-    // ---------- confirmação de pagamento ----------
-    // O selo de "Assinatura ativa" entra com mola e o check se desenha.
-    const assinado = document.querySelector('#sheet [data-pane="assinado"]');
-    if (assinado) {
+    // ---------- pagamento aprovado: o momento de comemorar ----------
+    // A tela fica verde a partir do centro, o selo entra com mola, o check se desenha,
+    // duas ondas saem do selo e o resumo sobe. Uma sequência só, que termina sozinha.
+    const pago = el("pagoTela");
+    if (pago) {
         new MutationObserver(() => {
-            if (assinado.hidden) return;
-            toque(18);
-            const ico = assinado.querySelector(".vazio-ico");
-            anima(ico, { transform: ["scale(0.2) rotate(-25deg)", "scale(1) rotate(0deg)"] }, MOLA.viva);
-            const traço = ico?.querySelector("svg");
-            if (traço && pode()) {
-                traço.style.strokeDasharray = "24";
-                anima(traço, { strokeDashoffset: [24, 0] }, { duration: 0.45, delay: 0.15, ease: "easeOut" })
-                    ?.finished.finally(() => { traço.style.strokeDasharray = ""; });
-            }
-            const textos = assinado.querySelectorAll(".vazio b, .vazio p, .form-acoes");
-            anima([...textos], { opacity: [0, 1], transform: ["translateY(8px)", "translateY(0)"] }, { ...MOLA.suave, delay: M?.stagger(0.06, { startDelay: 0.12 }) });
-        }).observe(assinado, { attributes: true, attributeFilter: ["hidden"] });
+            if (pago.hidden) return;
+            toque(20);
+            if (!pode()) return;
+            const selo = pago.querySelector(".pago-selo");
+            const check = selo.querySelector("path");
+            anima(pago, { clipPath: ["circle(0% at 50% 40%)", "circle(150% at 50% 40%)"] }, { duration: 0.55, ease: [0.3, 0.7, 0.2, 1] });
+            anima(selo, { transform: ["scale(0) rotate(-30deg)", "scale(1) rotate(0deg)"] }, { ...MOLA.viva, delay: 0.18 });
+            check.style.strokeDasharray = "22";
+            check.style.strokeDashoffset = "22";
+            anima(check, { strokeDashoffset: [22, 0] }, { duration: 0.4, delay: 0.45, ease: "easeOut" })
+                ?.finished.finally(() => { check.style.strokeDasharray = ""; check.style.strokeDashoffset = ""; });
+            const ondas = [...selo.querySelectorAll(".pago-onda")];
+            anima(ondas, { opacity: [0.9, 0], transform: ["scale(1)", "scale(2.2)"] }, { duration: 1.1, ease: "easeOut", delay: M.stagger(0.25, { startDelay: 0.55 }) });
+            const textos = [...pago.querySelectorAll(".pago-topo h2, .pago-valor, .pago-sub")];
+            anima(textos, { opacity: [0, 1], transform: ["translateY(14px)", "translateY(0)"] }, { ...MOLA.suave, delay: M.stagger(0.07, { startDelay: 0.5 }) });
+            anima(pago.querySelector(".pago-base"), { transform: ["translateY(100%)", "translateY(0)"] }, { ...MOLA.suave, delay: 0.7 });
+        }).observe(pago, { attributes: true, attributeFilter: ["hidden"] });
     }
 
     // ---------- Perfil: a barra dos dias grátis enche ao abrir ----------
