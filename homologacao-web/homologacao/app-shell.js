@@ -50,7 +50,7 @@
     const avatarColors = ["#BB4938", "#173F3C", "#2F7D5B", "#5B4A8A", "#B5651D"];
     const cabana = '<path d="M10 -197.33 H550 a40 40 0 0 1 40 40 V-137.33 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0 V-157.33 a40 40 0 0 1 40 -40 Z"/>'
         + '<path d="M40 0 H520 A40 40 0 0 1 560 40 V160 A40 40 0 0 1 520 200 H40 A40 40 0 0 1 0 160 V40 A40 40 0 0 1 40 0 Z"/>';
-    const pessoa = '<circle cx="64" cy="50" r="17"/><path d="M28 106 C28 86 44 77 64 77 C84 77 100 86 100 106 Z"/>';
+    const pessoa = '<g transform="translate(0 -5.5)"><circle cx="64" cy="50" r="17"/><path d="M28 106 C28 86 44 77 64 77 C84 77 100 86 100 106 Z"/></g>';
     function avatarFallback(name = "", kind = "user") {
         let hash = 0;
         for (const char of String(name)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
