@@ -47,10 +47,20 @@
 
     function vendorIcon(symbol) {
         const label = document.createElement('span');
-        label.textContent = symbol || '📍';
+        let extra = '';
+        if (symbol && symbol.startsWith('#')) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', symbol);
+            svg.append(use);
+            label.append(svg);
+            if (symbol === '#i-usuario') extra = ' cliente';
+        } else {
+            label.textContent = symbol || '📍';
+        }
         return L.divIcon({
             html: label,
-            className: 'tachegando-map-marker',
+            className: 'tachegando-map-marker' + extra,
             iconSize: [34, 34],
             iconAnchor: [17, 17]
         });

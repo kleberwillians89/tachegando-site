@@ -34,10 +34,12 @@
             if (text) shell.toast(text, error);
         };
 
-        function tag(text, kind = "") {
+        // Status sempre com ícone + texto (nunca só cor).
+        const tagIcons = { ok: "i-check", erro: "i-cadeado", alerta: "i-alerta", "": "i-relogio" };
+        function tag(text, kind = "", iconId = tagIcons[kind]) {
             const node = document.createElement("span");
             node.className = "selo " + kind;
-            node.textContent = text;
+            node.append(shell.icon(iconId), text);
             return node;
         }
         function emptyState(title, text) {
@@ -97,7 +99,7 @@
             const meta = document.createElement("div");
             meta.className = "usuario-meta";
             meta.append(
-                profile.onlineSince ? tag("Conectado há " + elapsed(profile.onlineSince), "ok") : tag("Offline"),
+                profile.onlineSince ? tag("Conectado há " + elapsed(profile.onlineSince), "ok", "i-pino") : tag("Offline", "", "i-pino"),
                 profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok"),
                 tag(profile.lastLogin ? "Último login " + clock.format(profile.lastLogin) : "Ainda não entrou")
             );
@@ -112,7 +114,7 @@
                 actions.className = "cartao-acoes";
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = "btn sm " + (profile.suspended ? "az" : "perigo");
+                button.className = "btn sm " + (profile.suspended ? "ink" : "perigo");
                 button.textContent = profile.suspended ? "Reativar acesso" : "Suspender acesso";
                 button.dataset.profileId = profile.id;
                 button.disabled = busy;
@@ -146,7 +148,7 @@
             const suspended = profiles.filter(item => item.suspended);
             const onlineVendors = vendors.filter(item => item.onlineSince);
             const share = vendors.length ? Math.round(onlineVendors.length / vendors.length * 100) : 0;
-            const live = kpi("Vendedores online", onlineVendors.length + " de " + vendors.length, "destaque");
+            const live = kpi("Vendedores online agora", onlineVendors.length + " de " + vendors.length, "destaque");
             const bar = document.createElement("div");
             bar.className = "barra";
             bar.setAttribute("role", "img");

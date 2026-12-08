@@ -43,7 +43,7 @@
 
     function drawSeller() {
         const pins = customerPin ? [{
-            id: "customer-location", name: "Cliente de Teste", location: customerPin, symbol: "📍",
+            id: "customer-location", name: "Cliente de Teste", location: customerPin, symbol: "#i-usuario",
         }] : [];
         draw(sellerPosition, pins, sellerTrail);
     }
@@ -184,7 +184,7 @@
         const known = new Set(markers.map(marker => marker.id));
         markers = points.map(point => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
-            symbol: "🚲",
+            symbol: "#i-bike",
         }));
         draw(undefined, markers, points[0]?.traveled);
         const first = markers[0];

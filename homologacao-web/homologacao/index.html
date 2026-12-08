@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#FFF7EF">
+  <meta name="theme-color" content="#BB4938" id="themeColor">
+  <meta name="color-scheme" content="light dark">
   <meta name="application-name" content="Tá Chegando">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,6 +21,7 @@
   <link rel="stylesheet" href="/carregamento.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="/homologacao/ds-tokens.css">
   <link rel="stylesheet" href="/homologacao/app-shell.css">
   <link rel="stylesheet" href="/homologacao/instalar-app.css">
 </head>
@@ -62,33 +64,36 @@
 
   <!-- Tela de entrada -->
   <main id="login" class="entrada">
-    <div class="entrada-topo">
-      <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-tomate.svg" alt="Tá Chegando" width="196" height="38"></a>
-      <span class="chip-teste">Modo teste</span>
-    </div>
-    <div class="entrada-corpo">
-      <h1>Quem vende circula.<br>Quem procura descobre.</h1>
-      <p class="entrada-sub">Escolha um perfil de teste para abrir o app. Os dados ficam só neste navegador.</p>
+    <section class="entrada-hero">
+      <div class="entrada-topo">
+        <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-creme.svg" alt="Tá Chegando" width="196" height="38"></a>
+        <span class="chip-teste no-escuro">Modo teste</span>
+      </div>
+      <h1>Quem vende <span class="sublinhado">circula</span>.<br>Quem procura <span class="sublinhado">descobre</span>.</h1>
+    </section>
+    <section class="entrada-folha">
+      <p class="sobretitulo">Escolha um perfil para testar</p>
       <div class="perfis-teste" aria-label="Contas de homologação" id="demoProfiles" hidden>
         <button type="button" class="perfil-teste" data-profile="consumer">
-          <span class="perfil-ico az"><svg><use href="#i-mapa"/></svg></span>
+          <span class="perfil-ico ink"><svg><use href="#i-mapa"/></svg></span>
           <span class="perfil-tx"><b>Cliente</b><small>Veja quem está vendendo perto e chame no chat</small></span>
           <svg class="perfil-seta"><use href="#i-seta"/></svg>
         </button>
         <button type="button" class="perfil-teste" data-profile="vendor">
-          <span class="perfil-ico or"><svg><use href="#i-bike"/></svg></span>
+          <span class="perfil-ico brand"><svg><use href="#i-bike"/></svg></span>
           <span class="perfil-tx"><b>Vendedor</b><small>Compartilhe a rota, atenda chamados e cuide dos produtos</small></span>
           <svg class="perfil-seta"><use href="#i-seta"/></svg>
         </button>
         <button type="button" class="perfil-teste" data-profile="admin">
-          <span class="perfil-ico pt"><svg><use href="#i-escudo"/></svg></span>
+          <span class="perfil-ico grafite"><svg><use href="#i-escudo"/></svg></span>
           <span class="perfil-tx"><b>Super Admin</b><small>Presença, acessos e suspensão de vendedores</small></span>
           <svg class="perfil-seta"><use href="#i-seta"/></svg>
         </button>
       </div>
-      <a class="btn or cheio" href="/cadastro?modo=entrar">Entrar ou criar conta</a>
+      <p class="entrada-nota">Os dados de teste ficam só neste navegador.</p>
+      <a class="btn ink cheio" href="/cadastro?modo=entrar">Entrar com minha conta</a>
       <p id="loginError" class="entrada-erro" role="alert" hidden></p>
-    </div>
+    </section>
   </main>
 
   <!-- App -->
@@ -97,10 +102,9 @@
       <button type="button" class="icone-btn topbar-voltar" id="appBack" aria-label="Voltar" hidden><svg><use href="#i-voltar"/></svg></button>
       <div class="topbar-tx">
         <h1 id="appTitle">Mapa</h1>
-        <p id="dashboardPerson" class="topbar-sub"></p>
+        <p id="appSub" class="topbar-sub" hidden></p>
       </div>
       <span class="chip-teste">Teste</span>
-      <a class="avatar-btn" href="#/perfil" id="appAvatar" aria-label="Meu perfil"><span id="avatarInitials">?</span></a>
     </header>
 
     <div class="telas" id="principal" tabindex="-1">
@@ -120,9 +124,9 @@
             <span class="jornada-tempo" id="journeyTime" aria-label="Tempo de rota"></span>
           </div>
           <div class="jornada-acoes">
-            <button type="button" class="btn or cheio" id="startGps"><svg><use href="#i-play"/></svg>Ficar online</button>
+            <button type="button" class="btn brand cheio" id="startGps"><svg><use href="#i-play"/></svg>Ficar online</button>
             <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
-            <button type="button" class="btn claro" id="simulate">Simular percurso</button>
+            <button type="button" class="btn claro" id="simulate">Simular</button>
           </div>
           <p class="jornada-nota">No navegador, o GPS pausa com a tela bloqueada. Para rodar em segundo plano, use o app do vendedor.</p>
         </section>
@@ -137,7 +141,7 @@
             <button type="button" class="icone-btn" id="buyerDetails" aria-label="Ver produtos do vendedor" hidden><svg><use href="#i-seta"/></svg></button>
           </div>
           <div class="vend-acoes">
-            <button type="button" class="btn or" id="callVendor"><svg><use href="#i-chat"/></svg>Chamar</button>
+            <button type="button" class="btn brand" id="callVendor"><svg><use href="#i-chat"/></svg>Chamar</button>
             <button type="button" class="btn claro" id="vendorChoice" hidden><svg><use href="#i-mira"/></svg>Acompanhar</button>
           </div>
         </section>
@@ -159,15 +163,12 @@
 
       <!-- Conversa (cliente: aba; vendedor: tela empilhada sobre Chamados) -->
       <section class="tela tela-chat" data-view="conversa" id="chatPanel" aria-labelledby="chatTitle" hidden>
-        <div class="chat-cabeca">
-          <span class="vend-avatar sm" aria-hidden="true"><svg><use href="#i-usuario"/></svg></span>
-          <div><h2 id="chatTitle"></h2><p class="chat-cabeca-sub" id="chatPeerStatus"></p></div>
-        </div>
+        <h2 id="chatTitle" class="sr"></h2><p id="chatPeerStatus" class="sr"></p>
         <div class="chat-log" id="chatMessages" role="log" aria-label="Mensagens"></div>
         <div class="chat-rodape">
           <p id="chatLocationStatus" class="chat-local" role="status" hidden></p>
           <div class="chat-acoes">
-            <button type="button" class="pilula or" id="chatOnWay" hidden><svg><use href="#i-bike"/></svg>Tô chegando!</button>
+            <button type="button" class="pilula brand" id="chatOnWay" hidden><svg><use href="#i-bike"/></svg>Tô chegando!</button>
             <button type="button" class="pilula" id="chatShare" hidden><svg><use href="#i-pino"/></svg>Compartilhar minha localização</button>
             <button type="button" class="pilula" id="chatStopShare" hidden><svg><use href="#i-parar"/></svg>Parar de compartilhar</button>
             <button type="button" class="pilula" id="chatViewLocation" hidden><svg><use href="#i-mapa"/></svg>Ver cliente no mapa</button>
@@ -221,9 +222,11 @@
       <section class="tela tela-lista" data-view="perfil" aria-label="Meu perfil" hidden>
         <div class="perfil-cabeca">
           <span class="avatar-grande" id="profileInitials" aria-hidden="true">?</span>
-          <h2 id="profileName"></h2>
-          <p id="profileEmail"></p>
-          <span class="selo" id="profileRole"></span>
+          <div class="perfil-cabeca-tx">
+            <h2 id="profileName" class="tela-titulo"></h2>
+            <p id="profileEmail"></p>
+            <span class="selo no-marca" id="profileRole"></span>
+          </div>
         </div>
         <div class="grupo" id="profileAccount"></div>
         <h3 class="secao-titulo">Ajuda e informações</h3>
@@ -260,7 +263,7 @@
           <div class="vend-tx"><b id="sheetVendorName"></b><p id="sheetVendorMeta"></p></div>
         </div>
         <div class="vend-acoes">
-          <button type="button" class="btn or" id="sheetCall"><svg><use href="#i-chat"/></svg>Chamar</button>
+          <button type="button" class="btn brand" id="sheetCall"><svg><use href="#i-chat"/></svg>Chamar</button>
           <button type="button" class="btn claro" id="sheetFollow"><svg><use href="#i-mira"/></svg>Acompanhar</button>
         </div>
         <h3 class="secao-titulo">Produtos</h3>
@@ -281,7 +284,7 @@
             <input id="productPhotos" class="sr" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
         </div>
         <div class="form-acoes">
-          <button type="submit" class="btn or cheio" id="productSave">Salvar produto</button>
+          <button type="submit" class="btn brand cheio" id="productSave">Salvar produto</button>
           <button type="button" class="btn claro cheio" id="productCancel">Cancelar</button>
         </div>
       </form>

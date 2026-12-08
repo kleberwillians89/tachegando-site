@@ -27,6 +27,38 @@
     };
 
     let role = null;
+    const customTitles = {};
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+
+    function themeColor() {
+        const inApp = !el("dashboard").hidden;
+        el("themeColor").content = dark.matches ? "#171416" : inApp ? "#FFF7EF" : "#BB4938";
+    }
+    dark.addEventListener?.("change", themeColor);
+
+    // Título grande da tela: a barra mostra o título pequeno só depois que ele sai de vista (como no iOS).
+    function updateScroll(section) {
+        if (!section || section.dataset.view !== current) return;
+        const large = section.querySelector(".tela-titulo");
+        const top = section.scrollTop;
+        shell().toggleAttribute("data-scrolled", top > 4);
+        if (large) shell().toggleAttribute("data-title-out", top > large.offsetTop + large.offsetHeight - 52);
+        else shell().removeAttribute("data-title-out");
+    }
+    for (const section of document.querySelectorAll(".telas > [data-view]")) {
+        section.addEventListener("scroll", () => updateScroll(section), { passive: true });
+    }
+
+    // Toque com resposta tátil discreta (Android) nas ações principais.
+    document.addEventListener("click", event => {
+        if (event.target.closest(".btn.brand, .fab, .tab, .pilula.brand, .enviar")) navigator.vibrate?.(8);
+    }, { passive: true });
+
+    function setTitle(view, title, sub = "") {
+        if (title) customTitles[view] = { title, sub };
+        else delete customTitles[view];
+        if (current === view) show(view, { animate: false });
+    }
     let current = null;
     const badges = {};
     const viewListeners = new Set();
@@ -89,11 +121,17 @@
             if (tab.dataset.tab === tabView) tab.setAttribute("aria-current", "page");
             else tab.removeAttribute("aria-current");
         }
-        if (view === "perfil") el("appAvatar").setAttribute("aria-current", "page");
-        else el("appAvatar").removeAttribute("aria-current");
         el("appBack").hidden = !config.parents[view];
-        el("appTitle").textContent = config.titles[view];
-        document.title = config.titles[view] + " | Tá Chegando";
+        const custom = customTitles[view];
+        el("appTitle").textContent = custom?.title || config.titles[view];
+        el("appSub").textContent = custom?.sub || "";
+        el("appSub").hidden = !custom?.sub;
+        document.title = (custom?.title || config.titles[view]) + " | Tá Chegando";
+        const section = views().find(node => node.dataset.view === view);
+        const large = section?.querySelector(".tela-titulo");
+        shell().toggleAttribute("data-large", Boolean(large));
+        shell().toggleAttribute("data-scrolled", Boolean(section && section.scrollTop > 8));
+        updateScroll(section);
         if (badges[view]) setBadge(view, 0);
         viewListeners.forEach(listener => listener(view, previous));
     }
@@ -127,12 +165,11 @@
         const config = ROLES[role];
         shell().dataset.role = role;
         const name = info.name || "Sua conta";
-        el("avatarInitials").textContent = initials(name);
         el("profileInitials").textContent = initials(name);
         el("profileName").textContent = name;
         el("profileEmail").textContent = info.email || "";
         el("profileRole").textContent = config.label;
-        el("dashboardPerson").textContent = name;
+        themeColor();
         renderAccount(info);
         renderTabs();
         const start = viewFromHash();
@@ -169,7 +206,9 @@
         current = null;
         for (const key of Object.keys(badges)) delete badges[key];
         el("tabbar").replaceChildren();
+        for (const key of Object.keys(customTitles)) delete customTitles[key];
         if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+        requestAnimationFrame(themeColor);
     }
 
     addEventListener("hashchange", () => {
@@ -319,7 +358,7 @@
     }
 
     window.appShell = {
-        mount, unmount, go, show, setBadge, toast, sheet, icon, initials,
+        mount, unmount, go, show, setBadge, setTitle, toast, sheet, icon, initials,
         confirm: confirmAction,
         isActive: view => current === view,
         get view() { return current; },

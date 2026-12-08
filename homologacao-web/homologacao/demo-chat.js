@@ -86,20 +86,20 @@
             body.append(name, detail);
             const tag = document.createElement("span");
             tag.className = "selo " + (replied ? "ok" : "alerta");
-            tag.textContent = replied ? "A caminho" : "Novo";
+            tag.append(shell.icon(replied ? "i-bike" : "i-sino"), replied ? "A caminho" : "Novo");
             row.append(avatar, body, tag);
             const actions = document.createElement("div");
             actions.className = "cartao-acoes";
             const open = document.createElement("button");
             open.type = "button";
-            open.className = "btn az sm";
+            open.className = "btn claro sm";
             open.textContent = "Abrir conversa";
             open.addEventListener("click", () => showChat(true));
             actions.append(open);
             if (!replied) {
                 const way = document.createElement("button");
                 way.type = "button";
-                way.className = "btn or sm";
+                way.className = "btn brand sm";
                 way.textContent = "Tô chegando!";
                 way.addEventListener("click", () => el("chatOnWay").click());
                 actions.append(way);
@@ -277,8 +277,9 @@
             }
         };
 
-        el("chatTitle").textContent = peerName;
+        el("chatTitle").textContent = "Conversa com " + peerName;
         el("chatPeerStatus").textContent = seller ? "Cliente" : "Vendedor";
+        shell.setTitle("conversa", peerName, seller ? "Cliente" : "Vendedor");
         setNotice("");
         renderMessages();
         renderActions();
