@@ -225,6 +225,20 @@
         }).observe(pago, { attributes: true, attributeFilter: ["hidden"] });
     }
 
+    // ---------- tela do plano: sobe de baixo, o hero aparece em sequência e os benefícios entram em cascata ----------
+    const lp = el("planoLp");
+    if (lp) {
+        new MutationObserver(() => {
+            if (lp.hidden || !pode()) return;
+            anima(lp, { transform: ["translateY(100%)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.55, bounce: 0.06 });
+            const hero = [...lp.querySelectorAll(".lp-hero h2, .lp-preco, .lp-sub")];
+            anima(hero, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.6, bounce: 0.08, delay: M.stagger(0.09, { startDelay: 0.22 }) });
+            const itens = [...lp.querySelectorAll(".lp-beneficios li")];
+            anima(itens, { opacity: [0, 1], transform: ["translateY(18px)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.55, bounce: 0.06, delay: M.stagger(0.07, { startDelay: 0.5 }) });
+            anima(lp.querySelector(".lp-rodape"), { transform: ["translateY(100%)", "translateY(0)"] }, { type: M.spring, visualDuration: 0.6, bounce: 0.06, delay: 0.45 });
+        }).observe(lp, { attributes: true, attributeFilter: ["hidden"] });
+    }
+
     // ---------- mapa do cliente: painel de vendedores ----------
     // Só reage à mudança de estado do painel (nunca a cada atualização da lista): a lista abre em cascata,
     // o carrossel volta deslizando e o painel sobe quando aparece.

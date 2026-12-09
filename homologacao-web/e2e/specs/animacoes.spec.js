@@ -51,3 +51,19 @@ test("aba Buscar: os cartões entram em cascata e terminam visíveis", async ({ 
     await expect.poll(() => cartoes.last().evaluate(n => getComputedStyle(n).opacity)).toBe("1");
     expect(c.erros).toEqual([]);
 });
+
+test("tela do plano: abre animada e termina com tudo visível e no lugar", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await aba(v, "perfil");
+    await v.click("#faixaBotao");
+    await expect(v.locator("#planoLp")).toBeVisible();
+    const itens = v.locator("#planoLp .lp-beneficios li");
+    await expect.poll(() => itens.last().evaluate(n => getComputedStyle(n).opacity)).toBe("1");
+    await expect.poll(() => v.locator("#planoLp .lp-hero h2").evaluate(n => getComputedStyle(n).opacity)).toBe("1");
+    // Sem deslocamento sobrando: o rodapé e a tela terminam encostados na base da janela.
+    await expect.poll(() => v.locator("#planoLp .lp-rodape").evaluate(n => Math.round(n.getBoundingClientRect().bottom - innerHeight))).toBe(0);
+    await expect.poll(() => v.locator("#planoLp").evaluate(n => Math.round(n.getBoundingClientRect().top))).toBe(0);
+    await v.click("#lpAgoraNao");
+    await expect(v.locator("#planoLp")).toBeHidden();
+    expect(v.erros.filter(e => !/scope/.test(e))).toEqual([]);
+});
