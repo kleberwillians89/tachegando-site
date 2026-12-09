@@ -216,3 +216,6 @@
 .acesso-google-bloco { position: relative; }
 .acesso-google-bloco .acesso-embreve { position: absolute; z-index: 1; top: -10px; right: 14px; background: var(--c-accent-soft); color: var(--c-warning-text); box-shadow: 0 0 0 2px var(--c-bg); pointer-events: none; }
 .acesso-google[disabled] { opacity: 0.55; cursor: not-allowed; }
+/* /homologacao: só os perfis de teste na tela; o login real fica em "Entrar na conta" (/app). */
+body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] #acessoConfirme { display: none !important; }
+#demoEntrarConta { margin-top: var(--s-5); }

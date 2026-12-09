@@ -55,3 +55,15 @@ test("cadastro de teste preenchido: Rede de Apoio chega na revisão e vai para '
     }
     await expect(p.getByRole("heading", { name: "Sua empresa está em verificação" })).toBeVisible();
 });
+
+test("/homologacao não mostra login e senha; 'Entrar na conta' vai para o /app", async ({ context }) => {
+    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
+    const p = await context.newPage();
+    await p.goto("/homologacao/");
+    await expect(p.locator("#demoProfiles")).toBeVisible();
+    await expect(p.locator("#acessoEmail")).toBeHidden();
+    await expect(p.locator("#acessoGoogle")).toBeHidden();
+    const entrar = p.getByRole("link", { name: "Entrar na conta" });
+    await expect(entrar).toHaveAttribute("href", "/app/");
+    await p.screenshot({ path: "/tmp/claude-0/s/965269460609/scratchpad/home.png", fullPage: true });
+});
