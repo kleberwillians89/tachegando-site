@@ -209,7 +209,8 @@
         botao.addEventListener("click", () => setSidebar(!sbMin));
         botao.append(icon("i-seta"));
         nav.prepend(brand);
-        nav.append(rodape, botao);
+        brand.append(botao);
+        nav.append(rodape);
         paintFace(face, identity.name, identity.photo, "user");
         paintSidebarToggle();
     }

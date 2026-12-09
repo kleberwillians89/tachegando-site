@@ -466,46 +466,46 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 #adminApoio .cartao > p { font: var(--t-footnote); color: var(--c-text-2); margin: 0; }
 
 /* ---------- painel do Super Admin no computador (≥ 768 px): sidebar recolhível, cabeçalho de página, conteúdo largo ---------- */
-:root[data-desk] { --sb: 248px; --desk-topo: 84px; }
-:root[data-desk][data-sb-min] { --sb: 72px; }
+:root[data-desk] { --sb: 212px; --desk-topo: 84px; }
+:root[data-desk][data-sb-min] { --sb: 60px; }
 :root[data-desk] .tabbar {
   left: 0; right: auto; top: 0; bottom: 0; width: var(--sb); max-width: none; height: auto; margin: 0; padding: var(--s-4) var(--s-3);
   flex-direction: column; align-items: stretch; gap: 2px; border-radius: 0; border: 0; border-right: 1px solid var(--c-separator);
   background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; overflow: visible;
   transition: width var(--d-base) var(--ease-out);
 }
-:root[data-desk] .sb-marca { display: grid; padding: var(--s-1) var(--s-2) var(--s-6); }
-:root[data-desk] .sb-logo { width: 150px; height: auto; display: block; }
+:root[data-desk] .sb-marca { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-1) var(--s-1) var(--s-5) var(--s-2); }
+:root[data-desk] .sb-logo { width: 118px; height: auto; display: block; }
 :root[data-desk] .sb-simbolo { display: none; width: 32px; height: 32px; margin: 0 auto; }
 :root[data-desk] .tab {
-  flex: none; flex-direction: row; justify-content: flex-start; gap: var(--s-3); min-height: 44px; padding: 0 var(--s-3);
+  flex: none; flex-direction: row; justify-content: flex-start; gap: var(--s-3); min-height: 40px; padding: 0 var(--s-3);
   border-radius: var(--r-md); font: var(--t-callout); font-weight: 700; white-space: nowrap;
 }
 :root[data-desk] .tab:hover:not([aria-current="page"]) { background: var(--c-surface-2); color: var(--c-text); }
 :root[data-desk] .tab:focus-visible, :root[data-desk] .sb-borda:focus-visible, :root[data-desk] .sb-eu:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-:root[data-desk] .tab svg { width: 22px; height: 22px; flex: none; }
+:root[data-desk] .tab svg { width: 20px; height: 20px; flex: none; }
 :root[data-desk] .tab .badge { position: static; margin-left: auto; box-shadow: none; }
 :root[data-desk] .sb-rodape { margin-top: auto; display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--c-separator); }
 :root[data-desk] .sb-eu { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); border-radius: var(--r-md); text-decoration: none; color: var(--c-text); min-width: 0; }
 :root[data-desk] .sb-eu:hover { background: var(--c-surface-2); }
-:root[data-desk] .sb-eu .vend-avatar { width: 36px; height: 36px; flex: none; }
+:root[data-desk] .sb-eu .vend-avatar { width: 32px; height: 32px; flex: none; }
 :root[data-desk] .sb-quem { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 :root[data-desk] .sb-quem b { font: var(--t-callout); font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-desk] .sb-selo { font: var(--t-caption); color: var(--c-brand-text); background: var(--c-brand-soft); padding: 1px 8px; border-radius: var(--r-pill); white-space: nowrap; }
-/* aba de recolher na borda: invisível até passar o mouse na sidebar ou focar */
+/* botão de recolher: ao lado da logo, sempre visível */
 :root[data-desk] .sb-borda {
-  position: absolute; top: 30px; right: -13px; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; z-index: 2;
-  border: 1px solid var(--c-separator); border-radius: 50%; background: var(--c-surface); color: var(--c-text-2); cursor: pointer; box-shadow: var(--e-1);
-  opacity: 0; transition: opacity var(--d-fast), background var(--d-fast);
+  flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-text-2); cursor: pointer;
+  transition: background var(--d-fast), color var(--d-fast);
 }
 :root[data-desk] .sb-borda svg { width: 14px; height: 14px; transform: rotate(180deg); transition: transform var(--d-base) var(--ease-out); }
 :root[data-desk][data-sb-min] .sb-borda svg { transform: none; }
-:root[data-desk] .tabbar:hover .sb-borda, :root[data-desk] .sb-borda:focus-visible { opacity: 1; }
 :root[data-desk] .sb-borda:hover { background: var(--c-surface-2); color: var(--c-text); }
 /* recolhida: só ícones */
 :root[data-desk][data-sb-min] .tabbar { padding-left: var(--s-2); padding-right: var(--s-2); }
 :root[data-desk][data-sb-min] .sb-logo, :root[data-desk][data-sb-min] .tab span:not(.badge), :root[data-desk][data-sb-min] .sb-quem { display: none; }
 :root[data-desk][data-sb-min] .sb-simbolo { display: block; }
+:root[data-desk][data-sb-min] .sb-marca { flex-direction: column; gap: var(--s-3); padding: var(--s-1) 0 var(--s-4); }
 :root[data-desk][data-sb-min] .tab, :root[data-desk][data-sb-min] .sb-eu { justify-content: center; padding: 0; }
 :root[data-desk][data-sb-min] .tab .badge { position: absolute; top: 4px; right: 6px; margin: 0; }
 /* cabeçalho de página: faixa fixa ao lado da sidebar, sem vidro */
