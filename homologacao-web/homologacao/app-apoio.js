@@ -68,9 +68,9 @@
             bs.type = "button"; bs.addEventListener("click", sair);
             topo.append(bs);
             const passo = (estado, titulo, texto) => {
-                const li = h("li", "onb-passo");
+                const li = h("li", "apoio-passo");
                 li.dataset.estado = estado;
-                const marca = h("span", "onb-marca", estado === "feito" ? "✓" : estado === "agora" ? "●" : "○");
+                const marca = h("span", "apoio-marca", estado === "feito" ? "✓" : estado === "agora" ? "●" : "○");
                 marca.setAttribute("aria-hidden", "true");
                 const tx = h("div");
                 tx.append(h("b", "", titulo), h("p", "", texto));
@@ -78,7 +78,7 @@
                 li.append(marca, ph, tx);
                 return li;
             };
-            const lista = h("ol", "onb-linha");
+            const lista = h("ol", "apoio-linha");
             lista.append(
                 passo("feito", "Cadastro enviado", "Recebemos os dados de " + (e?.company_name || "sua empresa") + "."),
                 passo(recusada ? "feito" : "agora", recusada ? "Não deu pra aprovar agora" : "Em verificação", recusada ? "Veja o recado da equipe abaixo." : "A equipe confere se a empresa existe e está funcionando. Pode ser que a gente entre em contato."),
