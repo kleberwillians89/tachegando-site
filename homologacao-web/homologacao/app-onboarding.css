@@ -213,3 +213,6 @@
 .topbar-ajuda svg { width: 20px; height: 20px; }
 .shell[data-view="perfil"] .topbar-ajuda, .shell[data-view="conversa"] .topbar-ajuda { display: none; }
 #demoOnboarding { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-separator); }
+.acesso-google-bloco { display: grid; gap: var(--s-2); justify-items: start; }
+.acesso-google-bloco .acesso-embreve { background: var(--c-accent-soft); color: var(--c-warning-text); }
+.acesso-google[disabled] { opacity: 0.55; cursor: not-allowed; }

@@ -14,6 +14,8 @@ test("sem sessão: a tela de entrada é do app, não do site", async ({ context 
     await expect(p).toHaveURL(/\/app\/$/);
     await expect(p.locator("#acessoTitulo")).toHaveText("Que bom te ver de volta");
     await expect(p.locator("#acessoGoogle")).toBeVisible();
+    await expect(p.locator("#acessoGoogle")).toBeDisabled();
+    await expect(p.locator(".acesso-embreve")).toHaveText("Em breve");
     await expect(p.locator("#demoProfiles")).toBeHidden();
     await expect(p.locator("#acessoTermosLinha")).toBeHidden();
     expect(p.erros).toEqual([]);

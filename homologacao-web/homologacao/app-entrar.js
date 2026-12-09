@@ -47,7 +47,7 @@
     }
     function ocupado(flag) {
         busy = flag;
-        for (const id of ["acessoEnviar", "acessoGoogle", "acessoEsqueci", "acessoTroca"]) { if (el(id)) el(id).disabled = flag; }
+        for (const id of ["acessoEnviar", "acessoEsqueci", "acessoTroca"]) { if (el(id)) el(id).disabled = flag; }
         el("acessoEnviar")?.setAttribute("aria-busy", String(flag));
     }
 

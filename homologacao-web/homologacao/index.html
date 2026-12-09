@@ -113,7 +113,10 @@
           <h2 id="acessoTitulo">Que bom te ver de volta</h2>
           <p id="acessoSub">Entre para continuar.</p>
         </div>
-        <button type="button" class="btn claro cheio acesso-google" id="acessoGoogle"><img src="/img/google-g.png" alt="" width="20" height="20">Continuar com o Google</button>
+        <div class="acesso-google-bloco">
+          <span class="selo acesso-embreve">Em breve</span>
+          <button type="button" class="btn claro cheio acesso-google" id="acessoGoogle" disabled aria-disabled="true"><img src="/img/google-g.png" alt="" width="20" height="20">Continuar com o Google</button>
+        </div>
         <p class="acesso-ou" aria-hidden="true"><span>ou</span></p>
         <form class="form-app" id="acessoForm" novalidate>
           <label class="campo" for="acessoEmail"><span>E-mail</span><input id="acessoEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" maxlength="254"></label>
