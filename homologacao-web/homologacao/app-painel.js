@@ -173,8 +173,10 @@
         }
     }
 
+    // Celular: o gráfico é desenhado na largura real da tela (os rótulos de 11 px ficam legíveis); no computador, na largura do cartão.
+    const larg = padrao => (matchMedia("(max-width: 767px)").matches ? Math.max(280, Math.min(window.innerWidth - 72, 560)) : padrao);
     function linha({ dias, series, fmtY = num, fmtV = num, area = false, ancho = 640 }) {
-        const W = ancho;
+        const W = larg(ancho);
         const wrap = h("div", "graf");
         const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafico", role: "img", "aria-label": series.map(x => x.nome).join(", ") + " por dia" });
         const max = bonito(Math.max(1, ...series.flatMap(x => x.v)));
@@ -210,7 +212,7 @@
     }
 
     function barras({ rotulos, datas, series, ancho = 640 }) {
-        const W = ancho;
+        const W = larg(ancho);
         const wrap = h("div", "graf");
         const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafico", role: "img", "aria-label": "Cadastros por " + (datas.length > 31 ? "semana" : "dia") });
         const n = rotulos.length;
@@ -509,11 +511,31 @@
         csvAtual = null;
     }
 
+    // Celular: período, "Exportar CSV" e o aviso de exemplo ficam no começo da própria tela (no computador moram no topo).
+    function barraMovel() {
+        const b = h("div", "painel-barra");
+        const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
+        for (const [dias, nome] of PERIODOS) {
+            const x = h("button", "", nome); x.type = "button"; x.dataset.periodo = String(dias);
+            x.setAttribute("aria-pressed", String(dias === periodo));
+            x.addEventListener("click", () => { periodo = dias; try { localStorage.setItem(KEY, String(dias)); } catch { /* ok */ } pintarPeriodo(); desenhar(); });
+            grupo.append(x);
+        }
+        const exp = h("button", "btn sm claro", "Exportar CSV"); exp.type = "button"; exp.disabled = !dados || !csvAtual;
+        exp.addEventListener("click", exportar);
+        b.append(grupo, exp);
+        if (dados?.exemplo) { const chip = h("span", "chip-exemplo", "Dados de exemplo"); chip.dataset.dica = "Números inventados só para você ver o painel. Na conta real entram os números verdadeiros."; b.append(chip); }
+        return b;
+    }
     function desenhar() {
         if (!ligado || !atual || !TELAS[atual]) return;
         const raiz = el(TELAS[atual]);
         if (!raiz) return;
         if (!dados) vazio(raiz); else TELA_FN[atual](raiz);
+        if (!document.documentElement.hasAttribute("data-desk")) {
+            if (dados) raiz.prepend(barraMovel());
+            const exp = raiz.querySelector(".painel-barra .btn"); if (exp) exp.disabled = !csvAtual;
+        }
         const exp = el("painelExportar");
         if (exp) exp.disabled = !dados;
         if (el("painelExemplo")) el("painelExemplo").hidden = !dados?.exemplo;
@@ -538,7 +560,7 @@
         pintarPeriodo();
     }
     function pintarPeriodo() {
-        for (const b of el("painelAcoes")?.querySelectorAll("[data-periodo]") ?? []) b.setAttribute("aria-pressed", String(Number(b.dataset.periodo) === periodo));
+        for (const b of document.querySelectorAll("[data-periodo]")) b.setAttribute("aria-pressed", String(Number(b.dataset.periodo) === periodo));
     }
     function aoMudarTela(view) {
         atual = view;

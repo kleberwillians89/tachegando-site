@@ -115,9 +115,10 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .shell[data-view="mapa"] .topbar::before { display: none; }
 .topbar .vidro { background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
 /* Perfil: sem barra do topo (o cabeçalho do perfil já identifica a tela) */
-.shell[data-view="perfil"] .topbar { height: var(--sa-t); padding: 0; }
-.shell[data-view="perfil"] .topbar > * { display: none; }
-.shell[data-view="perfil"] .tela[data-view="perfil"] { padding-top: calc(var(--sa-t) + var(--s-4)); }
+.shell[data-view="perfil"]:not([data-pushed]) .topbar { height: var(--sa-t); padding: 0; }
+.shell[data-view="perfil"]:not([data-pushed]) .topbar > * { display: none; }
+.shell[data-view="perfil"]:not([data-pushed]) .tela[data-view="perfil"] { padding-top: calc(var(--sa-t) + var(--s-4)); }
+.shell[data-view="perfil"][data-pushed] .tela[data-view="perfil"] { padding-top: calc(var(--top-space) + var(--s-2)); }
 .topbar-pilula {
   display: flex; align-items: center; gap: var(--s-2); min-width: 0; max-width: calc(100% - var(--hit) - var(--s-3));
   height: 52px; padding: 0 var(--s-4) 0 6px; border-radius: var(--r-pill);
@@ -596,10 +597,8 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 /* ---------- telas de dados do painel (app-painel.js): cores validadas nos dois temas ---------- */
 :root { --g1: #BB4938; --g2: #00958A; --g3: #B07F0A; }
 :root[data-theme="dark"] { --g1: #E5654F; --g2: #14A596; --g3: #C28A1C; }
-#painelVisao { display: none; }
-:root[data-desk] #painelVisao { display: block; }
-.tela-painel { display: none; }
-:root[data-desk] .tela-painel:not([hidden]) { display: block; }
+#painelVisao { display: block; }
+.tela-painel:not([hidden]) { display: block; }
 .painel-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
 .painel-kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
 :root[data-desk] .painel-kpis .kpi { padding: var(--s-4) var(--s-5); }
@@ -1295,7 +1294,7 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 :root[data-desk] .tabbar { z-index: 40; }
 
 /* Visão geral: um só cartão-resumo (agora + período) no lugar de uma fileira de cartões */
-:root[data-desk] #adminKpis { display: none; }
+#adminKpis { display: none; }   /* o resumo novo (painelVisao) substitui os KPIs antigos, no celular e no computador */
 .resumo { padding: 0; }
 .resumo-linha { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: var(--s-4); padding: var(--s-5); }
 .resumo-linha + .resumo-linha { border-top: 1px solid var(--c-separator); }
@@ -1336,3 +1335,35 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 [data-tom="info"]    { --tom: var(--c-ink-fill); --tom-on: var(--c-on-ink); --tom-soft: var(--c-surface-2); --tom-text: var(--c-ink); }
 .topbar-sino .badge, .badge-sino, .tab .badge { background: var(--tom, var(--c-ink-fill)); color: var(--tom-on, var(--c-on-ink)); }
 :root[data-desk] .tab .badge { background: var(--tom, var(--c-ink-fill)); }
+
+/* ---------- painel no celular: mesmas telas do computador, em uma coluna ---------- */
+.painel-barra { display: none; }
+:root:not([data-desk]) .painel-barra {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3);
+}
+:root:not([data-desk]) .painel-barra .periodo { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, 1fr); height: 40px; }
+:root:not([data-desk]) .painel-barra .periodo button { padding: 0; height: 34px; font-size: 13px; }
+:root:not([data-desk]) .painel-barra .btn.sm { flex: 1; min-height: 40px; }
+:root:not([data-desk]) .painel-barra .chip-exemplo { flex: none; }
+@media (max-width: 767px) {
+  .painel-grade { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .painel-grade > [style*="span"] { grid-column: 1 / -1 !important; }
+  .graf-card { padding: var(--s-4); }
+  .painel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: var(--s-2); }
+  .painel-kpis .kpi { padding: var(--s-3) var(--s-4); }
+  .painel-kpis .kpi b { font-size: 1.4rem; }
+  /* resumo: rótulo da faixa em cima, números 2 a 2 */
+  .resumo-linha { padding: var(--s-4); gap: var(--s-3); }
+  .resumo-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-4); }
+  .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stat b { font-size: 1.4rem; }
+  /* tabelas largas (coortes, ranking): rolam de lado, como na versão do computador */
+  .coortes-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 calc(var(--s-4) * -1); padding: 0 var(--s-4); }
+  .coortes { min-width: 440px; }
+  .graf-tabela-rolagem { overflow-x: auto; }
+  .graf-legenda { flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+  .tela-painel.tela-lista { padding-top: calc(var(--top-space) + var(--s-3)); }
+  .chip-exemplo { display: inline-flex; }
+  .tela-lista[data-view="inicio"] > .tela-titulo, .tela-lista[data-view="inicio"] > .tela-sub { display: none; }
+}
+#profileAccount .linha:first-child { display: none; }   /* o tipo de conta já está no selo do cabeçalho */

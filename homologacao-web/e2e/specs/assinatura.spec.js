@@ -179,8 +179,8 @@ test("Super Admin vê assinatura, receita e estende o teste", async ({ context }
     const v = await abrir(context, "vendor");
     await sim(v, "emDia");
     const a = await abrir(context, "admin");
-    await expect(a.locator("#adminKpis")).toContainText("Receita mensal");
-    await expect(a.locator("#adminKpis")).toContainText("R$ 49,90");
+    await expect(a.locator("#painelVisao")).toContainText("Assinantes");
+    await expect(a.locator("#painelVisao")).toContainText("R$ 49,90");
     await aba(a, "usuarios");
     await expect(a.locator("#adminProfiles")).toContainText("Assinante");
     await v.bringToFront();

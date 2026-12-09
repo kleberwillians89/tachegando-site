@@ -29,10 +29,9 @@
         admin: {
             label: "Super Admin",
             home: "inicio",
-            tabs: [["inicio", "Visão geral", "i-grafico"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
-            // No computador entram as telas de dados dos sócios.
+            // Celular: as mesmas cinco telas do computador, com nomes curtos; o Perfil abre pelo avatar do topo.
+            tabs: [["inicio", "Geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso", "i-atividade"], ["rede", "Mapa", "i-mapa"], ["usuarios", "Usuários", "i-usuarios"]],
             deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["usuarios", "Usuários", "i-usuarios"]],   // Perfil abre como janela pelo avatar
-            deskOnly: ["crescimento", "uso", "rede"],
             titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", usuarios: "Usuários", perfil: "Perfil" },
             subs: {
                 inicio: "A rede agora e o resumo do período.", crescimento: "Quem está entrando e se chega a usar.", uso: "Quanto a rede é usada, todo dia.",
@@ -129,7 +128,7 @@
 
     const shell = () => el("dashboard");
     const views = () => [...document.querySelectorAll(".telas > [data-view]")];
-    const allowed = view => !!role && (ROLES[role].titles[view] !== undefined) && !(ROLES[role].deskOnly?.includes(view) && !isDesk());
+    const allowed = view => !!role && (ROLES[role].titles[view] !== undefined);
 
     function icon(id) {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -267,6 +266,8 @@
     // No painel (tablet/computador) o Perfil é uma janela sobre a última tela aberta, não uma aba.
     let under = null;
     const isModal = view => view === "perfil" && isDesk();
+    // Admin no celular: Perfil não é aba (abre pelo avatar); é uma tela empilhada com "Voltar" para a tela de baixo.
+    const perfilEmPilha = () => role && current === "perfil" && !isDesk() && !ROLES[role].tabs.some(tab => tab[0] === "perfil");
     function show(view, { animate = true } = {}) {
         if (!role) return;
         const config = ROLES[role];
@@ -285,7 +286,7 @@
                 section.classList.add("entrando");
             }
         }
-        const tabView = modal ? under : config.parents[view] || view;
+        const tabView = modal ? under : config.parents[view] || (view === "perfil" && perfilEmPilha() ? under : view);
         shell().toggleAttribute("data-modal", modal);
         if (modal) abrirPerfil(); else fecharPerfil();
         for (const tab of el("tabbar").children) {
@@ -304,14 +305,14 @@
     function paintTopbar() {
         if (!role || !current) return;
         const config = ROLES[role];
-        const pushed = Boolean(config.parents[current]);
+        const pushed = Boolean(config.parents[current]) || perfilEmPilha();
         const peer = peers[current];
         const base = isModal(current) ? under ?? config.home : current;
         el("appBack").hidden = !pushed;
         shell().toggleAttribute("data-pushed", pushed);
         const face = el("topAvatarFace");
         el("topAvatar").disabled = pushed;
-        el("topAvatar").hidden = !pushed && current === "perfil";
+        el("topAvatar").hidden = current === "perfil";
         if (pushed && peer) {
             paintFace(face, peer.name, peer.photo, peer.kind);
             el("appSub").textContent = peer.sub || "";
@@ -474,7 +475,7 @@
     });
     el("topAvatar").addEventListener("click", () => { if (role) go("perfil"); });
     el("appBack").addEventListener("click", () => {
-        const parent = role && ROLES[role].parents[current];
+        const parent = role && (ROLES[role].parents[current] || (perfilEmPilha() ? under || ROLES[role].home : null));
         if (!parent) return;
         go(parent);
     });
