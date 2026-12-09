@@ -6,6 +6,8 @@
           id: vendorId, name: "Pães do Bairro" },
         { email: "cliente@tachegando.test", role: "consumer",
           id: "79b0c0a7-465a-4450-8048-8b818c9ef1ad", name: "Cliente de Teste" },
+        { email: "apoio@tachegando.test", role: "support",
+          id: "demo-rede-apoio", name: "Contábil Exemplo" },
         { email: "superadmin@tachegando.test", role: "admin",
           id: "demo-super-admin", name: "Super Admin" },
     ];
@@ -276,7 +278,7 @@
             accessEvents.addEventListener("message", listener);
             return () => accessEvents.removeEventListener("message", listener);
         },
-        listProfiles: async token => access.profiles(token, await Promise.all(accounts.map(withProfile))),
+        listProfiles: async token => access.profiles(token, await Promise.all(accounts.filter(item => item.role !== "support").map(withProfile))),
         demoVendors: demoVendors.map(({ id, name }) => ({ id, name })),
         async setVendorAccess(token, id, suspended, reason) {
             await access.setVendorAccess(token, accounts, id, suspended, reason);

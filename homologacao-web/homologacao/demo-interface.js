@@ -957,7 +957,7 @@
             areas: async () => AREAS_TESTE,
             salvar: async () => null,
             concluir: tipo => {
-                if (tipo === "support") window.TCApoio?.abrirStatus({ demo: true, recarregar: () => signIn(() => api.signInProfile("consumer")) });
+                if (tipo === "support") window.TCApoio?.abrirStatus({ demo: true, recarregar: () => { el("apoioStatus").hidden = true; signIn(() => api.signInProfile("support")); } });
                 else signIn(() => api.signInProfile(tipo));
             },
         });

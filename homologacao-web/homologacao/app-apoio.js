@@ -25,6 +25,10 @@
         };
     }
     const memoria = { status: "approved", accepting: true, company_name: "Contábil Exemplo", whatsapp: "11999990000", areas: AREAS_TESTE, city: "São Paulo", uf: "SP", scope: "brasil", radius_km: null, review_note: null };
+    const fila = [
+        { id: "d-a", company_name: "Seguros Boa Estrada", cnpj: "11.222.333/0001-81", areas: ["Seguros"], city: "Campinas", uf: "SP", scope: "estado", status: "pending", responsible: "Ana Lima", email: "ana@exemplo.com" },
+        { id: "d-b", company_name: "Oficina do Beto", cnpj: "45.723.174/0001-10", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, status: "approved", responsible: "Beto", email: "beto@exemplo.com" },
+    ];
     function demo() {
         return {
             status: async () => ({ ...memoria }),
@@ -34,8 +38,8 @@
                 { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1 },
             ].filter(x => x.areas.some(a => a.toLowerCase().startsWith(area.slice(0, 4).replace("-", " ")))) ,
             areas: async () => [{ slug: "contabilidade", label: "Contabilidade" }, { slug: "oficina-mecanica", label: "Oficina mecânica" }, { slug: "advocacia", label: "Advocacia" }, { slug: "seguros", label: "Seguros" }],
-            adminList: async () => [],
-            adminAct: async () => true,
+            adminList: async () => fila,
+            adminAct: async (acao, d) => { const e = fila.find(x => x.id === d.id); if (e) e.status = acao === "approve" ? "approved" : "rejected"; return true; },
         };
     }
 
