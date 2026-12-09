@@ -747,15 +747,14 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .sim-grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); padding: var(--s-3); background: transparent; box-shadow: none; }
 
 /* ---------- tela de carregamento (sem piscar a entrada ao recarregar) ---------- */
-.boot { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: var(--c-bg); }
+.boot { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: transparent; }
 .boot[hidden] { display: none; }
-.boot-spinner {
-  width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--c-surface-3); border-top-color: var(--c-brand);
-  animation: boot-gira 0.8s linear infinite;
-}
-@keyframes boot-gira { to { transform: rotate(360deg); } }
+/* Abertura: fundo tomate com o símbolo (app-splash.js). Depois de 3 s sem app, vira o esqueleto das telas. */
+.boot-splash { position: absolute; inset: 0; background: var(--tc-tomate-500, #BB4938); }
+.boot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.boot[data-lento] { background: var(--c-bg); }
+.boot[data-lento] .boot-splash { display: none; }
 .boot-esqueleto { display: none; position: absolute; inset: 0; padding: var(--sa-t) var(--gutter) 0; }
-.boot[data-lento] .boot-spinner { display: none; }
 .boot[data-lento] .boot-esqueleto { display: grid; grid-template-rows: auto 1fr auto; gap: var(--s-4); }
 .boot-topo { display: flex; align-items: center; gap: var(--s-3); height: var(--bar-h); }
 .boot-topo .redondo { width: 40px; height: 40px; flex: none; }

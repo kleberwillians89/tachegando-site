@@ -313,8 +313,11 @@
 
     // Tela de carregamento ao abrir/recarregar (o relógio de 3 s para trocar spinner por esqueleto está em app-tema.js,
     // que carrega primeiro). A tela de entrada só aparece quando já sabemos que não há sessão (nunca pisca antes do app).
+    // A abertura (app-splash.js) abre o fundo em círculo sobre o app já pronto; sem ela, só esconde.
     function endBoot() {
-        el("boot").hidden = true;
+        const boot = el("boot");
+        if (boot.hidden) return;
+        if (window.TCSplash) window.TCSplash.abrir(); else boot.hidden = true;
     }
     function revealLogin() {
         el("login").hidden = false;

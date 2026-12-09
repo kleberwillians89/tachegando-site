@@ -31,10 +31,10 @@ test("carregamento demorado troca o spinner pelo esqueleto do app", async ({ pag
     // Segura o script principal para simular rede lenta.
     await page.route(/demo-interface\.js/, async route => { await new Promise(r => setTimeout(r, 6000)); await route.continue(); });
     await page.goto("/homologacao/", { waitUntil: "commit" });
-    await expect(page.locator(".boot-spinner")).toBeVisible();
+    await expect(page.locator(".boot-splash")).toBeVisible();
     await expect(page.locator("#login")).toBeHidden();
     // Passou de 3 s: esqueleto no lugar do spinner, e a entrada continua escondida.
     await expect(page.locator(".boot-esqueleto")).toBeVisible({ timeout: 4_000 });
-    await expect(page.locator(".boot-spinner")).toBeHidden();
+    await expect(page.locator(".boot-splash")).toBeHidden();
     await expect(page.locator("#login")).toBeHidden();
 });

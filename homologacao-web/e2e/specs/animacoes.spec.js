@@ -67,3 +67,31 @@ test("tela do plano: abre animada e termina com tudo visível e no lugar", async
     await expect(v.locator("#planoLp")).toBeHidden();
     expect(v.erros.filter(e => !/scope/.test(e))).toEqual([]);
 });
+
+test("abertura: a splash abre e o app fica utilizável; reabertura rápida é curta", async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: "http://localhost:4173" });
+    await ctx.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.removeItem("tc_splash"); } catch {} });
+    const page = await ctx.newPage();
+    const t0 = Date.now();
+    await page.goto("/homologacao/");
+    await expect(page.locator("#boot")).toBeHidden({ timeout: 6_000 });
+    const frio = Date.now() - t0;
+    await expect(page.getByText("Entrar com minha conta").first()).toBeVisible();
+    expect(await page.evaluate(() => Number(localStorage.getItem("tc_splash")) > 0)).toBe(true);
+    // reabertura quente: pula a formação
+    const t1 = Date.now();
+    await page.reload();
+    await expect(page.locator("#boot")).toBeHidden({ timeout: 6_000 });
+    expect(Date.now() - t1).toBeLessThan(frio + 200);
+    await ctx.close();
+});
+
+test("abertura: com reduzir movimento a splash some direto", async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: "http://localhost:4173", reducedMotion: "reduce" });
+    await ctx.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.removeItem("tc_splash"); } catch {} });
+    const page = await ctx.newPage();
+    await page.goto("/homologacao/");
+    await expect(page.locator("#boot")).toBeHidden({ timeout: 3_000 });
+    await expect(page.locator(".boot-splash")).toBeHidden();
+    await ctx.close();
+});

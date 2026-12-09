@@ -1,6 +1,6 @@
 // Utilidades compartilhadas: abre o app já em um perfil de teste, sem pedidos ao mapa externo.
 async function abrir(context, perfil) {
-    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); } catch {} });
+    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     const page = await context.newPage();
     const erros = [];
     page.on("pageerror", e => erros.push(e.message));
@@ -18,7 +18,7 @@ module.exports = { abrir, aba };
 // Abre o app como CONTA REAL (servidor falso em memória): ver supabase-falso.js.
 const instalarFalso = require("./supabase-falso");
 async function abrirReal(context, estado) {
-    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); } catch {} });
+    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     await context.addInitScript(dados => { window.__falso = dados; }, estado);
     await context.addInitScript(instalarFalso);
     const page = await context.newPage();
