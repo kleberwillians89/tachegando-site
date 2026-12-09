@@ -23,6 +23,8 @@
     const vaiEVem = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const passa = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
     const FIM = { x: 280, y: 334 }, PONTA = { x: 280, y: 597 };
+    const S = 0.72; // escala do grupo .bs-simbolo (em volta da cabeça do pin); a rota fica fora dele
+    const PONTA_TELA = { x: FIM.x + S * (PONTA.x - FIM.x), y: FIM.y + S * (PONTA.y - FIM.y) }; // onde a rota termina
     const comprimento = mascara.getTotalLength();
     mascara.style.strokeDasharray = String(comprimento);
 
@@ -33,10 +35,13 @@
         const antes = mascara.getPointAtLength(Math.max(0, p * comprimento - 4)), depois = mascara.getPointAtLength(Math.min(comprimento, p * comprimento + 4));
         const inclina = Math.atan2(depois.x - antes.x, antes.y - depois.y) * 57.3 * 0.3 * (1 - p);
         const u = Math.max(0, (t - T_ASSENTA) / 1000);
-        const escala = t < T_ROTA ? 0.55 + 0.45 * p : 1 + 0.1 * Math.exp(-8 * u) * Math.sin(16 * u);
+        // Nasce pequeno no canto e cresce pela rota até o tamanho final.
+        const escala = t < T_ROTA ? 0.18 + 0.82 * p : 1 + 0.1 * Math.exp(-8 * u) * Math.sin(16 * u);
+        // A ponta do pin segue a rota (a trilha sai dela); cresce e assenta em volta da ponta.
+        const eixo = PONTA;
         // O pin é desenhado com a cabeça em (280,334): leva a cabeça até o ponto da rota e escala a partir da ponta.
         pin.setAttribute("transform",
-            `translate(${ponto1.x - FIM.x} ${ponto1.y - FIM.y}) rotate(${inclina} ${FIM.x} ${FIM.y}) translate(${PONTA.x} ${PONTA.y}) scale(${escala}) translate(${-PONTA.x} ${-PONTA.y})`);
+            `translate(${(ponto1.x - PONTA_TELA.x) / S} ${(ponto1.y - PONTA_TELA.y) / S}) rotate(${inclina} ${PONTA.x} ${PONTA.y}) translate(${eixo.x} ${eixo.y}) scale(${escala}) translate(${-eixo.x} ${-eixo.y})`);
         mascara.style.strokeDashoffset = String(comprimento * (1 - p));
         rota.setAttribute("opacity", String(0.85 * (1 - clamp((t - T_ROTA) / 300))));
         const b = entra(clamp((t - T_BALCAO) / 250));

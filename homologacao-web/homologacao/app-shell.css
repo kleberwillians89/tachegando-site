@@ -751,7 +751,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .boot[hidden] { display: none; }
 /* Abertura: fundo tomate com o símbolo (app-splash.js). Depois de 3 s sem app, vira o esqueleto das telas. */
 .boot-splash { position: absolute; inset: 0; background: var(--tc-tomate-500, #BB4938); }
-.boot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.boot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; stroke: none; } /* sem o traço global de ícone */
 .boot[data-lento] { background: var(--c-bg); }
 .boot[data-lento] .boot-splash { display: none; }
 .boot-esqueleto { display: none; position: absolute; inset: 0; padding: var(--sa-t) var(--gutter) 0; }
