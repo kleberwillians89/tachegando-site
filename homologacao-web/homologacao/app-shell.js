@@ -43,11 +43,13 @@
     };
 
     // Painel no computador (só Super Admin, tela larga): sidebar recolhível, cabeçalho de página, conteúdo largo.
-    const deskQuery = matchMedia("(min-width: 1024px)");
+    const deskQuery = matchMedia("(min-width: 768px)");   // tablet e computador; celular segue com a barra de baixo
+    const narrowQuery = matchMedia("(max-width: 1099px)"); // tablet: menu sempre recolhido, mais espaço pro conteúdo
     const SB_KEY = "tc_admin_sidebar";
     let sbMin = false;
     try { sbMin = localStorage.getItem(SB_KEY) === "min"; } catch { /* ok */ }
     const isDesk = () => role === "admin" && deskQuery.matches;
+    const effMin = () => sbMin || narrowQuery.matches;
 
     // Título da aba: o de antes de entrar (index.html) volta ao sair; na tela inicial vale só a marca.
     const baseTitle = document.title;
@@ -220,6 +222,7 @@
     }
 
     function setSidebar(min) {
+        if (narrowQuery.matches) return;
         sbMin = min;
         document.documentElement.toggleAttribute("data-sb-min", sbMin);
         try { localStorage.setItem(SB_KEY, sbMin ? "min" : "max"); } catch { /* ok */ }
@@ -233,7 +236,7 @@
         const root = document.documentElement;
         if (root.hasAttribute("data-desk") === on && !on) return;
         root.toggleAttribute("data-desk", on);
-        root.toggleAttribute("data-sb-min", on && sbMin);
+        root.toggleAttribute("data-sb-min", on && effMin());
         if (!role) return;
         renderTabs();
         if (current && !allowed(current)) go(ROLES[role].home, { replace: true });
@@ -241,6 +244,11 @@
         document.dispatchEvent(new CustomEvent("tc:desk", { detail: { on } }));
     }
     deskQuery.addEventListener("change", applyDesk);
+    narrowQuery.addEventListener("change", () => {
+        if (!isDesk()) return;
+        document.documentElement.toggleAttribute("data-sb-min", effMin());
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    });
     document.addEventListener("keydown", event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b" && isDesk()) {
             event.preventDefault();
@@ -355,7 +363,7 @@
         themeColor();
         renderAccount(info);
         document.documentElement.toggleAttribute("data-desk", isDesk());
-        document.documentElement.toggleAttribute("data-sb-min", isDesk() && sbMin);
+        document.documentElement.toggleAttribute("data-sb-min", isDesk() && effMin());
         renderTabs();
         identity = { name: "", photo: "" };
         setIdentity({ name: info.name || "Sua conta", photo: info.photo || "" });

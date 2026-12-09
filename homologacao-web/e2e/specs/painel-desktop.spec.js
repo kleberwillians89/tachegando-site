@@ -105,3 +105,37 @@ test("@desktop admin real: sem histórico registrado, as telas de dados avisam e
     await expect(a.locator("#painelCrescimento svg.grafico")).toHaveCount(0);
     await expect(a.locator("#painelExportar")).toBeDisabled();
 });
+
+test("@desktop admin no tablet: menu recolhido sem botão, telas empilhadas e tabela enxuta", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(page.locator("html")).toHaveAttribute("data-desk", "");           // não cai na visão de celular
+    await expect(page.locator("html")).toHaveAttribute("data-sb-min", "");        // menu só com ícones
+    await expect(page.locator("#sbRecolher")).toBeHidden();
+    await expect.poll(async () => (await page.locator("#tabbar").boundingBox()).width).toBeLessThan(100);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
+    // gráficos empilhados em uma coluna
+    await page.click(".tab[data-tab=rede]");
+    const caixas = await page.locator("#painelRede .graf-card").evaluateAll(n => n.slice(0, 2).map(c => c.getBoundingClientRect()));
+    expect(Math.abs(caixas[0].left - caixas[1].left)).toBeLessThan(2);
+    // usuários: tabela cabe sem rolar de lado e o painel lateral abre
+    await page.click(".tab[data-tab=usuarios]");
+    await expect(page.locator(".tabela-usuarios")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.locator("#adminProfiles [data-detail-id]").first().click();
+    await expect(page.locator(".folha.aberta .folha-painel")).toBeVisible();
+    // volta para largura de celular: barra de baixo
+    await page.setViewportSize({ width: 600, height: 800 });
+    await expect(page.locator("html")).not.toHaveAttribute("data-desk", "");
+});
+
+test("@desktop splash só no celular: tablet e computador abrem direto", async ({ browser }) => {
+    for (const [w, h] of [[820, 1180], [1280, 800]]) {
+        const ctx = await browser.newContext({ baseURL: "http://localhost:4173", viewport: { width: w, height: h } });
+        await ctx.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.removeItem("tc_splash"); } catch {} });
+        const page = await ctx.newPage();
+        await page.goto("/homologacao/");
+        await expect(page.locator(".boot-splash")).toBeHidden();
+        await ctx.close();
+    }
+});

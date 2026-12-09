@@ -14,7 +14,7 @@
     const balcao = $(".bs-balcao"), toldo = $(".bs-toldo"), svg = $(".boot-svg");
     const KEY = "tc_splash";
     // Sem splash no computador (tela larga) nem com "reduzir movimento": o app abre direto.
-    const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(min-width: 1024px)").matches;
+    const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(min-width: 768px)").matches;
     let quente = false;
     try { quente = Date.now() - Number(localStorage.getItem(KEY) || 0) < 30 * 60_000; } catch { /* sem armazenamento: abertura completa */ }
 

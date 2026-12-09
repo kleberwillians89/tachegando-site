@@ -465,7 +465,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 #adminApoio .cartao > b { font: var(--t-title-3); color: var(--c-ink); }
 #adminApoio .cartao > p { font: var(--t-footnote); color: var(--c-text-2); margin: 0; }
 
-/* ---------- painel do Super Admin no computador (≥ 1024 px): sidebar recolhível, cabeçalho de página, conteúdo largo ---------- */
+/* ---------- painel do Super Admin no computador (≥ 768 px): sidebar recolhível, cabeçalho de página, conteúdo largo ---------- */
 :root[data-desk] { --sb: 248px; --desk-topo: 84px; }
 :root[data-desk][data-sb-min] { --sb: 72px; }
 :root[data-desk] .tabbar {
@@ -546,6 +546,29 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 :root[data-desk] .folha.aberta .folha-painel { transform: none; }
 :root[data-desk] .folha-alca { display: none; }
 :root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
+/* tablet (768–1099 px): menu sempre recolhido, margens menores, colunas empilhadas */
+@media (max-width: 1099px) {
+  :root[data-desk] .sb-borda { display: none; }
+  :root[data-desk] .topbar { padding: 0 var(--s-5); }
+  :root[data-desk] .tela-lista, :root[data-desk] .shell[data-view="perfil"] .topbar { padding-left: var(--s-5); padding-right: var(--s-5); }
+  :root[data-desk] .tela-lista { padding-top: var(--s-5); }
+  :root[data-desk] .folha-painel { width: min(460px, 92vw); }
+  .tabela-usuarios th:nth-child(5), .tabela-usuarios td:nth-child(5) { display: none; }   /* último login: some, o detalhe mostra */
+  .tabela-usuarios th, .tabela-usuarios td { padding-left: var(--s-3); padding-right: var(--s-3); }
+  .tabela-usuarios .u-quem small { overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  :root[data-desk] .kpis:not(.painel-kpis) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-desk] .kpis .kpi.destaque { grid-column: span 2 !important; }
+  .topbar-painel { gap: var(--s-2); margin-right: 0; }
+  .periodo button { padding: 7px 10px; }
+  .painel-grade > [style*="span 8"], .painel-grade > [style*="span 4"] { grid-column: span 12 !important; }
+}
+@media (max-width: 899px) {
+  .painel-grade > [style*="span 6"] { grid-column: span 12 !important; }
+  .chip-exemplo { display: none; }
+  .tabela-usuarios th:nth-child(2), .tabela-usuarios td:nth-child(2), .tabela-usuarios th:nth-child(3), .tabela-usuarios td:nth-child(3) { display: none; }   /* tipo e presença: ficam no detalhe e nos filtros */
+  :root[data-desk] #adminApoio > .cartao { max-width: none; }
+  :root[data-desk] .topbar h1 { font: var(--t-title-1); }
+}
 /* usuários em tabela */
 .tabela-usuarios { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--c-surface); border-radius: var(--r-card); box-shadow: var(--e-1); overflow: hidden; }
 .tabela-usuarios th { position: sticky; top: 0; z-index: 1; text-align: left; font: var(--t-overline); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-2); background: var(--c-surface-2); padding: var(--s-3) var(--s-4); white-space: nowrap; }
@@ -934,7 +957,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .boot-splash { position: absolute; inset: 0; background: var(--tc-tomate-500, #BB4938); }
 .boot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; stroke: none; } /* sem o traço global de ícone */
 .boot[data-lento] { background: var(--c-bg); }
-@media (min-width: 1024px) { .boot-splash { display: none; } .boot { background: var(--c-bg); } }  /* computador: sem splash */
+@media (min-width: 768px) { .boot-splash { display: none; } .boot { background: var(--c-bg); } }  /* tablet e computador: sem splash (só no celular) */
 .boot[data-lento] .boot-splash { display: none; }
 .boot-esqueleto { display: none; position: absolute; inset: 0; padding: var(--sa-t) var(--gutter) 0; }
 .boot[data-lento] .boot-esqueleto { display: grid; grid-template-rows: auto 1fr auto; gap: var(--s-4); }
