@@ -14,7 +14,7 @@
     const DIA = 86_400_000;
     const TOTAL = 180;
     const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [TOTAL, "Tudo"]];
-    const TELAS = { inicio: "painelVisao", crescimento: "painelCrescimento", uso: "painelUso", rede: "painelRede" };
+    const TELAS = { inicio: "painelVisao", crescimento: "painelCrescimento", uso: "painelUso", rede: "painelRede", receita: "painelReceita" };
     const PAPEIS = { vendedor: ["Vendedores", "var(--g1)"], cliente: ["Clientes", "var(--g2)"], empresa: ["Empresas de apoio", "var(--g3)"] };
     const KEY = "tc_admin_periodo";
 
@@ -84,6 +84,7 @@
     let atual = null;            // tela em exibição
     let csvAtual = null;
     let pendencias = { apoio: 0, suspensos: 0, atraso: 0 };
+    let receita;        // undefined = ainda carregando; null = cobrança desligada; assinaturas dos vendedores (só perfil de teste; conta real: cobrança ainda não ligada)
     let agora = null;   // números "agora" que a lista de usuários já tem (online, contas, assinantes)
     let ligado = false;
     let off = [];
@@ -490,7 +491,48 @@
         raiz.replaceChildren(g);
         csvAtual = () => [["Tipo", "Nome", "Quantidade"], ...dados.cidades.map(x => ["Cidade", x.nome, x.n]), ...dados.categorias.map(x => ["Categoria", x.nome, x.n]), ...dados.areas.map(x => ["Área de apoio", x.nome, x.n])];
     }
-    const TELA_FN = { inicio: telaInicio, crescimento: telaCrescimento, uso: telaUso, rede: telaRede };
+    // Receita: assinaturas dos vendedores. Sem série histórica (o servidor ainda não guarda); só a foto de agora.
+    function telaReceita(raiz) {
+        const g = grade();
+        if (!receita) {
+            const v = h("section", "graf-card painel-vazio");
+            v.append(h("h3", "", "A cobrança ainda não está ligada"),
+                h("p", "", "Quando a assinatura for ligada, aqui aparecem os assinantes, os testes grátis, os atrasos e quanto entra por mês."));
+            raiz.replaceChildren(v); csvAtual = null; return;
+        }
+        const c = receita.porCodigo, n = k => c[k] || 0, preco = receita.preco;
+        const brl = cents => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        const pagantes = n("ativo") + n("vencendo"), teste = n("teste") + n("teste_acabando");
+        const atraso = n("atrasado") + n("ultimo_aviso") + n("bloqueado"), total = soma(Object.values(c));
+        g.append(kpis(
+            kpi("Receita mensal", brl(pagantes * preco), 0, null, { semDelta: true }),
+            kpi("Assinantes", num(pagantes), 0, null, { semDelta: true }),
+            kpi("Em teste grátis", num(teste), 0, null, { semDelta: true }),
+            kpi("Em atraso", num(atraso), 0, null, { semDelta: true })
+        ));
+        const situ = [["Assinantes", n("ativo")], ["Vencendo em breve", n("vencendo")], ["Em teste", n("teste")], ["Teste acabando", n("teste_acabando")],
+            ["Pagamento atrasado", n("atrasado") + n("ultimo_aviso")], ["Bloqueados por pagamento", n("bloqueado")], ["Cancelados", n("cancelado")]]
+            .filter(([, q]) => q).map(([nome, q]) => ({ nome, n: q }));
+        g.append(cartao("Situação das assinaturas", num(total) + (total === 1 ? " vendedor" : " vendedores") + " no total", situ.length ? ranking(situ, { total }) : h("p", "graf-nota", "Nenhum vendedor ainda."), 6));
+        const prog = h("div", "receita-projecao");
+        prog.append(statTexto("Entrando hoje", brl(pagantes * preco) + "/mês", pagantes + (pagantes === 1 ? " assinante" : " assinantes")),
+            statTexto("Se os testes virarem assinatura", brl((pagantes + teste) * preco) + "/mês", teste + (teste === 1 ? " teste em andamento" : " testes em andamento")),
+            h("p", "graf-nota", "Plano de " + brl(preco) + " por mês, 15 dias grátis. Conta feita sobre quem está pago agora; não conta atrasados nem cancelados."));
+        g.append(cartao("Quanto pode entrar", "Hoje e com os testes convertidos", prog, 6));
+        const lista = [...receita.lista].filter(x => x.quando).sort((a, b) => a.quando - b.quando).slice(0, 8);
+        const ul = h("ul", "pendencias");
+        for (const x of lista) {
+            const li = h("li", x.atraso ? "tem" : "");
+            const nome = h("span", "", x.nome);
+            const selo = h("span", "selo " + (x.tom || ""), x.rotulo);
+            const dt = h("b", "", (x.atraso ? "venceu " : "") + dm(new Date(x.quando)));
+            li.append(nome, selo, dt); ul.append(li);
+        }
+        g.append(cartao("Próximas datas", "Testes que acabam, renovações e atrasos, da mais próxima à mais distante", lista.length ? ul : h("p", "graf-nota", "Nenhuma data por vir."), 12));
+        raiz.replaceChildren(g);
+        csvAtual = () => [["Vendedor", "Situação", "Data"], ...receita.lista.map(x => [x.nome, x.rotulo, x.quando ? new Date(x.quando).toISOString().slice(0, 10) : ""])];
+    }
+    const TELA_FN = { inicio: telaInicio, crescimento: telaCrescimento, uso: telaUso, rede: telaRede, receita: telaReceita };
 
     // Carregando: blocos na forma da tela (resumo, gráfico largo e lateral), sem texto.
     function esqueleto(raiz) {
@@ -515,13 +557,14 @@
     function barraMovel() {
         const b = h("div", "painel-barra");
         const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
+        grupo.hidden = atual === "receita";
         for (const [dias, nome] of PERIODOS) {
             const x = h("button", "", nome); x.type = "button"; x.dataset.periodo = String(dias);
             x.setAttribute("aria-pressed", String(dias === periodo));
             x.addEventListener("click", () => { periodo = dias; try { localStorage.setItem(KEY, String(dias)); } catch { /* ok */ } pintarPeriodo(); desenhar(); });
             grupo.append(x);
         }
-        const exp = h("button", "btn sm claro", "Exportar CSV"); exp.type = "button"; exp.disabled = !dados || !csvAtual;
+        const exp = h("button", "btn sm claro", "Exportar CSV"); exp.type = "button"; exp.disabled = !csvAtual;
         exp.addEventListener("click", exportar);
         b.append(grupo, exp);
         if (dados?.exemplo) { const chip = h("span", "chip-exemplo", "Dados de exemplo"); chip.dataset.dica = "Números inventados só para você ver o painel. Na conta real entram os números verdadeiros."; b.append(chip); }
@@ -531,13 +574,14 @@
         if (!ligado || !atual || !TELAS[atual]) return;
         const raiz = el(TELAS[atual]);
         if (!raiz) return;
-        if (!dados) vazio(raiz); else TELA_FN[atual](raiz);
+        if (atual === "receita") { if (receita === undefined) esqueleto(raiz); else telaReceita(raiz); }
+        else if (!dados) vazio(raiz); else TELA_FN[atual](raiz);
         if (!document.documentElement.hasAttribute("data-desk")) {
-            if (dados) raiz.prepend(barraMovel());
+            if (dados || atual === "receita") raiz.prepend(barraMovel());
             const exp = raiz.querySelector(".painel-barra .btn"); if (exp) exp.disabled = !csvAtual;
         }
         const exp = el("painelExportar");
-        if (exp) exp.disabled = !dados;
+        if (exp) exp.disabled = atual === "receita" ? !csvAtual : !dados;
         if (el("painelExemplo")) el("painelExemplo").hidden = !dados?.exemplo;
     }
 
@@ -567,6 +611,7 @@
         const desk = document.documentElement.hasAttribute("data-desk");
         const barra = el("painelAcoes");
         if (barra) barra.hidden = !(desk && TELAS[view]);
+        const per = barra?.querySelector(".periodo"); if (per) per.hidden = view === "receita";
         desenhar();
     }
 
@@ -618,5 +663,10 @@
         trocarParte("pendencias", pendenciasCard());
     }
 
-    window.TCPainel = { connect, definirPendencias, definirAgora };
+    function definirReceita(r) {
+        if (JSON.stringify(r) === JSON.stringify(receita)) return;
+        receita = r;
+        if (atual === "receita") desenhar();
+    }
+    window.TCPainel = { connect, definirPendencias, definirAgora, definirReceita };
 })();

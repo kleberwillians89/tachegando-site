@@ -1367,3 +1367,15 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
   .tela-lista[data-view="inicio"] > .tela-titulo, .tela-lista[data-view="inicio"] > .tela-sub { display: none; }
 }
 #profileAccount .linha:first-child { display: none; }   /* o tipo de conta já está no selo do cabeçalho */
+
+/* Receita */
+.receita-projecao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.receita-projecao .graf-nota { grid-column: 1 / -1; margin: 0; }
+.receita-projecao .stat { border-left: 0; padding-left: 0; }
+.pendencias li .selo { flex: none; }
+@media (max-width: 767px) {
+  .receita-projecao { grid-template-columns: 1fr; }
+  .pendencias li { flex-wrap: wrap; row-gap: var(--s-1); }
+  .pendencias li > span:first-child { flex: 1 1 100%; color: var(--c-text); }
+  .pendencias li > .selo { flex: 1 1 auto; }
+}

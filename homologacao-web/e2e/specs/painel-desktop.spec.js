@@ -6,7 +6,7 @@ test("@desktop admin: sidebar, página com título, tabela e painel lateral", as
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-desk", "");
     // sidebar aberta com os itens e o título da página no cabeçalho
-    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
     await expect(page.locator("#tabbar .tab[data-tab=inicio]")).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#appTitle")).toHaveText("Visão geral");
     expect((await page.locator("#tabbar").boundingBox()).width).toBeGreaterThan(200);
@@ -57,7 +57,7 @@ test("@desktop admin: aprovar empresa da Rede de Apoio na tela larga", async ({ 
 
 test("@desktop admin: telas de dados (crescimento, uso, mapa), período, dica do gráfico e CSV", async ({ context }) => {
     const page = await abrir(context, "admin");
-    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
     await expect(page.locator("#painelExemplo")).toBeVisible();   // perfil de teste: dados de exemplo avisados
     // Visão geral traz o bloco do período
     await expect(page.locator("#painelVisao .stat")).not.toHaveCount(0);
@@ -136,7 +136,7 @@ test("@desktop admin no tablet: menu recolhido sem botão, telas empilhadas e ta
     await expect(page.locator("html")).toHaveAttribute("data-sb-min", "");        // menu só com ícones
     await expect(page.locator("#sbRecolher")).toBeHidden();
     await expect.poll(async () => (await page.locator("#tabbar").boundingBox()).width).toBeLessThan(100);
-    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
     // gráficos empilhados em uma coluna
     await page.click(".tab[data-tab=rede]");
     await expect.poll(async () => {

@@ -12,14 +12,15 @@ test("admin: painel, usuários e sem mapa nem pedido de localização", async ({
     expect(await a.locator("#locAllow").isVisible()).toBe(false);
 });
 
-test("admin no celular: as cinco telas, período na própria tela e Perfil pelo avatar com voltar", async ({ context }) => {
+test("admin no celular: as seis telas, período na própria tela e Perfil pelo avatar com voltar", async ({ context }) => {
     const a = await abrir(context, "admin");
-    await expect(a.locator("#tabbar .tab")).toHaveCount(5);
+    await expect(a.locator("#tabbar .tab")).toHaveCount(6);
     await expect(a.locator("#painelVisao .painel-barra [data-periodo]")).toHaveCount(4);
-    for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"]]) {
+    for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"], ["receita", "Receita"]]) {
         await a.click(`.tab[data-tab=${aba_}]`);
         await expect(a.locator("#appTitle")).toHaveText(titulo);
         await expect(a.locator(`.tela[data-view=${aba_}] .graf-card`).first()).toBeVisible();
+        if (aba_ === "receita") await expect(a.locator("#painelReceita")).toContainText("Receita mensal");
         // nada estoura a largura da tela
         expect(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
