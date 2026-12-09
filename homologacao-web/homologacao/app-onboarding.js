@@ -224,7 +224,7 @@
     }
     const passoProdutos = () => ({
         id: "produtos", titulo: "O que você vende?",
-        lede: "Coloque pelo menos 1 produto. É só o nome: preço e foto você coloca depois, na aba Produtos.",
+        lede: "Coloque pelo menos 1 produto. É só o nome: a foto você adiciona depois, na aba Produtos.",
         rotulo: "Concluir",
         montar: () => {
             if (!Array.isArray(dados.produtos) || !dados.produtos.length) dados.produtos = [""];
