@@ -154,7 +154,9 @@
                     await pintar(ctx.demo ? { ...novo, status: "pending" } : novo, novo?.status === "approved" ? "" : "Ainda está em verificação. A gente avisa quando terminar.");
                 } catch { atual.disabled = false; atual.textContent = "Ver se já foi aprovada"; }
             });
-            const rodape = n("footer", "onb-rodape", msg, recusada ? null : atual, fala);
+            const zap = h("a", "apoio-st-zap", "Prefere o WhatsApp? (11) 91920-8046");
+            zap.href = "https://wa.me/5511919208046"; zap.target = "_blank"; zap.rel = "noopener";
+            const rodape = n("footer", "onb-rodape", msg, recusada ? null : atual, fala, zap);
             raiz.replaceChildren(topo, corpo, rodape);
             if (!aviso) corpo.focus({ preventScroll: true });
         };

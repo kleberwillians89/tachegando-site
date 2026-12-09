@@ -318,3 +318,5 @@ section[data-view="empresa"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1
 /* /homologacao: só os perfis de teste na tela; o login real fica em "Entrar na conta" (/app). */
 body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] #acessoConfirme { display: none !important; }
 #demoEntrarConta { margin-top: var(--s-5); }
+.apoio-st-zap { justify-self: center; font: var(--t-footnote); font-weight: 800; color: var(--c-brand-text); text-decoration: underline; text-underline-offset: 3px; padding: var(--s-2); }
+.onb-mapa[hidden] { display: none; }

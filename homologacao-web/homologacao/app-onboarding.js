@@ -296,7 +296,13 @@
         montar: () => {
             const nota = h("p", { class: "onb-nota", id: "onbPinNota", role: "status" });
             const caixaMapa = h("div", { class: "onb-mapa", id: "onbMapa" });
-            queueMicrotask(() => montarMapa(caixaMapa, nota));
+            caixaMapa.hidden = true;
+            queueMicrotask(() => {
+                mapaCtx = { caixa: caixaMapa, nota };
+                ligarEndereco();
+                if (dados.pinOk) revelarMapa();
+                else nota.textContent = "Toque em “Usar minha localização” e o mapa aparece pra você confirmar o ponto.";
+            });
             return [
                 campo({ id: "onbCep", rotulo: "CEP", chave: "cep", mascara: mascaraCep, extra: { inputmode: "numeric", autocomplete: "postal-code", placeholder: "00000-000" } }),
                 campo({ id: "onbRua", rotulo: "Rua", chave: "rua", extra: { maxlength: 120, autocomplete: "address-line1" } }),
@@ -315,7 +321,7 @@
             if (!limpo(dados.numero)) return { id: "onbNumero", texto: "Falta o número. Se não tem, escreva S/N." };
             if (!/^[A-Z]{2}$/.test(dados.uf ?? "")) return { id: "onbUf", texto: "Use a sigla do estado, tipo SP." };
             if (limpo(dados.cidade).length < 2) return { id: "onbCidade", texto: "Falta a cidade." };
-            if (!dados.pinOk) return { id: "onbMapa", texto: "Confirme o ponto no mapa: toque nele, arraste o pin ou use sua localização." };
+            if (!dados.pinOk) return { id: "onbMapa", texto: "Toque em “Usar minha localização” e confirme o ponto no mapa." };
             return null;
         },
         depois: () => { dados.endereco = limpo(dados.rua) + ", " + limpo(dados.numero) + (dados.bairro ? " - " + dados.bairro : ""); },
@@ -399,6 +405,12 @@
         mapa.mapa.setView([lat, lng], zoom);
         mapa.nota.textContent = texto;
     }
+    let mapaCtx = null;
+    function revelarMapa() {
+        if (!mapaCtx || mapa) return;
+        mapaCtx.caixa.hidden = false;
+        montarMapa(mapaCtx.caixa, mapaCtx.nota);
+    }
     function montarMapa(caixa, nota) {
         if (!window.L || !caixa.isConnected) { nota.textContent = "O mapa não carregou. Use “Usar minha localização”."; return; }
         const telhas = document.querySelector('meta[name="tachegando-map-tiles"]')?.content;
@@ -411,17 +423,17 @@
         marcador.on("dragend", () => { const p = marcador.getLatLng(); dados.lat = p.lat; dados.lng = p.lng; dados.pinOk = true; nota.textContent = "Ponto confirmado."; });
         instancia.on("click", evento => colocarPino(evento.latlng.lat, evento.latlng.lng, { zoom: instancia.getZoom() }));
         requestAnimationFrame(() => instancia.invalidateSize());
-        ligarEndereco();
     }
     function destruirMapa() {
         if (mapa) { mapa.mapa.remove(); mapa = null; }
+        mapaCtx = null;
     }
     function usarMinhaLocalizacao() {
         if (!navigator.geolocation) { erroRodape("Este aparelho não informa a localização."); return; }
-        if (mapa) mapa.nota.textContent = "Procurando você…";
+        if (mapaCtx) mapaCtx.nota.textContent = "Procurando você…";
         navigator.geolocation.getCurrentPosition(
-            posicao => colocarPino(posicao.coords.latitude, posicao.coords.longitude),
-            () => { if (mapa) mapa.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar."; },
+            posicao => { revelarMapa(); colocarPino(posicao.coords.latitude, posicao.coords.longitude); },
+            () => { revelarMapa(); if (mapa) mapa.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar o ponto."; },
             { enableHighAccuracy: true, timeout: 10000 });
     }
     async function buscar(url) {
