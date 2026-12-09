@@ -140,6 +140,7 @@
         let transport = "bicycle";
 
         async function loadOwn() {
+            if (role === "consumer") { ownPhoto = asPhoto(await rpc("app_get_consumer_photo")); return; }
             if (role !== "vendor") return;
             const data = await rpc("app_get_vendor_profile");
             transport = data?.transport || "bicycle";
@@ -151,7 +152,10 @@
                 if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
                 return { name: me.name, photo: ownPhoto ?? "" };
             }
-            if (role === "consumer" && id === me.userId) return { name: me.name, photo: "" };
+            if (role === "consumer" && id === me.userId) {
+                if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
+                return { name: me.name, photo: ownPhoto ?? "" };
+            }
             if (!photos.has(id)) {
                 photos.set(id, "");
                 try { photos.set(id, asPhoto(await rpc("tc_web_peer_photo", { p_vendor_id: id }))); } catch { /* segue o ícone */ }
@@ -173,6 +177,15 @@
                         p_transport: transport, p_photo_changed: changed,
                         p_photo: changed && photo ? photo.replace(/^data:image\/jpeg;base64,/, "") : null,
                     });
+                    ownPhoto = photo || "";
+                }
+            }
+            if (role === "consumer") {
+                if (ownPhoto === undefined) await loadOwn().catch(() => {});
+                const changed = (photo || "") !== (ownPhoto || "");
+                if (changed && photo && !/^data:image\/jpeg;base64,/.test(photo)) throw Error("Foto inválida.");
+                if (changed) {
+                    await rpc("app_save_consumer_photo", { p_photo: photo ? photo.replace(/^data:image\/jpeg;base64,/, "") : null });
                     ownPhoto = photo || "";
                 }
             }
@@ -201,7 +214,7 @@
             }
         }
         const perfil = {
-            get, save, preparePhoto,
+            get, save, preparePhoto, fotoTipo: "image/jpeg",
             fallbackAvatar: name => window.appShell.avatarFallback(name, "vendor"),
             watch(listener) { profileListeners.add(listener); return () => profileListeners.delete(listener); },
         };

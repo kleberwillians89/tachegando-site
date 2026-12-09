@@ -93,7 +93,7 @@
         const current = session;
         if (!current) return;
         const details = current.user.user_metadata;
-        const saved = details.role === "vendor" || backend ? await perfil.get(current.user.id) : { name: "", photo: "" };
+        const saved = await perfil.get(current.user.id);
         if (current !== session) return;
         shellApi().setIdentity({ name: saved.name || details.name || "Sua conta", photo: saved.photo });
     }
@@ -708,7 +708,7 @@
             } else {
                 const image = document.createElement("img");
                 image.alt = "";
-                image.src = window.appShell.avatarFallback(name, "vendor");
+                image.src = window.appShell.avatarFallback(name, session?.user.user_metadata.role === "vendor" ? "vendor" : "user");
                 node.replaceChildren(image);
             }
             el("profilePhotoRemove").hidden = !url;
@@ -730,8 +730,11 @@
             const [file] = event.target.files;
             event.target.value = "";
             if (!file) return;
-            try { photo = await perfil.preparePhoto(file); paintPreview(); }
-            catch (error) { window.appShell.toast(error.message, true); }
+            // Antes de usar, a pessoa enquadra a foto (arrastar e zoom). Cancelar mantém a foto de antes.
+            try {
+                const ajustada = await window.TCRecorte.abrir(file, { forma: "redonda", lado: 256, tipo: perfil.fotoTipo || "image/webp" });
+                if (ajustada) { photo = ajustada; paintPreview(); }
+            } catch (error) { window.appShell.toast(error.message, true); }
         });
         el("profilePhotoRemove").addEventListener("click", () => { photo = ""; paintPreview(); });
         el("profileCancel").addEventListener("click", () => window.appShell.sheet.close("perfil-edicao"));

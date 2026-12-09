@@ -68,6 +68,10 @@ O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_av
   npx esbuild entry.js --bundle --minify --format=iife --global-name=Motion --outfile=motion-mini.js
   ```
 
+## Ajuste de foto
+
+`homologacao/app-recorte.js` (`TCRecorte.abrir`) enquadra a foto antes de usar, sem biblioteca: arrastar, pinça, roda do mouse e zoom de 1x a 3x, com a imagem sempre cobrindo o quadro. Perfil usa recorte redondo (256 px); fotos de produto usam 4:3 (lado maior 960 px), uma por vez, e cancelar pula só aquela. O cliente também edita nome e foto. Na conta real a foto do cliente depende de `supabase/rascunhos/20261209010000_foto_cliente.sql` (ainda não aplicado).
+
 ## Assinatura do vendedor (protótipo)
 
 Plano único para vendedores: **R$ 49,90/mês, taxa fixa, sem comissão por venda**, com **15 dias grátis** e pagamento por **Pix ou cartão**. Clientes não pagam nada.

@@ -658,8 +658,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .iniciais { overflow: visible; }
 .iniciais img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
-/* Cliente edita só o nome: sem bloco de foto. */
-#profileForm[data-papel="consumer"] .foto-perfil { display: none; }
 
 /* ---------- assinatura do vendedor ---------- */
 /* Cartão fixo no Perfil: situação da assinatura e ação (nunca fixo sobre o mapa) */
@@ -817,6 +815,36 @@ body.app .lp-hero h2 { font: var(--t-hero); color: var(--tc-creme); margin: 0 au
 @media (prefers-reduced-motion: reduce) { .tab-pilula, .seg-pilula { transition: none; } }
 
 /* ---------- pagamento aprovado (tela cheia) ---------- */
+/* ---------- ajuste de foto (recorte) ---------- */
+.recorte { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: end center; background: rgba(23, 20, 22, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.recorte[hidden] { display: none; }
+.recorte-cx {
+  width: min(100%, 440px); display: grid; gap: var(--s-3); padding: var(--s-5) var(--s-5) calc(var(--s-5) + var(--sa-b));
+  border-radius: var(--r-xl) var(--r-xl) 0 0; background: var(--c-surface); color: var(--c-text); box-shadow: var(--e-3, var(--e-2));
+}
+@media (min-width: 560px) { .recorte { place-items: center; } .recorte-cx { border-radius: var(--r-xl); padding-bottom: var(--s-5); } }
+.recorte-cx h2 { font: var(--t-title-2); color: var(--c-ink); margin: 0; }
+.recorte-dica { margin: 0; font: var(--t-callout); color: var(--c-text-2); }
+.recorte-quadro {
+  position: relative; width: min(100%, 320px); aspect-ratio: var(--recorte-aspecto, 1); margin: var(--s-1) auto; overflow: hidden;
+  border-radius: var(--r-lg); background: var(--c-surface-3); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.recorte-quadro:active { cursor: grabbing; }
+.recorte-quadro:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.recorte-quadro img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; will-change: transform; }
+.recorte-mascara { position: absolute; inset: 0; pointer-events: none; }
+/* perfil: círculo claro, o resto escurece */
+.recorte[data-forma="redonda"] .recorte-mascara { border-radius: 50%; box-shadow: 0 0 0 999px rgba(23, 20, 22, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.9); }
+/* produto: grade dos terços para enquadrar */
+.recorte[data-forma="retangular"] .recorte-mascara {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.55) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.55) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.55) calc(33.33% - 0.5px) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.55) calc(66.66% - 0.5px) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+}
+.recorte-zoom { display: flex; align-items: center; gap: var(--s-3); font: var(--t-callout); font-weight: 700; color: var(--c-ink); }
+.recorte-zoom input { flex: 1; min-width: 0; accent-color: var(--c-brand); height: 28px; }
+
 .pago {
   position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
   background: var(--tc-verde-500); color: var(--tc-creme);

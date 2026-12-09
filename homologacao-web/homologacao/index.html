@@ -344,6 +344,24 @@
   </div>
 
   <!-- Pagamento aprovado: tela cheia, verde, com o selo animado -->
+  <!-- Ajuste de foto: arrastar, pinçar e dar zoom (app-recorte.js) -->
+  <section class="recorte" id="recorteTela" role="dialog" aria-modal="true" aria-labelledby="recorteTitulo" data-forma="redonda" hidden>
+    <div class="recorte-cx">
+      <h2 id="recorteTitulo">Ajustar foto</h2>
+      <p class="recorte-dica">Arraste para enquadrar e use o zoom.</p>
+      <div class="recorte-quadro" id="recorteQuadro" tabindex="0" role="img" aria-label="Foto para enquadrar. Use as setas para mover e + ou - para o zoom.">
+        <img id="recorteImg" alt="" draggable="false">
+        <span class="recorte-mascara" aria-hidden="true"></span>
+      </div>
+      <label class="recorte-zoom" for="recorteZoom"><span>Zoom</span>
+        <input type="range" id="recorteZoom" min="1" max="3" step="0.05" value="1"></label>
+      <div class="form-acoes">
+        <button type="button" class="btn brand cheio" id="recorteUsar">Usar foto</button>
+        <button type="button" class="btn claro cheio" id="recorteCancelar">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
   <section class="pago" id="pagoTela" role="dialog" aria-modal="true" aria-labelledby="pagoTitulo" hidden>
     <div class="pago-topo">
       <div class="pago-selo" aria-hidden="true">
@@ -593,6 +611,7 @@
   <script src="/homologacao/app-avisos.js"></script>
   <script src="/homologacao/app-assinatura-ui.js"></script>
   <script src="/homologacao/instalar-app.js"></script>
+  <script src="/homologacao/app-recorte.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>
   <script src="/homologacao/app-motion.js" defer></script>

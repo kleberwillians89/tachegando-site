@@ -235,8 +235,8 @@
         const config = ROLES[role];
         shell().dataset.role = role;
         el("profileEmail").textContent = info.email || "";
-        // Vendedor edita nome e foto; o cliente de uma conta real edita o nome (o cliente de teste não).
-        el("profileBusiness").hidden = !(role === "vendor" || (role === "consumer" && !info.demo));
+        // Vendedor e cliente editam nome e foto.
+        el("profileBusiness").hidden = !(role === "vendor" || role === "consumer");
         el("profileForm").dataset.papel = role;
         el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;

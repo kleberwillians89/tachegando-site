@@ -2,28 +2,6 @@
     const el = id => document.getElementById(id);
     const photoLimit = window.tachegandoDemoCatalog.photoLimit;
 
-    async function preparePhoto(file) {
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-            throw Error("Escolha fotos em JPEG, PNG ou WebP.");
-        }
-        let bitmap;
-        try {
-            bitmap = await createImageBitmap(file);
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
-            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-            canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            const photo = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .85));
-            if (!photo) throw Error();
-            return photo;
-        } catch {
-            throw Error("Não foi possível abrir uma das fotos.");
-        } finally {
-            bitmap?.close();
-        }
-    }
-
     // backend: catálogo real (conta de verdade); sem ele, valem os produtos de teste do navegador.
     function connect(session, backend) {
         const api = backend ?? window.tachegandoTestApi;
@@ -270,7 +248,14 @@
                 setBusy(true);
                 status("Preparando as fotos…");
                 try {
-                    const added = await Promise.all(files.map(preparePhoto));
+                    // Uma por vez: cada foto passa pelo ajuste (4:3, como o cartão do produto). Cancelar pula só aquela.
+                    const added = [];
+                    for (const file of files) {
+                        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error("Escolha fotos em JPEG, PNG ou WebP.");
+                        const ajustada = await window.TCRecorte.abrir(file, { forma: "retangular", aspecto: 4 / 3, lado: 960, tipo: "image/webp", saida: "blob" });
+                        if (ajustada) added.push(ajustada);
+                        if (closed || version !== editorVersion) return;
+                    }
                     if (closed || version !== editorVersion) return;
                     photos.push(...added);
                     renderPhotos();

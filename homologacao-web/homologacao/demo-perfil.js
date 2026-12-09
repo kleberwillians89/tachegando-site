@@ -52,5 +52,5 @@
         return () => channel.removeEventListener("message", listener);
     }
 
-    window.tachegandoPerfil = { get, save, preparePhoto, fallbackAvatar, watch };
+    window.tachegandoPerfil = { get, save, preparePhoto, fotoTipo: "image/webp", fallbackAvatar, watch };
 })();
