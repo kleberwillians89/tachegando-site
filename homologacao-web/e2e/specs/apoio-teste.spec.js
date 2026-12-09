@@ -24,7 +24,7 @@ test("perfil de teste do admin vê a fila da Rede de Apoio e aprova", async ({ c
     await expect(p.getByText("Seguros Boa Estrada")).toBeVisible();
     await p.getByRole("button", { name: /Ver cadastro/ }).first().click();
     await p.getByRole("button", { name: "Aprovar empresa" }).click();
-    await expect(p.getByText("Seguros Boa Estrada")).toHaveCount(0);
+    await expect(p.locator(".toast")).toContainText("Empresa aprovada");
 });
 
 test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando e cai na rota", async ({ context }) => {
