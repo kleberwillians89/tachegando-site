@@ -25,3 +25,30 @@ test("perfil de teste do admin vê a fila da Rede de Apoio e aprova", async ({ c
     await p.getByRole("button", { name: "Aprovar" }).click();
     await expect(p.getByText("Seguros Boa Estrada")).toHaveCount(0);
 });
+
+test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando e cai na rota", async ({ context }) => {
+    const p = await abrir(context, "vendor").then(async x => { await x.close(); return context.newPage(); });
+    await p.goto("/homologacao/");
+    await p.click("[data-cadastro-teste=vendor]");
+    await expect(p.locator("#onbNome")).toHaveValue("Zé da Padaria");
+    await p.click("#onbContinuar");
+    await expect(p.locator("#onbNegocio")).toHaveValue("Pão do Zé");
+    await p.click("#onbContinuar");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 3 de 3");
+    await expect(p.locator("input[value=\"Bolo de fubá\"]")).toBeVisible();
+    await p.click("#onbContinuar");
+    await expect(p.locator("#tabbar")).toBeVisible();
+});
+
+test("cadastro de teste preenchido: Rede de Apoio chega na revisão e vai para 'Em verificação'", async ({ context }) => {
+    const p = await context.newPage();
+    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
+    await p.goto("/homologacao/");
+    await p.click("[data-cadastro-teste=support]");
+    await expect(p.locator("#onbNome")).toHaveValue("Ana Lima");
+    for (let i = 0; i < 8 && !(await p.locator("#apoioStatus").isVisible()); i++) {
+        await p.click("#onbContinuar");
+        await p.waitForTimeout(400);
+    }
+    await expect(p.getByRole("heading", { name: "Sua empresa está em verificação" })).toBeVisible();
+});

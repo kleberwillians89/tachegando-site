@@ -527,7 +527,7 @@
         const rascunho = lerRascunho();
         kind = id;
         passos = FLUXOS[id]();
-        dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}) };
+        dados = { areas: [], produtos: [], ...sugestoes(), ...(ctx.preencher?.[id] ?? {}), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}) };
         irPara(posicao);
     }
 

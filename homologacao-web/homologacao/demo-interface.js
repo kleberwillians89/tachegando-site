@@ -948,11 +948,24 @@
     // Só no /homologacao: "Conta nova" passa pelo cadastro inteiro, com dados de exemplo (nada vai para o banco).
     const AREAS_TESTE = [["contabilidade", "Contabilidade"], ["advocacia", "Advocacia"], ["marketing", "Marketing"], ["seguros", "Seguros"], ["planos-de-saude", "Planos de saúde"], ["oficina-mecanica", "Oficina mecânica"]]
         .map(([slug, label]) => ({ slug, label }));
-    el("demoCadastro")?.addEventListener("click", () => {
+    // Dados de exemplo por perfil: entra no cadastro já preenchido, só para passar pelo processo inteiro.
+    const PREENCHIDO = {
+        consumer: { nome: "Cliente de Teste" },
+        vendor: { nome: "Zé da Padaria", negocio: "Pão do Zé", categoria: "Pães", telefone: "(11) 91234-5678", produtos: ["Pão francês", "Pão de queijo", "Bolo de fubá"] },
+        support: {
+            nome: "Ana Lima", empresa: "Contábil Exemplo", cnpj: "11.222.333/0001-81", whatsapp: "(11) 99999-0000", site: "contabilexemplo.com.br",
+            areas: ["contabilidade"], cep: "01310-100", rua: "Avenida Paulista", numero: "1000", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP",
+            endereco: "Avenida Paulista, 1000 - Bela Vista", lat: -23.5614, lng: -46.6559, pinOk: true, alcance: "brasil",
+        },
+    };
+    function cadastroTeste(preenchido, kind) {
         el("login").hidden = true;
+        const quem = (preenchido ? "teste-preenchido-" : "teste-conta-nova-") + (kind ?? "novo");
         window.TCOnboarding.abrir({
-            user: { id: "teste-conta-nova", email: "novo@tachegando.test", user_metadata: {} },
+            user: { id: quem, email: "novo@tachegando.test", user_metadata: {} },
             account: {},
+            kind,
+            preencher: preenchido ? PREENCHIDO : undefined,
             tourId: tipo => "demo:" + tipo,
             areas: async () => AREAS_TESTE,
             salvar: async () => null,
@@ -961,7 +974,11 @@
                 else signIn(() => api.signInProfile(tipo));
             },
         });
-    });
+    }
+    el("demoCadastro")?.addEventListener("click", () => cadastroTeste(false, null));
+    for (const botao of document.querySelectorAll("[data-cadastro-teste]")) {
+        botao.addEventListener("click", () => cadastroTeste(true, botao.dataset.cadastroTeste));
+    }
 
     signIn(restoreAccountOrDemo);
 })();
