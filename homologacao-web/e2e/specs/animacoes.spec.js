@@ -76,7 +76,7 @@ test("abertura: a splash abre e o app fica utilizável; reabertura rápida é cu
     await page.goto("/homologacao/");
     await expect(page.locator("#boot")).toBeHidden({ timeout: 6_000 });
     const frio = Date.now() - t0;
-    await expect(page.getByText("Entrar com minha conta").first()).toBeVisible();
+    await expect(page.getByText("Entrar na conta").first()).toBeVisible();
     expect(await page.evaluate(() => Number(localStorage.getItem("tc_splash")) > 0)).toBe(true);
     // reabertura quente: pula a formação
     const t1 = Date.now();

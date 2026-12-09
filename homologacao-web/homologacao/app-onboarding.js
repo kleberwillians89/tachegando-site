@@ -269,26 +269,26 @@
     });
 
     const passoAreas = () => ({
-        id: "areas", titulo: "Com o que você trabalha?", lede: "Marque as áreas da sua empresa. Pode ser mais de uma.",
+        id: "areas", titulo: "Com o que você trabalha?", lede: "Escolha a área principal da sua empresa.",
         montar: () => {
-            const caixa = h("div", { class: "onb-chips", id: "onbAreas", role: "group", "aria-label": "Áreas de atuação" }, h("p", { class: "onb-nota", text: "Carregando…" }));
+            const caixa = h("div", { class: "onb-chips", id: "onbAreas", role: "radiogroup", "aria-label": "Área de atuação" }, h("p", { class: "onb-nota", text: "Carregando…" }));
             (async () => {
                 try {
                     areasCache ??= await ctx.areas();
                     if (!caixa.isConnected) return;
-                    caixa.replaceChildren(...areasCache.map(area => chip(area.label, dados.areas.includes(area.slug), evento => {
-                        const ativo = !dados.areas.includes(area.slug);
-                        dados.areas = ativo ? [...dados.areas, area.slug] : dados.areas.filter(item => item !== area.slug);
-                        evento.currentTarget.setAttribute("aria-pressed", String(ativo));
+                    if (dados.areas.length > 1) dados.areas = dados.areas.slice(0, 1);
+                    caixa.replaceChildren(...areasCache.map(area => chip(area.label, dados.areas[0] === area.slug, evento => {
+                        dados.areas = [area.slug];
+                        for (const botao of caixa.children) botao.setAttribute("aria-checked", String(botao === evento.currentTarget));
                         el("onbAreasErro").hidden = true;
-                    })));
+                    }, "radio")));
                 } catch {
                     caixa.replaceChildren(h("p", { class: "onb-nota", text: "Não deu pra carregar as áreas. Volte e tente de novo." }));
                 }
             })();
             return [caixa, h("span", { class: "campo-erro", id: "onbAreasErro", role: "alert", hidden: true })];
         },
-        validar: () => dados.areas.length ? null : { id: "onbAreas", texto: "Marque pelo menos uma área." },
+        validar: () => dados.areas.length === 1 ? null : { id: "onbAreas", texto: "Escolha uma área." },
     });
 
     const passoEndereco = () => ({
@@ -324,28 +324,32 @@
     const passoAtendimento = () => ({
         id: "atendimento", titulo: "Até onde você atende?", lede: "Assim o vendedor só vê quem pode mesmo atender ele.",
         montar: () => {
-            const raios = h("div", { class: "onb-chips onb-sub", id: "onbRaios", role: "radiogroup", "aria-label": "Distância" },
+            const raios = h("div", { class: "onb-chips", id: "onbRaios", role: "radiogroup", "aria-label": "Distância máxima" },
                 RAIOS.map(km => chip(km + " km", dados.raio === km, evento => {
                     dados.raio = km;
                     for (const botao of el("onbRaios").children) botao.setAttribute("aria-checked", String(botao === evento.currentTarget));
                 }, "radio")));
-            raios.hidden = dados.alcance !== "km";
+            const painel = h("div", { class: "onb-raios", id: "onbRaiosPainel", hidden: dados.alcance !== "km" },
+                h("p", { class: "onb-raios-tit", text: "Até quantos km da empresa?" }), raios);
+            const marcar = id => {
+                for (const outro of el("onbAlcance").querySelectorAll(".onb-opcao")) outro.setAttribute("aria-checked", String(outro.dataset.alcance === id));
+                el("onbAlcance").querySelector(".onb-opcao-km").classList.toggle("aberto", id === "km");
+                painel.hidden = id !== "km";
+                for (const botaoRaio of raios.children) botaoRaio.setAttribute("aria-checked", String(botaoRaio.textContent === dados.raio + " km"));
+            };
+            const opcoes = ALCANCES.map(opcao => {
+                const botao = h("button", { type: "button", class: "onb-opcao", role: "radio", "data-alcance": opcao.id, "aria-checked": String(dados.alcance === opcao.id), onclick: () => {
+                    dados.alcance = opcao.id;
+                    if (opcao.id === "km" && !dados.raio) dados.raio = 10;
+                    marcar(opcao.id);
+                    el("onbAlcanceErro").hidden = true;
+                } },
+                    h("span", { class: "onb-opcao-tx" }, h("b", { text: opcao.titulo }), h("small", { text: opcao.texto })),
+                    h("span", { class: "marca" }, icone("i-check")));
+                return opcao.id === "km" ? h("div", { class: "onb-opcao-km" + (dados.alcance === "km" ? " aberto" : "") }, botao, painel) : botao;
+            });
             return [
-                h("div", { class: "onb-opcoes", role: "radiogroup", "aria-label": "Alcance", id: "onbAlcance" },
-                    ALCANCES.map(opcao => {
-                        const botao = h("button", { type: "button", class: "onb-opcao", role: "radio", "aria-checked": String(dados.alcance === opcao.id), onclick: evento => {
-                            dados.alcance = opcao.id;
-                            if (opcao.id === "km" && !dados.raio) dados.raio = 10;
-                            for (const outro of el("onbAlcance").children) outro.setAttribute("aria-checked", String(outro === evento.currentTarget));
-                            raios.hidden = opcao.id !== "km";
-                            for (const botaoRaio of raios.children) botaoRaio.setAttribute("aria-checked", String(botaoRaio.textContent === dados.raio + " km"));
-                            el("onbAlcanceErro").hidden = true;
-                        } },
-                            h("span", { class: "onb-opcao-tx" }, h("b", { text: opcao.titulo }), h("small", { text: opcao.texto })),
-                            h("span", { class: "marca" }, icone("i-check")));
-                        return botao;
-                    })),
-                raios,
+                h("div", { class: "onb-opcoes", role: "radiogroup", "aria-label": "Alcance", id: "onbAlcance" }, opcoes),
                 h("span", { class: "campo-erro", id: "onbAlcanceErro", role: "alert", hidden: true }),
             ];
         },
@@ -367,7 +371,7 @@
                 linha("Empresa", limpo(dados.empresa), 0),
                 linha("CNPJ", mascaraCnpj(dados.cnpj), 0),
                 linha("WhatsApp", dados.whatsapp, 0),
-                linha("Áreas", nomes.join(", ") || "—", 1),
+                linha("Área", nomes.join(", ") || "—", 1),
                 linha("Endereço", dados.endereco + ", " + limpo(dados.cidade) + "/" + dados.uf, 2),
                 linha("Atende", alcance ? alcance.titulo + (dados.alcance === "km" ? " (até " + dados.raio + " km)" : "") : "—", 3))];
         },

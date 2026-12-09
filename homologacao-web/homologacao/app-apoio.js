@@ -5,8 +5,10 @@
     const el = id => document.getElementById(id);
     const sh = () => window.appShell;
     const h = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto != null) n.textContent = texto; return n; };
+    // Monta um nó com filhos (texto vira nó de texto).
+    const n = (tag, cls, ...filhos) => { const no = h(tag, cls); no.append(...filhos.flat().filter(f => f != null && f !== false)); return no; };
+    const ic = id => sh().icon(id);
     const ESCOPO = { km: "Perto da empresa", cidade: "Só na cidade", estado: "No estado todo", brasil: "O Brasil todo" };
-    const AREAS_TESTE = ["Contabilidade", "Oficina mecânica"];
 
     // ---------- acesso aos dados: banco real ou memória (perfis de teste) ----------
     function real(client) {
@@ -24,20 +26,28 @@
             adminAct: (acao, dados) => rpc("app_admin_support", { p_action: acao, p_data: dados }),
         };
     }
-    const memoria = { status: "approved", accepting: true, company_name: "Contábil Exemplo", whatsapp: "11999990000", areas: AREAS_TESTE, city: "São Paulo", uf: "SP", scope: "brasil", radius_km: null, review_note: null };
+    const AREAS_DEMO = [
+        { slug: "contabilidade", label: "Contabilidade" }, { slug: "advocacia", label: "Advocacia" }, { slug: "marketing", label: "Marketing" },
+        { slug: "seguros", label: "Seguros" }, { slug: "planos-de-saude", label: "Planos de saúde" }, { slug: "oficina-mecanica", label: "Oficina mecânica" },
+    ];
+    const memoria = {
+        status: "approved", accepting: true, company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "11999990000",
+        site: "contabilexemplo.com.br", areas: ["contabilidade"], address: "Avenida Paulista, 1000 - Bela Vista", city: "São Paulo", uf: "SP",
+        scope: "brasil", radius_km: null, review_note: null, created_at: Date.now() - 2 * 864e5,
+    };
     const fila = [
-        { id: "d-a", company_name: "Seguros Boa Estrada", cnpj: "11.222.333/0001-81", areas: ["Seguros"], city: "Campinas", uf: "SP", scope: "estado", status: "pending", responsible: "Ana Lima", email: "ana@exemplo.com" },
-        { id: "d-b", company_name: "Oficina do Beto", cnpj: "45.723.174/0001-10", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, status: "approved", responsible: "Beto", email: "beto@exemplo.com" },
+        { id: "d-a", company_name: "Seguros Boa Estrada", cnpj: "11222333000181", areas: ["seguros"], city: "Campinas", uf: "SP", scope: "estado", status: "pending", responsible: "Ana Lima", email: "ana@exemplo.com" },
+        { id: "d-b", company_name: "Oficina do Beto", cnpj: "45723174000110", areas: ["oficina-mecanica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, status: "approved", responsible: "Beto", email: "beto@exemplo.com" },
     ];
     function demo() {
         return {
             status: async () => ({ ...memoria }),
             accepting: async on => { memoria.accepting = on; return { ...memoria }; },
             nearby: async area => [
-                { id: "d1", company_name: "Contábil Exemplo", whatsapp: "11999990000", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
-                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1 },
-            ].filter(x => x.areas.some(a => a.toLowerCase().startsWith(area.slice(0, 4).replace("-", " ")))) ,
-            areas: async () => [{ slug: "contabilidade", label: "Contabilidade" }, { slug: "oficina-mecanica", label: "Oficina mecânica" }, { slug: "advocacia", label: "Advocacia" }, { slug: "seguros", label: "Seguros" }],
+                { id: "d1", company_name: "Contábil Exemplo", whatsapp: "11999990000", slug: "contabilidade", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
+                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1 },
+            ].filter(x => x.slug === area),
+            areas: async () => AREAS_DEMO,
             adminList: async () => fila,
             adminAct: async (acao, d) => { const e = fila.find(x => x.id === d.id); if (e) e.status = acao === "approve" ? "approved" : "rejected"; return true; },
         };
@@ -45,60 +55,111 @@
 
     const soDigitos = s => String(s ?? "").replace(/\D/g, "");
     const zap = (numero, texto) => {
-        let n = soDigitos(numero);
-        if (!n.startsWith("55")) n = "55" + n;
-        return "https://wa.me/" + n + "?text=" + encodeURIComponent(texto);
+        let num = soDigitos(numero);
+        if (!num.startsWith("55")) num = "55" + num;
+        return "https://wa.me/" + num + "?text=" + encodeURIComponent(texto);
     };
-    const alcance = e => e.scope === "km" ? "Atende até " + e.radius_km + " km" : ESCOPO[e.scope] ?? "";
+    const cnpjFmt = v => soDigitos(v).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+    const foneFmt = v => { const d = soDigitos(v).replace(/^55(?=\d{10,11}$)/, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : v; };
+    const dataFmt = ms => ms ? new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
+    const alcance = e => e.scope === "km" ? "Até " + e.radius_km + " km da empresa" : ({ cidade: "Toda a cidade de " + (e.city || "—"), estado: "Todo o estado (" + (e.uf || "—") + ")", brasil: "O Brasil todo" })[e.scope] ?? "";
     const dist = e => e.distance_km != null ? "a " + String(e.distance_km).replace(".", ",") + " km" : e.scope === "brasil" ? "atende o Brasil todo" : e.scope === "estado" ? "atende o estado todo" : "atende sua cidade";
+    // Nomes das áreas (o banco guarda o código, ex.: "oficina-mecanica").
+    async function rotulos(api, lista) {
+        let todas = [];
+        try { todas = await api.areas(); } catch { /* sem a lista, mostra o código mesmo */ }
+        return (lista ?? []).map(slug => todas.find(a => a.slug === slug)?.label ?? slug);
+    }
+    // Cartão com os dados da empresa (status e Minha empresa).
+    function cartaoEmpresa(e, nomes, { selo } = {}) {
+        const marca = n("span", "apoio-emp-ico", ic("i-predio"));
+        marca.setAttribute("aria-hidden", "true");
+        const tx = n("div", "apoio-emp-tx",
+            n("b", "apoio-emp-nome", e.company_name || "Sua empresa"),
+            n("span", "apoio-emp-meta", [e.city, e.uf].filter(Boolean).join("/")));
+        const topo = n("div", "apoio-emp-topo", marca, tx, selo || null);
+        const chips = n("div", "apoio-tags", nomes.map(nome => n("span", "apoio-tag", nome)));
+        return n("article", "apoio-emp", topo, chips);
+    }
 
     // ---------- 1. status da candidatura (tela cheia, antes de entrar nas abas) ----------
     function abrirStatus(ctx) {
         const api = ctx.demo ? demo() : real(ctx.client);
         let raiz = el("apoioStatus");
-        if (!raiz) { raiz = h("main", "onb"); raiz.id = "apoioStatus"; document.body.append(raiz); }
+        if (!raiz) { raiz = h("main", "onb apoio-st"); raiz.id = "apoioStatus"; document.body.append(raiz); }
         raiz.hidden = false;
-        raiz.replaceChildren(h("p", "onb-sobre", "Carregando…"));
+        raiz.replaceChildren(n("section", "onb-corpo", n("p", "onb-nota apoio-carregando", "Carregando…")));
         const sair = async () => { if (ctx.sair) ctx.sair(); else { await ctx.client?.auth.signOut({ scope: "local" }); location.reload(); } };
-        const pintar = e => {
+
+        const pintar = async (e, aviso) => {
             if (e?.status === "approved" && !ctx.demo) { raiz.hidden = true; ctx.recarregar?.(); return; }
             const recusada = e?.status === "rejected";
-            const topo = h("div", "onb-topo");
-            const bs = h("button", "onb-link", "Sair");
-            bs.type = "button"; bs.addEventListener("click", sair);
-            topo.append(bs);
-            const passo = (estado, titulo, texto) => {
-                const li = h("li", "apoio-passo");
+            const nomes = await rotulos(api, e?.areas);
+
+            const bsair = h("button", "link-btn", "Sair");
+            bsair.type = "button"; bsair.addEventListener("click", sair);
+            const marcaTopo = n("span", "apoio-st-marca", ic("i-boia"), "Rede de Apoio");
+            const topo = n("header", "onb-topo", marcaTopo, bsair);
+
+            const selo = n("span", "apoio-st-selo" + (recusada ? " recusada" : ""), ic(recusada ? "i-alerta" : "i-relogio"));
+            selo.setAttribute("aria-hidden", "true");
+            const titulo = h("h1", "apoio-st-titulo");
+            if (recusada) titulo.textContent = "Não deu pra aprovar agora";
+            else titulo.append("Sua empresa está em ", n("span", "sublinhado", "verificação"));
+            const lede = h("p", "apoio-st-lede", recusada
+                ? "A equipe deixou um recado. Fale com a gente para entender e tentar de novo."
+                : "A equipe confere se a empresa existe e está funcionando. Assim que terminar, você fica sabendo por aqui.");
+            const heroi = n("div", "apoio-st-heroi", selo, n("p", "onb-sobre", recusada ? "Cadastro recusado" : "Em verificação"), titulo, lede);
+
+            const recado = recusada && e.review_note
+                ? n("div", "apoio-recado", n("span", "apoio-recado-ico", ic("i-chat")), n("div", "", n("b", "", "Recado da equipe"), n("p", "", e.review_note)))
+                : null;
+            if (recado) recado.setAttribute("role", "status");
+
+            const passo = (estado, titulo, texto, icone) => {
+                const li = n("li", "", n("span", "bola", icone ? ic(icone) : null), n("div", "", n("b", "", titulo), n("span", "", texto)));
                 li.dataset.estado = estado;
-                const marca = h("span", "apoio-marca", estado === "feito" ? "✓" : estado === "agora" ? "●" : "○");
-                marca.setAttribute("aria-hidden", "true");
-                const tx = h("div");
-                tx.append(h("b", "", titulo), h("p", "", texto));
-                const ph = h("span", "sr", estado === "feito" ? "Feito. " : estado === "agora" ? "Agora. " : "Depois. ");
-                li.append(marca, ph, tx);
+                li.prepend(h("span", "sr", estado === "feito" ? "Feito: " : estado === "agora" ? "Agora: " : estado === "recusada" ? "Recusado: " : "Depois: "));
                 return li;
             };
-            const lista = h("ol", "apoio-linha");
-            lista.append(
-                passo("feito", "Cadastro enviado", "Recebemos os dados de " + (e?.company_name || "sua empresa") + "."),
-                passo(recusada ? "feito" : "agora", recusada ? "Não deu pra aprovar agora" : "Em verificação", recusada ? "Veja o recado da equipe abaixo." : "A equipe confere se a empresa existe e está funcionando. Pode ser que a gente entre em contato."),
-                passo("depois", "Entrar na rede", "Aprovada, sua empresa aparece para quem vende na rua pedir ajuda."),
-            );
-            const corpo = h("section", "onb-corpo");
-            const titulo = h("h1", "onb-titulo", recusada ? "Precisamos conversar" : "Sua empresa está em verificação");
-            corpo.append(titulo);
-            if (recusada && e.review_note) { const n = h("p", "aviso", e.review_note); n.setAttribute("role", "status"); corpo.append(n); }
-            corpo.append(lista);
-            const fala = h("a", "btn claro cheio", "Falar com a gente");
+            const enviado = e?.created_at ? "Enviado em " + dataFmt(e.created_at) + "." : "Recebemos seus dados.";
+            const linha = n("ol", "linha-tempo",
+                passo("feito", "Cadastro enviado", enviado, "i-check"),
+                recusada
+                    ? passo("recusada", "Verificação", "Não deu pra aprovar desta vez.", "i-fechar")
+                    : passo("agora", "Em verificação", "Pode ser que a gente entre em contato.", "i-relogio"),
+                passo("depois", "Entrar na rede", "Os vendedores perto de você passam a te encontrar.", null));
+            const cartaoLinha = n("section", "apoio-bloco", n("h2", "apoio-bloco-tit", "Andamento"), linha);
+
+            const contato = e?.whatsapp && !recusada
+                ? n("p", "apoio-st-nota", ic("i-chat"), "Se precisar, a gente chama no WhatsApp " + foneFmt(e.whatsapp) + ".")
+                : null;
+
+            const corpo = n("section", "onb-corpo apoio-st-corpo", heroi, recado,
+                cartaoEmpresa(e ?? {}, nomes, { selo: n("span", "selo " + (recusada ? "erro" : "alerta"), recusada ? "Recusada" : "Em análise") }),
+                cartaoLinha, contato);
+            corpo.tabIndex = -1;
+
+            const msg = n("p", "apoio-st-msg", aviso || "");
+            msg.setAttribute("role", "status");
+            msg.hidden = !aviso;
+            const fala = h("a", "btn " + (recusada ? "brand" : "claro") + " cheio", "Falar com a gente");
             fala.href = "/contato"; fala.target = "_blank"; fala.rel = "noopener";
             const atual = h("button", "btn brand cheio", "Ver se já foi aprovada");
             atual.type = "button";
-            atual.addEventListener("click", async () => { atual.disabled = true; try { pintar(await api.status()); } catch { atual.disabled = false; } });
-            corpo.append(atual, fala);
-            raiz.replaceChildren(topo, corpo);
-            corpo.setAttribute("tabindex", "-1"); corpo.focus({ preventScroll: true });
+            atual.addEventListener("click", async () => {
+                atual.disabled = true; atual.textContent = "Conferindo…";
+                try {
+                    const novo = await api.status();
+                    await pintar(ctx.demo ? { ...novo, status: "pending" } : novo, novo?.status === "approved" ? "" : "Ainda está em verificação. A gente avisa quando terminar.");
+                } catch { atual.disabled = false; atual.textContent = "Ver se já foi aprovada"; }
+            });
+            const rodape = n("footer", "onb-rodape", msg, recusada ? null : atual, fala);
+            raiz.replaceChildren(topo, corpo, rodape);
+            if (!aviso) corpo.focus({ preventScroll: true });
         };
-        api.status().then(e => pintar(ctx.demo ? { ...e, status: "pending" } : e)).catch(() => raiz.replaceChildren(h("p", "aviso", "Não deu pra carregar agora. Atualize a página.")));
+        api.status().then(e => pintar(ctx.demo ? { ...e, status: "pending" } : e))
+            .catch(() => raiz.replaceChildren(n("section", "onb-corpo", n("p", "aviso", "Não deu pra carregar agora. Atualize a página."))));
     }
 
     // ---------- 2. aba "Minha empresa" ----------
@@ -107,28 +168,75 @@
         const sec = document.querySelector('.telas > [data-view="empresa"]');
         if (!sec) return () => {};
         let ativo = true;
+        let nomes = [];
         const pintar = e => {
             if (!ativo) return;
-            const chave = h("button", "apoio-chave");
+            const ligado = !!e.accepting;
+
+            const selo = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
+            const heroi = cartaoEmpresa(e, nomes, { selo });
+            heroi.classList.add("apoio-emp-heroi");
+
+            // Chave grande: aceitando novos clientes.
+            const chave = n("button", "apoio-chave",
+                n("span", "apoio-chave-tx", n("b", "", "Aceitando novos clientes"),
+                    n("span", "", ligado ? "Sim. Sua empresa aparece na lista de ajuda." : "Não. Sua empresa está fora da lista por enquanto.")),
+                n("span", "apoio-trilho", n("span", "apoio-bolinha")));
             chave.type = "button";
             chave.setAttribute("role", "switch");
-            chave.setAttribute("aria-checked", String(!!e.accepting));
-            chave.dataset.on = e.accepting ? "1" : "0";
-            const ico = h("span", "apoio-chave-ico"); ico.append(sh().icon(e.accepting ? "i-check" : "i-fechar"));
-            const tx = h("span", "apoio-chave-tx");
-            tx.append(h("b", "", "Estou aceitando novos clientes"), h("span", "", e.accepting ? "Sim. Os vendedores veem sua empresa." : "Não. Sua empresa fica fora da lista."));
-            chave.append(ico, tx);
+            chave.setAttribute("aria-checked", String(ligado));
+            chave.dataset.on = ligado ? "1" : "0";
             chave.addEventListener("click", async () => {
                 chave.disabled = true;
-                try { pintar(await api.accepting(!e.accepting)); } catch (x) { sh().toast(x.message, true); chave.disabled = false; }
+                try { pintar(await api.accepting(!ligado)); sh().toast(!ligado ? "Pronto: você está recebendo novos clientes." : "Pausado: sua empresa saiu da lista."); }
+                catch (x) { sh().toast(x.message, true); chave.disabled = false; }
             });
-            const nota = h("p", "tela-sub", "Desligado, a empresa some da lista de ajuda. Ligue quando quiser: serve para férias ou época de muito trabalho.");
-            const previa = h("article", "cartao apoio-previa");
-            previa.append(h("h3", "secao-titulo", "Como os vendedores te veem"), h("b", "", e.company_name), h("p", "", (e.areas ?? []).join(", ")), h("p", "", alcance(e) + (e.city ? " · " + e.city + "/" + e.uf : "")));
-            const zapb = h("span", "selo no-marca", "Chamar no WhatsApp"); previa.append(zapb);
-            sec.replaceChildren(h("h2", "tela-titulo", "Minha empresa"), chave, nota, previa);
+            const cartaoChave = n("section", "apoio-chave-cartao", chave,
+                n("p", "apoio-chave-nota", "Desligue nas férias ou quando estiver com muito trabalho. Ligue de novo quando quiser."));
+
+            // Prévia: igual ao cartão que o vendedor vê no botão Ajuda.
+            const previaBotao = n("span", "btn brand cheio apoio-previa-btn", ic("i-chat"), "Chamar no WhatsApp");
+            previaBotao.setAttribute("aria-hidden", "true");
+            const previa = n("article", "apoio-previa" + (ligado ? "" : " apagada"),
+                n("div", "apoio-previa-topo",
+                    n("span", "apoio-emp-ico", ic("i-predio")),
+                    n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", nomes.join(" · ")))),
+                n("p", "apoio-previa-dist", ic("i-pino"), e.scope === "brasil" ? "Atende o Brasil todo" : e.scope === "estado" ? "Atende o estado todo" : e.scope === "cidade" ? "Atende a cidade toda" : "a 1,2 km do vendedor"),
+                previaBotao,
+                ligado ? null : n("span", "apoio-previa-faixa", "Fora da lista agora"));
+
+            // Dados da empresa.
+            const linha = (icone, rotulo, valor) => n("div", "linha", n("span", "linha-ico", ic(icone)), n("span", "linha-tx", rotulo), n("span", "linha-valor", valor || "—"));
+            const dados = n("div", "grupo apoio-dados",
+                linha("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
+                linha("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
+                linha("i-mira", "Atende", alcance(e)),
+                linha("i-documento", "CNPJ", cnpjFmt(e.cnpj)),
+                e.site ? linha("i-globo", "Site", e.site) : null);
+            const mudar = h("a", "link-btn apoio-mudar", "Precisa mudar algum dado? Fale com a gente");
+            mudar.href = "/contato"; mudar.target = "_blank"; mudar.rel = "noopener";
+
+            // Como funciona, em 3 passos.
+            const passo = (num, icone, titulo, texto) => n("li", "", n("span", "apoio-passo-ico", ic(icone)), n("div", "", n("b", "", titulo), n("span", "", texto)), n("span", "apoio-passo-num", String(num)));
+            const como = n("ol", "apoio-como",
+                passo(1, "i-ajuda", "O vendedor pede ajuda", "Na rua, ele toca em Ajuda e escolhe a área."),
+                passo(2, "i-pino", "Vê quem está perto", "A lista mostra as empresas que atendem onde ele está."),
+                passo(3, "i-chat", "Chama você no WhatsApp", "A conversa já começa dizendo com o que ele precisa de ajuda."));
+
+            sec.replaceChildren(
+                heroi,
+                cartaoChave,
+                n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
+                n("h3", "secao-titulo", "Como funciona"), como,
+                n("h3", "secao-titulo", "Dados da empresa"), dados, mudar);
         };
-        api.status().then(pintar).catch(() => sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")));
+        (async () => {
+            try {
+                const e = await api.status();
+                nomes = await rotulos(api, e?.areas);
+                pintar(e);
+            } catch { if (ativo) sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); }
+        })();
         return () => { ativo = false; sec.replaceChildren(); };
     }
 
@@ -195,6 +303,8 @@
         const carregar = async () => {
             let lista = [];
             try { lista = await api.adminList(); } catch { lista = []; }
+            let todas = [];
+            try { todas = await api.areas(); } catch { todas = []; }
             if (!ativo) return;
             const f = h("div", "filtros"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtrar empresas");
             for (const k of Object.keys(NOMES)) {
@@ -205,7 +315,7 @@
             }
             const cards = lista.filter(x => x.status === filtro).map(e => {
                 const c = h("article", "cartao");
-                c.append(h("b", "", e.company_name), h("p", "", "CNPJ " + e.cnpj + " · " + (e.responsible || e.email || "")), h("p", "", (e.areas ?? []).join(", ") + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
+                c.append(h("b", "", e.company_name), h("p", "", "CNPJ " + cnpjFmt(e.cnpj) + " · " + (e.responsible || e.email || "")), h("p", "", (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ") + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
                 if (e.site) c.append(h("p", "", e.site));
                 const acoes = h("div", "form-acoes");
                 const mk = (txt, cls, acao) => {

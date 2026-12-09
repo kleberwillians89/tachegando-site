@@ -218,11 +218,11 @@ test("Rede de Apoio recusada mostra o recado da equipe", async ({ context }) => 
 test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ role: "support", onboarding: "done", me: { id: "u-emp", name: "Contábil Exemplo", email: "e@x.com", meta: {} }, apoio: empresa() }));
     await expect(p.locator(".tab")).toHaveCount(2);
-    const chave = p.getByRole("switch", { name: /aceitando novos clientes/ });
+    const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
     await chave.click();
     await expect(p.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-    await expect(p.getByText("Sua empresa fica fora da lista.")).toBeVisible();
+    await expect(p.getByText(/Sua empresa está fora da lista/)).toBeVisible();
     expect((await p.chamadas()).find(x => x.name === "app_support_accepting").args).toEqual({ p_on: false });
     await expect(p.getByText("Como os vendedores te veem")).toBeVisible();
     expect(p.erros).toEqual([]);
