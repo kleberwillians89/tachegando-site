@@ -31,9 +31,17 @@
             home: "inicio",
             tabs: [["inicio", "Visão geral", "i-grafico"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
             titles: { inicio: "Visão geral", usuarios: "Usuários", perfil: "Perfil" },
+            subs: { inicio: "A rede agora, atualizada a cada 3 segundos.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", perfil: "Sua conta e preferências." },
             parents: {},
         },
     };
+
+    // Painel no computador (só Super Admin, tela larga): sidebar recolhível, cabeçalho de página, conteúdo largo.
+    const deskQuery = matchMedia("(min-width: 1024px)");
+    const SB_KEY = "tc_admin_sidebar";
+    let sbMin = false;
+    try { sbMin = localStorage.getItem(SB_KEY) === "min"; } catch { /* ok */ }
+    const isDesk = () => role === "admin" && deskQuery.matches;
 
     // Título da aba: o de antes de entrar (index.html) volta ao sair; na tela inicial vale só a marca.
     const baseTitle = document.title;
@@ -104,6 +112,7 @@
         paintFace(el("profileInitials"), identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
         el("profileName").textContent = identity.name;
         el("profileEditValue").textContent = identity.name;
+        if (el("sbFace")) { paintFace(el("sbFace"), identity.name, identity.photo, "user"); el("sbQuem").textContent = identity.name || "Sua conta"; }
         paintTopbar();
     }
     let current = null;
@@ -141,7 +150,95 @@
             return a;
         }));
         for (const view of Object.keys(badges)) setBadge(view, badges[view]);
+        if (isDesk()) decorateSidebar(nav);
     }
+
+    // Sidebar do painel: logo no topo, rótulos (dica quando recolhida), usuário e botão de recolher no pé.
+    function decorateSidebar(nav) {
+        const brand = document.createElement("div");
+        brand.className = "sb-marca";
+        const logo = document.createElement("img");
+        logo.className = "sb-logo";
+        logo.alt = "Tá Chegando";
+        logo.src = "/marca/logo/logo-compacta-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
+        logo.width = 150; logo.height = 30;
+        const simbolo = document.createElement("img");
+        simbolo.className = "sb-simbolo";
+        simbolo.alt = "Tá Chegando";
+        simbolo.src = "/marca/simbolo-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
+        simbolo.width = 32; simbolo.height = 32;
+        const selo = document.createElement("span");
+        selo.className = "sb-selo";
+        selo.textContent = ROLES[role].label;
+        brand.append(logo, simbolo, selo);
+        for (const tab of nav.querySelectorAll(".tab")) tab.title = tab.textContent;
+        const rodape = document.createElement("div");
+        rodape.className = "sb-rodape";
+        const eu = document.createElement("a");
+        eu.className = "sb-eu";
+        eu.href = "#/perfil";
+        eu.title = identity.name || "Meu perfil";
+        const face = document.createElement("span");
+        face.className = "vend-avatar sm";
+        face.id = "sbFace";
+        const quem = document.createElement("span");
+        quem.className = "sb-quem";
+        quem.id = "sbQuem";
+        quem.textContent = identity.name || "Sua conta";
+        eu.append(face, quem);
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "sb-recolher";
+        botao.id = "sbRecolher";
+        botao.setAttribute("aria-controls", "tabbar");
+        botao.addEventListener("click", () => setSidebar(!sbMin));
+        const seta = icon("i-seta");
+        const rotulo = document.createElement("span");
+        rotulo.id = "sbRecolherTx";
+        botao.append(seta, rotulo);
+        rodape.append(eu, botao);
+        nav.prepend(brand);
+        nav.append(rodape);
+        paintFace(face, identity.name, identity.photo, "user");
+        paintSidebarToggle();
+    }
+
+    function paintSidebarToggle() {
+        const botao = el("sbRecolher");
+        if (!botao) return;
+        botao.setAttribute("aria-expanded", String(!sbMin));
+        el("sbRecolherTx").textContent = sbMin ? "" : "Recolher menu";
+        botao.setAttribute("aria-label", sbMin ? "Abrir menu" : "Recolher menu");
+        botao.title = sbMin ? "Abrir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)";
+    }
+
+    function setSidebar(min) {
+        sbMin = min;
+        document.documentElement.toggleAttribute("data-sb-min", sbMin);
+        try { localStorage.setItem(SB_KEY, sbMin ? "min" : "max"); } catch { /* ok */ }
+        paintSidebarToggle();
+        // A pílula que desliza sob a aba ativa mede posições: recalcula depois da transição de largura.
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    }
+
+    function applyDesk() {
+        const on = isDesk();
+        const root = document.documentElement;
+        if (root.hasAttribute("data-desk") === on && !on) return;
+        root.toggleAttribute("data-desk", on);
+        root.toggleAttribute("data-sb-min", on && sbMin);
+        if (!role) return;
+        renderTabs();
+        if (current) show(current, { animate: false });
+        document.dispatchEvent(new CustomEvent("tc:desk", { detail: { on } }));
+    }
+    deskQuery.addEventListener("change", applyDesk);
+    document.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b" && isDesk()) {
+            event.preventDefault();
+            setSidebar(!sbMin);
+        }
+    });
 
     function viewFromHash() {
         const name = location.hash.replace(/^#\/?/, "");
@@ -192,16 +289,16 @@
             el("appTitle").textContent = peer.name;
         } else {
             // "Olá, nome" só na tela inicial; nas demais, só o nome da aba (sem repetir o título do conteúdo).
-            const home = current === config.home;
+            const home = current === config.home && !isDesk();
             paintFace(face, identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
             // Na tela inicial (mapa/rota), só a saudação; nas demais, só o nome da aba.
-            el("appSub").textContent = "";
+            el("appSub").textContent = isDesk() ? config.subs?.[current] || "" : "";
             el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[current];
         }
         el("appSub").hidden = !el("appSub").textContent;
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
         // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
-        el("topBell").hidden = pushed || current === "perfil";
+        el("topBell").hidden = pushed || (current === "perfil" && !isDesk());
         document.title = pushed && peer ? peer.name + " | Tá Chegando" : current === config.home ? "Tá Chegando" : config.titles[current] + " | Tá Chegando";
     }
 
@@ -249,6 +346,8 @@
         el("profileRole").textContent = config.label;
         themeColor();
         renderAccount(info);
+        document.documentElement.toggleAttribute("data-desk", isDesk());
+        document.documentElement.toggleAttribute("data-sb-min", isDesk() && sbMin);
         renderTabs();
         identity = { name: "", photo: "" };
         setIdentity({ name: info.name || "Sua conta", photo: info.photo || "" });
@@ -286,6 +385,8 @@
         current = null;
         for (const key of Object.keys(badges)) delete badges[key];
         el("tabbar").replaceChildren();
+        document.documentElement.removeAttribute("data-desk");
+        document.documentElement.removeAttribute("data-sb-min");
         for (const key of Object.keys(peers)) delete peers[key];
         for (const key of Object.keys(contexts)) delete contexts[key];
         el("topBellBadge").hidden = true;
@@ -383,7 +484,7 @@
 
         // arrastar para baixo fecha
         let startY = null;
-        const begin = event => { startY = event.clientY; panel.style.transition = "none"; event.target.setPointerCapture?.(event.pointerId); };
+        const begin = event => { if (document.documentElement.hasAttribute("data-desk")) return; startY = event.clientY; panel.style.transition = "none"; event.target.setPointerCapture?.(event.pointerId); };
         const move = event => { if (startY !== null) panel.style.transform = `translateY(${Math.max(0, event.clientY - startY)}px)`; };
         const end = event => {
             if (startY === null) return;

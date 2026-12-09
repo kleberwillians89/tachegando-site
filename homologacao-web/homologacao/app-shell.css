@@ -461,6 +461,101 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   .folha-painel { bottom: var(--s-6); border-radius: var(--r-xl); }
 }
 
+#adminApoio .cartao { flex-direction: column; align-items: stretch; gap: var(--s-1); }   /* fila da Rede de Apoio: empilhada, também no celular */
+#adminApoio .cartao > b { font: var(--t-title-3); color: var(--c-ink); }
+#adminApoio .cartao > p { font: var(--t-footnote); color: var(--c-text-2); margin: 0; }
+
+/* ---------- painel do Super Admin no computador (≥ 1024 px): sidebar recolhível, cabeçalho de página, conteúdo largo ---------- */
+:root[data-desk] { --sb: 248px; --desk-topo: 84px; }
+:root[data-desk][data-sb-min] { --sb: 72px; }
+:root[data-desk] .tabbar {
+  left: 0; right: auto; top: 0; bottom: 0; width: var(--sb); max-width: none; height: auto; margin: 0; padding: var(--s-4) var(--s-3);
+  flex-direction: column; align-items: stretch; gap: 2px; border-radius: 0; border: 0; border-right: 1px solid var(--c-separator);
+  background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; overflow: hidden;
+  transition: width var(--d-base) var(--ease-out);
+}
+:root[data-desk] .sb-marca { display: grid; gap: var(--s-2); padding: var(--s-1) var(--s-2) var(--s-5); }
+:root[data-desk] .sb-logo { width: 150px; height: auto; display: block; }
+:root[data-desk] .sb-simbolo { display: none; width: 32px; height: 32px; margin: 0 auto; }
+:root[data-desk] .sb-selo { justify-self: start; font: var(--t-caption); color: var(--c-brand-text); background: var(--c-brand-soft); padding: 2px 10px; border-radius: var(--r-pill); }
+:root[data-desk] .tab {
+  flex: none; flex-direction: row; justify-content: flex-start; gap: var(--s-3); min-height: 44px; padding: 0 var(--s-3);
+  border-radius: var(--r-md); font: var(--t-callout); font-weight: 700; white-space: nowrap;
+}
+:root[data-desk] .tab:hover:not([aria-current="page"]) { background: var(--c-surface-2); color: var(--c-text); }
+:root[data-desk] .tab:focus-visible, :root[data-desk] .sb-recolher:focus-visible, :root[data-desk] .sb-eu:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+:root[data-desk] .tab svg { width: 22px; height: 22px; flex: none; }
+:root[data-desk] .tab .badge { position: static; margin-left: auto; box-shadow: none; }
+:root[data-desk] .sb-rodape { margin-top: auto; display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--c-separator); }
+:root[data-desk] .sb-eu { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); border-radius: var(--r-md); text-decoration: none; color: var(--c-text); min-width: 0; }
+:root[data-desk] .sb-eu:hover { background: var(--c-surface-2); }
+:root[data-desk] .sb-eu .vend-avatar { width: 36px; height: 36px; flex: none; }
+:root[data-desk] .sb-quem { font: var(--t-callout); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-desk] .sb-recolher {
+  display: flex; align-items: center; gap: var(--s-3); min-height: 40px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-md);
+  background: none; color: var(--c-text-2); font: var(--t-footnote); font-weight: 700; cursor: pointer;
+}
+:root[data-desk] .sb-recolher:hover { background: var(--c-surface-2); color: var(--c-text); }
+:root[data-desk] .sb-recolher svg { width: 20px; height: 20px; flex: none; transform: rotate(180deg); transition: transform var(--d-base) var(--ease-out); }
+:root[data-desk][data-sb-min] .sb-recolher svg { transform: none; }
+/* recolhida: só ícones */
+:root[data-desk][data-sb-min] .tabbar { padding-left: var(--s-2); padding-right: var(--s-2); }
+:root[data-desk][data-sb-min] .sb-logo, :root[data-desk][data-sb-min] .sb-selo, :root[data-desk][data-sb-min] .tab span:not(.badge),
+:root[data-desk][data-sb-min] .sb-quem, :root[data-desk][data-sb-min] #sbRecolherTx { display: none; }
+:root[data-desk][data-sb-min] .sb-simbolo { display: block; }
+:root[data-desk][data-sb-min] .tab, :root[data-desk][data-sb-min] .sb-recolher, :root[data-desk][data-sb-min] .sb-eu { justify-content: center; padding: 0; }
+:root[data-desk][data-sb-min] .tab .badge { position: absolute; top: 4px; right: 6px; margin: 0; }
+/* cabeçalho de página: faixa fixa ao lado da sidebar, sem vidro */
+:root[data-desk] .topbar {
+  left: var(--sb); height: var(--desk-topo); padding: 0 var(--s-8); align-items: center; background: var(--c-bg-2);
+  border-bottom: 1px solid var(--c-separator); pointer-events: auto; transition: left var(--d-base) var(--ease-out);
+}
+:root[data-desk] .topbar::before { display: none; }
+:root[data-desk] .topbar .topbar-pilula.vidro { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 0; padding: 0; height: auto; max-width: none; flex: 1; border-radius: 0; }
+:root[data-desk] .topbar-avatar, :root[data-desk] .topbar-voltar { display: none; }
+:root[data-desk] .topbar h1 { font: var(--t-large); }
+:root[data-desk] .topbar-sub { order: 2; font: var(--t-callout); }
+:root[data-desk] .topbar-tx { gap: 2px; }
+:root[data-desk] .topbar .topbar-sino.vidro { background: var(--c-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--e-1); }
+:root[data-desk] .shell[data-view="perfil"] .topbar { height: var(--desk-topo); padding: 0 var(--s-8); }
+:root[data-desk] .shell[data-view="perfil"] .topbar > * { display: revert; }
+:root[data-desk] .shell[data-view="perfil"] .tela[data-view="perfil"] { padding-top: var(--s-6); }
+/* conteúdo: ao lado da sidebar, abaixo do cabeçalho, largo */
+:root[data-desk] .telas { left: var(--sb); top: var(--desk-topo); transition: left var(--d-base) var(--ease-out); }
+:root[data-desk] .tela-lista { padding: var(--s-6) var(--s-8) var(--s-10); }
+:root[data-desk] .tela-lista > * { max-width: 1280px; margin-left: 0; margin-right: 0; }
+:root[data-desk] .tela-titulo, :root[data-desk] .tela-sub { display: none; }   /* o título agora vive no cabeçalho de página */
+:root[data-desk] .secao-titulo { margin: var(--s-6) 0 var(--s-3) !important; padding-left: 0; }
+:root[data-desk] .lista { gap: var(--s-3); }
+:root[data-desk] .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+:root[data-desk] .kpi { padding: var(--s-5); }
+:root[data-desk] .kpis .kpi.destaque { grid-column: span 2 !important; }
+:root[data-desk] #adminRecent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root[data-desk] .busca { max-width: 420px; }
+:root[data-desk] #adminApoio { margin-bottom: var(--s-6); }
+:root[data-desk] #adminApoio > .cartao { max-width: 560px; }
+:root[data-desk] #adminApoio .form-acoes { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+/* detalhe do usuário e demais folhas viram painel lateral à direita */
+:root[data-desk] .folha-painel {
+  left: auto; right: 0; top: 0; bottom: 0; margin: 0; width: 460px; max-height: none; border-radius: 0; transform: translateX(100%);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
+}
+:root[data-desk] .folha.aberta .folha-painel { transform: none; }
+:root[data-desk] .folha-alca { display: none; }
+:root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
+/* usuários em tabela */
+.tabela-usuarios { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--c-surface); border-radius: var(--r-card); box-shadow: var(--e-1); overflow: hidden; }
+.tabela-usuarios th { position: sticky; top: 0; z-index: 1; text-align: left; font: var(--t-overline); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-2); background: var(--c-surface-2); padding: var(--s-3) var(--s-4); white-space: nowrap; }
+.tabela-usuarios td { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--c-separator); font: var(--t-callout); color: var(--c-text); vertical-align: middle; }
+.tabela-usuarios tbody tr:hover { background: var(--c-surface-2); }
+.tabela-usuarios .u-quem { display: flex; align-items: center; gap: var(--s-3); border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: inherit; min-width: 0; }
+.tabela-usuarios .u-quem:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; border-radius: var(--r-xs); }
+.tabela-usuarios .u-quem img { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.tabela-usuarios .u-quem b { display: block; font-weight: 800; }
+.tabela-usuarios .u-quem small { display: block; color: var(--c-text-2); font: var(--t-footnote); }
+.tabela-usuarios .u-acoes { text-align: right; white-space: nowrap; }
+.tabela-usuarios .u-sub { color: var(--c-text-2); font: var(--t-footnote); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
@@ -518,6 +613,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .usuario-topo .usuario-meta { justify-content: center; margin-top: var(--s-2); }
 .historico { list-style: none; margin: 0; padding: 0; display: grid; }
 .historico li { display: grid; grid-template-columns: 32px 1fr; gap: var(--s-3); padding-bottom: var(--s-4); position: relative; }
+.historico li:not([data-tipo]) { display: block; color: var(--c-text-2); font: var(--t-callout); }   /* "nenhuma atividade" */
 .historico li:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--c-separator); }
 .historico .h-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--c-surface-2); color: var(--c-ink); }
 .historico .h-ico svg { width: 16px; height: 16px; }
@@ -753,6 +849,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .boot-splash { position: absolute; inset: 0; background: var(--tc-tomate-500, #BB4938); }
 .boot-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; stroke: none; } /* sem o traço global de ícone */
 .boot[data-lento] { background: var(--c-bg); }
+@media (min-width: 1024px) { .boot-splash { display: none; } .boot { background: var(--c-bg); } }  /* computador: sem splash */
 .boot[data-lento] .boot-splash { display: none; }
 .boot-esqueleto { display: none; position: absolute; inset: 0; padding: var(--sa-t) var(--gutter) 0; }
 .boot[data-lento] .boot-esqueleto { display: grid; grid-template-rows: auto 1fr auto; gap: var(--s-4); }

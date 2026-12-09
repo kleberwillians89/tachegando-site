@@ -313,6 +313,64 @@
                 : [emptyState("Ninguém entrou ainda", "Os acessos aparecem aqui assim que alguém fizer login.")]));
         }
 
+        // Computador: usuários em tabela (a mesma linha clicável abre o detalhe no painel lateral).
+        const desk = () => document.documentElement.hasAttribute("data-desk");
+        function th(text, cls = "") { const n = document.createElement("th"); n.scope = "col"; n.textContent = text; if (cls) n.className = cls; return n; }
+        function td(...nodes) { const n = document.createElement("td"); n.append(...nodes); return n; }
+        function row(profile) {
+            const tr = document.createElement("tr");
+            const quem = document.createElement("button");
+            quem.type = "button";
+            quem.className = "u-quem linha-clic";
+            quem.dataset.detailId = profile.id;
+            quem.setAttribute("aria-label", "Ver detalhes de " + profile.name);
+            listen(quem, "click", () => openUser(profile.id));
+            const face = document.createElement("img");
+            face.alt = "";
+            face.src = shell.avatarFallback(profile.name, profile.role === "vendor" ? "vendor" : "user");
+            const texto = document.createElement("span");
+            const nome = document.createElement("b"); nome.textContent = profile.name;
+            const mail = document.createElement("small"); mail.textContent = profile.email;
+            texto.append(nome, mail);
+            quem.append(face, texto);
+            const presenca = profile.onlineSince ? tag("Conectado há " + elapsed(profile.onlineSince), "ok", "i-pino") : tag("Offline", "", "i-pino");
+            const login = document.createElement("span");
+            login.className = "u-sub";
+            login.textContent = profile.lastLogin ? clock.format(profile.lastLogin) : "Ainda não entrou";
+            const sit = [profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok")];
+            const assin = subTag(profile);
+            const acoes = document.createElement("div");
+            acoes.className = "u-acoes";
+            if (profile.role === "vendor") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "btn sm " + (profile.suspended ? "ink" : "perigo");
+                button.textContent = profile.suspended ? "Reativar" : "Suspender";
+                button.setAttribute("aria-label", (profile.suspended ? "Reativar acesso de " : "Suspender acesso de ") + profile.name);
+                button.dataset.profileId = profile.id;
+                button.disabled = busy;
+                listen(button, "click", () => {
+                    if (profile.suspended) changeAccess(profile, false);
+                    else { selected = profile; shell.sheet.open("access", "Suspender " + profile.name); }
+                });
+                acoes.append(button);
+            }
+            tr.append(td(quem), td(roleNames[profile.role]), td(presenca), td(...sit, ...(assin ? [assin] : [])), td(login), td(acoes));
+            return tr;
+        }
+        function tabela(rows) {
+            const table = document.createElement("table");
+            table.className = "tabela-usuarios";
+            const head = document.createElement("thead");
+            const tr = document.createElement("tr");
+            tr.append(th("Usuário"), th("Tipo"), th("Presença"), th("Situação"), th("Último login"), th("", "u-acoes"));
+            head.append(tr);
+            const bodyEl = document.createElement("tbody");
+            bodyEl.append(...rows.map(row));
+            table.append(head, bodyEl);
+            return table;
+        }
+
         function visible() {
             const text = query.trim().toLowerCase();
             return profiles.filter(item => {
@@ -327,7 +385,7 @@
         function renderList() {
             const focusId = body.contains(document.activeElement) ? document.activeElement.dataset.profileId : null;
             const rows = visible();
-            body.replaceChildren(...(rows.length ? rows.map(card)
+            body.replaceChildren(...(rows.length ? (desk() ? [tabela(rows)] : rows.map(card))
                 : [emptyState("Nenhum perfil encontrado", "Ajuste a busca ou o filtro.")]));
             if (focusId) {
                 [...body.querySelectorAll("button[data-profile-id]")]
@@ -356,6 +414,7 @@
             if (selected) changeAccess(selected, true, el("accessReason").value.trim());
         });
         listen(el("accessCancel"), "click", closeForm);
+        listen(document, "tc:desk", () => { renderList(); });
         listen(el("adminSearch"), "input", event => { query = event.target.value; renderList(); });
         listen(el("adminFilters"), "click", event => {
             const button = event.target.closest("[data-filter]");
