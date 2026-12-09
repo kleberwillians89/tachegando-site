@@ -1,6 +1,6 @@
 # Tá Chegando
 
-> Aplicativo que ajuda quem vende em movimento (a pé, de bicicleta, moto, carro, caminhonete ou carrinho) a ser encontrado, e quem procura a ver quem está vendendo por perto e pedir pra ser avisado quando o vendedor chegar. Slogan: "Quem vende circula. Quem procura descobre." Assinatura: "O comércio por perto, mais perto de você."
+> Aplicativo que ajuda quem vende em movimento (a pé, de bicicleta, moto, carro, caminhonete ou carrinho) a ser encontrado, e quem procura a ver quem está vendendo por perto e pedir pra ser avisado quando o vendedor chegar. Slogan: "Quem vende, circula. Quem procura, descobre." Assinatura: "O comércio por perto, mais perto de você."
 
 Responsável pela plataforma: Argo Apps, empresa do Grupo Neo Argo (CNPJ 66.543.238/0001-71).
 
