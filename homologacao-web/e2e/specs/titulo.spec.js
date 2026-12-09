@@ -21,10 +21,3 @@ test("título da aba: marca antes de entrar, na tela inicial e em cada aba, e vo
     await expect(v.locator("#login")).toBeVisible();
     await expect(v).toHaveTitle("Tá Chegando · Teste");
 });
-
-test("título do cadastro muda entre criar conta e entrar", async ({ page }) => {
-    await page.goto("/cadastro.html");
-    await expect(page).toHaveTitle("Criar conta | Tá Chegando");
-    await page.goto("/cadastro.html?modo=entrar");
-    await expect(page).toHaveTitle("Entrar | Tá Chegando");
-});

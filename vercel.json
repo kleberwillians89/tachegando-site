@@ -7,6 +7,10 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/cadastro", "has": [{ "type": "query", "key": "tipo", "value": "apoio" }], "destination": "/app/?perfil=apoio", "permanent": false },
+    { "source": "/cadastro", "has": [{ "type": "query", "key": "modo", "value": "entrar" }], "destination": "/app/", "permanent": false },
+    { "source": "/cadastro", "destination": "/app/?modo=criar", "permanent": false },
+    { "source": "/entrar", "destination": "/app/", "permanent": false },
     {
       "source": "/v2",
       "destination": "/",

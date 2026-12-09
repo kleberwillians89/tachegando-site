@@ -19,6 +19,13 @@
             parents: { conversa: "chamados" },
             inbox: "chamados",
         },
+        support: {
+            label: "Rede de Apoio",
+            home: "empresa",
+            tabs: [["empresa", "Minha empresa", "i-loja"], ["perfil", "Perfil", "i-usuario"]],
+            titles: { empresa: "Minha empresa", perfil: "Perfil" },
+            parents: {},
+        },
         admin: {
             label: "Super Admin",
             home: "inicio",

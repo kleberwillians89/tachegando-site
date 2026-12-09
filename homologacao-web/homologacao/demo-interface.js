@@ -30,6 +30,7 @@
     let sellerTrail = [];
     let disconnectCatalog;
     let disconnectAdmin;
+    let stopAjuda;
     let disconnectPresence;
     let signingIn = false;
     let signingOut = false;
@@ -253,6 +254,13 @@
         el("dashboard").hidden = false;
         endBoot();
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
+        if (details.role === "support") {
+            // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
+            const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
+            applyIdentity();
+            disconnectAdmin = empresaOff;
+            return;
+        }
         disconnectPresence = backend ? backend.startPresence() : watchPresence(session);
         if (isVendor || details.role === "consumer") {
             const tourId = accountClient ? session.user.id : "demo:" + details.role;
@@ -272,11 +280,14 @@
             });
         }
         if (isAdmin) {
-            disconnectAdmin = window.tachegandoAdminUi.connect(session, backend?.admin);
+            const adminUi = window.tachegandoAdminUi.connect(session, backend?.admin);
+            const apoioOff = window.TCApoio?.admin(accountClient);
+            disconnectAdmin = () => { apoioOff?.(); return adminUi?.(); };
             return;
         }
         applyIdentity();
         unwatchPerfil = perfil.watch(() => { applyIdentity(); });
+        if (isVendor) { const ajudaOff = window.TCApoio?.ligarAjuda({ client: accountClient, demo: !accountClient, ler: browserPosition }); stopAjuda = ajudaOff; }
         el("sellerControls").hidden = !isVendor;
         el("buyerControls").hidden = isVendor;
         setJourney("off");
@@ -801,6 +812,8 @@
         disconnectCatalog = undefined;
         disconnectAdmin?.();
         disconnectAdmin = undefined;
+        stopAjuda?.();
+        stopAjuda = undefined;
         try {
             await endingMovement;
             await leavePresence;

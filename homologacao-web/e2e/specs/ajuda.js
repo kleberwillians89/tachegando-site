@@ -3,7 +3,7 @@ async function abrir(context, perfil) {
     await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     const page = await context.newPage();
     const erros = [];
-    page.on("pageerror", e => erros.push(e.message));
+    page.on("pageerror", e => erros.push(e.message + (process.env.STK ? e.stack : "")));
     page.on("console", m => { if (m.type() === "error" && !/Service|scope|tile|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
     await page.route(/tile|openstreetmap|cartocdn/, route => route.abort());
     await page.goto("/homologacao/");
@@ -23,7 +23,7 @@ async function abrirReal(context, estado, espera = "#tabbar") {
     await context.addInitScript(instalarFalso);
     const page = await context.newPage();
     const erros = [];
-    page.on("pageerror", e => erros.push(e.message));
+    page.on("pageerror", e => erros.push(e.message + (process.env.STK ? e.stack : "")));
     page.on("console", m => { if (m.type() === "error" && !/Service|scope|tile|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
     await page.route(/tile|openstreetmap|cartocdn/, route => route.abort());
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>

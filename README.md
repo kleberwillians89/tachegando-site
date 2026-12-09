@@ -1,6 +1,6 @@
 # TáChegando — Site independente
 
-O diretório `novo/` contém o site institucional e o fluxo de cadastro de consumidores e vendedores. Ele é a raiz de publicação configurada na Vercel da Mugô.
+O diretório `novo/` contém o site institucional. O cadastro e o login acontecem dentro do app (`/app`); `/cadastro` e `/entrar` do site só redirecionam para lá. Ele é a raiz de publicação configurada na Vercel da Mugô.
 
 Código originalmente disponibilizado para migração do site `lution-dev/site-tachegando`.
 
@@ -26,9 +26,9 @@ A `/homologacao` usa um shell mobile first, com cara de app: top bar, tab bar po
 
 ## App instalável (PWA) na /homologacao
 
-Somente a `/homologacao` e a tela de login (`/cadastro?modo=entrar`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `homologacao/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `homologacao/instalar-app.js` e `homologacao/instalar-app.css`.
+Somente a `/homologacao` e a tela de entrada do app (`/app`) apontam para o manifesto; o resto do site não muda. Manifesto em `homologacao-web/homologacao/manifest.webmanifest` (`id` e `start_url` `/homologacao`, `scope` `/` para o login ficar dentro do app instalado, tela cheia), service worker mínimo em `homologacao/sw.js` (só tela offline, sem cache de dados) e o aviso de instalação em `homologacao/instalar-app.js` e `homologacao/instalar-app.css`.
 
-- O aviso aparece no `/homologacao` (e, sem sessão, na tela de entrada dele) e na tela de conta do site (`/cadastro`, entrar e criar conta, mas não no retorno do Google), no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
+- O aviso aparece no `/homologacao` (e, sem sessão, na tela de entrada dele) e na tela de entrada do app, no máximo 2 vezes por dispositivo (a 2ª após 7 dias) e nunca com o app já instalado. Android/Chrome usa o diálogo nativo; iOS e demais navegadores mostram o passo a passo.
 - Os eventos de instalação saem por `window.TCPwaTrack` e pelo evento `tc:pwa-event`. A gravação no Supabase ainda depende da migração `pwa_install_events` e do envio desses eventos.
 - A `/homologacao` é publicada com os perfis de teste (vendedor, cliente e Super Admin). Esse modo é local ao navegador e não usa dados reais.
 - A `/homologacao` (antes `/app`) está ativa, mas **não é linkada em nenhum lugar do site** (nem "Entrar", nem rodapé, nem depois do login) e sai com `noindex`. O acesso é só pela URL. O caminho `/homologacao` fica livre para o aplicativo de verdade.
@@ -99,3 +99,7 @@ Hoje os avisos ficam no sino do app. A ideia é que **todos** virem notificaçã
 ## GPS com a tela bloqueada
 
 O código do aplicativo do vendedor está no [repositório do app](https://github.com/EriclesSantos/app-tachegando/tree/entrega/gps-tela-bloqueada). O vendedor inicia a jornada no app e o GPS passa a ser transmitido em segundo plano no Android. O iPhone requer compilação e teste pelo Xcode. A validação de rua deve confirmar que o cliente continua recebendo posições com a tela do vendedor bloqueada e que **Parar GPS** encerra o compartilhamento.
+
+## Cadastro dentro do app
+Fluxo em `homologacao-web/homologacao/` (HTML/CSS/JS puro): `app-entrar.js` (entrar, criar conta, Google, confirmar e-mail), `app-onboarding.js` (escolha do perfil: vender, comprar ou Rede de Apoio, e as etapas de cada um), `app-tour.js` (tour pelas abas, uma vez por conta; "Rever o tour" no Perfil) e `app-apoio.js` (Rede de Apoio: status da candidatura, aba "Minha empresa" com a chave "aceitando novos clientes", botão **Ajuda** do vendedor com empresas mais perto por GPS e WhatsApp, fila de aprovação do Super Admin).
+Banco: migração `supabase/migrations/20261210000000_cadastro_no_app.sql` (tabelas privadas da Rede de Apoio, `app_onboarding`, `app_support_*`, `app_admin_support`). **Só aplicar com o ok explícito do dono.** A lista de áreas (`private.tc_web_apoio_areas`) é provisória e se troca no banco, sem publicar o app. No Supabase Auth, `https://tachegandoapp.com.br/app/**` precisa estar nas Redirect URLs.

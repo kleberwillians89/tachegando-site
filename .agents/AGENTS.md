@@ -4,6 +4,7 @@
 - **Cobrança / Mercado Pago: sempre peça confirmação ao dono antes de qualquer passo que toque nisso.** Isso vale quando o assunto aparecer na conversa e quando formos conectar de verdade. Detalhes na seção "Assinatura" abaixo.
 - **Banco (Supabase do Tá Chegando, projeto `vhnkezwjknwpddqhlnfk`):** mostre o SQL e espere o ok explícito antes de aplicar. Nunca mexa no projeto da Lution.
 - `novo/` (`novo/app`, `novo/homologacao`, `novo/carregamento.css`) é saída do `bash build-web.sh`. Nunca commitar.
+- **Cadastro e login ficam dentro do app** (`app-entrar.js`, `app-onboarding.js`, `app-tour.js`, `app-apoio.js`); `/cadastro` e `/entrar` do site só redirecionam para `/app/`. A migração `20261210000000_cadastro_no_app.sql` (Rede de Apoio e `app_onboarding`) só se aplica com o ok do dono.
 - Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
 - Falar com o dono em português.
 

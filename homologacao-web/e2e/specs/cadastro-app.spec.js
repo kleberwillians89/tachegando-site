@@ -196,3 +196,59 @@ test("tour: aparece depois do cadastro, passa pelas abas, conclui e não volta; 
     await p.keyboard.press("Escape");
     await expect(p.locator(".tour")).toHaveCount(0);
 });
+
+const empresa = extra => ({ company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "(11) 99999-0000", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", radius_km: null, accepting: true, status: "approved", ...extra });
+
+test("Rede de Apoio em verificação: linha do tempo sem abas", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "support_pending", onboarding: "done", apoio: empresa({ status: "pending" }) }), "#apoioStatus");
+    await expect(p.getByRole("heading", { name: "Sua empresa está em verificação" })).toBeVisible();
+    await expect(p.getByText("Em verificação").first()).toBeVisible();
+    await expect(p.getByRole("link", { name: "Falar com a gente" })).toHaveAttribute("href", "/contato");
+    await expect(p.locator("#tabbar")).toBeHidden();
+    expect(p.erros).toEqual([]);
+});
+
+test("Rede de Apoio recusada mostra o recado da equipe", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "support_rejected", onboarding: "done", apoio: empresa({ status: "rejected", review_note: "CNPJ não confere." }) }), "#apoioStatus");
+    await expect(p.getByText("CNPJ não confere.")).toBeVisible();
+});
+
+test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "support", onboarding: "done", me: { id: "u-emp", name: "Contábil Exemplo", email: "e@x.com", meta: {} }, apoio: empresa() }));
+    await expect(p.locator(".tab")).toHaveCount(2);
+    const chave = p.getByRole("switch", { name: /aceitando novos clientes/ });
+    await expect(chave).toHaveAttribute("aria-checked", "true");
+    await chave.click();
+    await expect(p.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(p.getByText("Sua empresa fica fora da lista.")).toBeVisible();
+    expect((await p.chamadas()).find(x => x.name === "app_support_accepting").args).toEqual({ p_on: false });
+    await expect(p.getByText("Como os vendedores te veem")).toBeVisible();
+    expect(p.erros).toEqual([]);
+});
+
+test("vendedor: botão Ajuda escolhe a área e abre o WhatsApp da empresa mais perto", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "vendor", onboarding: "done", me: { id: "u-v", vendorId: "v1", name: "Zé", business: "Pão do Zé", email: "v@x.com", meta: {} },
+        areas: [{ slug: "contabilidade", label: "Contabilidade" }], perto: [{ id: "e1", company_name: "Contábil Exemplo", whatsapp: "(11) 99999-0000", areas: ["Contabilidade"], scope: "brasil", distance_km: 2.3 }] }));
+    await p.click("#topAjuda");
+    await expect(p.getByRole("heading", { name: "Você precisa de ajuda com o quê?" })).toBeVisible();
+    await p.getByRole("button", { name: "Contabilidade" }).click();
+    await expect(p.getByRole("heading", { name: "Mais perto de você" })).toBeVisible();
+    await expect(p.getByText("a 2,3 km")).toBeVisible();
+    const href = await p.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href");
+    expect(href).toBe("https://wa.me/5511999990000?text=" + encodeURIComponent("Oi! Vi vocês no Tá Chegando e preciso de ajuda com contabilidade."));
+});
+
+test("vendedor sem empresa por perto vê a mensagem de rede crescendo", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "vendor", onboarding: "done", me: { id: "u-v", vendorId: "v1", name: "Zé", business: "Pão do Zé", email: "v@x.com", meta: {} }, areas: [{ slug: "seguros", label: "Seguros" }], perto: [] }));
+    await p.click("#topAjuda");
+    await p.getByRole("button", { name: "Seguros" }).click();
+    await expect(p.getByText("A rede está crescendo.")).toBeVisible();
+});
+
+test("admin aprova uma empresa em verificação", async ({ context }) => {
+    const p = await abrirReal(context, contaNova({ role: "admin", onboarding: "done", me: { id: "u-a", name: "Admin", email: "a@x.com", meta: {} }, fila: [{ id: "e1", ...empresa({ status: "pending" }), responsible: "Ana", email: "ana@x.com" }] }));
+    await p.locator(".tab[data-tab=usuarios]").click();
+    await expect(p.getByText("Contábil Exemplo")).toBeVisible();
+    await p.getByRole("button", { name: "Aprovar" }).click();
+    await expect.poll(async () => (await p.chamadas()).filter(x => x.name === "app_admin_support" && x.args.p_action === "approve").length).toBe(1);
+});

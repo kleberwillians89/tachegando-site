@@ -190,3 +190,25 @@
 #reverTour { margin: var(--s-4, 16px); }
 @keyframes tour-sobe { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .tour-cartao { animation: none; } .tour-foco { transition: none; } }
+
+/* ---- Rede de Apoio ---- */
+.onb-linha { list-style: none; margin: var(--s-4, 16px) 0; padding: 0; display: grid; gap: var(--s-4, 16px); }
+.onb-passo { display: grid; grid-template-columns: 32px 1fr; gap: var(--s-3, 12px); }
+.onb-passo p { margin: 2px 0 0; color: var(--c-text); }
+.onb-marca { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c-border); color: var(--c-ink); font-weight: 800; }
+.onb-passo[data-estado="feito"] .onb-marca { background: var(--c-success-soft); color: var(--c-success-text); }
+.onb-passo[data-estado="agora"] .onb-marca { background: var(--c-accent-soft); color: var(--c-warning-text); }
+.apoio-chave { display: flex; align-items: center; gap: var(--s-4, 16px); width: 100%; text-align: left; padding: var(--s-5, 20px); border-radius: var(--r-xl, 24px); border: 2px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; min-height: 88px; }
+.apoio-chave[data-on="1"] { background: var(--c-success-soft); border-color: var(--c-success); }
+.apoio-chave-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--c-border); color: var(--c-ink); flex: none; }
+.apoio-chave[data-on="1"] .apoio-chave-ico { background: var(--c-success); color: #fff; }
+.apoio-chave-ico svg { width: 24px; height: 24px; }
+.apoio-chave-tx { display: grid; gap: 2px; }
+.apoio-chave-tx b { font-family: "Baloo 2", system-ui, sans-serif; font-size: 1.1rem; color: var(--c-ink); }
+.apoio-areas, .apoio-resultado { display: grid; gap: var(--s-3, 12px); }
+.apoio-resultado { margin-bottom: var(--s-3, 12px); }
+.apoio-previa { display: grid; gap: var(--s-2, 8px); margin-top: var(--s-4, 16px); }
+.apoio-previa p, .apoio-resultado p { margin: 0; }
+.topbar-ajuda { margin-left: auto; margin-right: var(--s-2, 8px); min-height: 44px; padding: 0 var(--s-4, 16px); gap: 6px; }
+.topbar-ajuda svg { width: 20px; height: 20px; }
+.shell[data-view="perfil"] .topbar-ajuda, .shell[data-view="conversa"] .topbar-ajuda { display: none; }

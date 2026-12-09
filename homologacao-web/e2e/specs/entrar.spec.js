@@ -20,36 +20,20 @@ async function abrir(page, caminho) {
     await page.goto(caminho);
 }
 
-test("entrar com e-mail e senha leva direto ao aplicativo", async ({ page }) => {
-    await abrir(page, "/cadastro.html?modo=entrar");
-    await page.fill("#login-email", "a@b.com");
-    await page.fill("#login-password", "senha-segura-1");
-    await page.click("#submit-login");
-    await page.waitForURL(/\/app\/?$/);
-    await expect(page.locator("#app")).toBeVisible();
-});
-
-test("olhinho mostra e oculta a senha em todos os campos", async ({ page }) => {
-    await abrir(page, "/cadastro.html");
-    const campos = page.locator("input#password, input#password-confirm");
-    await expect(page.locator(".senha-olho")).toHaveCount(3); // criar (2) + entrar (1)
-    for (const id of ["password", "password-confirm"]) {
-        const campo = page.locator("#" + id);
-        await campo.fill("segredo123");
-        const olho = campo.locator("xpath=following-sibling::button");
-        await expect(campo).toHaveAttribute("type", "password");
-        await olho.click();
-        await expect(campo).toHaveAttribute("type", "text");
-        await expect(olho).toHaveAttribute("aria-label", "Ocultar senha");
-        await olho.click();
-        await expect(campo).toHaveAttribute("type", "password");
-    }
-    void campos;
-    await page.click("#tab-entrar");
-    const login = page.locator("#login-password");
-    await login.locator("xpath=following-sibling::button").click();
-    await expect(login).toHaveAttribute("type", "text");
-});
+// Entrar e criar conta agora acontecem dentro do app: as páginas antigas só redirecionam.
+for (const [caminho, destino] of [
+    ["/cadastro.html", /\/app\/\?modo=criar$/],
+    ["/cadastro.html?modo=entrar", /\/app\/$/],
+    ["/cadastro.html?tipo=apoio", /\/app\/\?perfil=apoio$/],
+    ["/entrar.html", /\/app\/$/],
+]) {
+    test("site: " + caminho + " leva para o app", async ({ page }) => {
+        await page.route(/\/app\/?(\?.*)?$/, route => route.fulfill({ contentType: "text/html", body: "<title>app</title><main id='app'>app</main>" }));
+        await page.goto(caminho);
+        await page.waitForURL(destino);
+        await expect(page.locator("#app")).toBeVisible();
+    });
+}
 
 test("olhinho também na recuperação de senha", async ({ page }) => {
     await abrir(page, "/recuperar.html");

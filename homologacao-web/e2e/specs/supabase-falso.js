@@ -90,6 +90,15 @@ module.exports = function instalar() {
             }
             return ok({ role: estado.role });
         },
+        app_support_status: async () => ok(estado.apoio ?? null),
+        app_support_accepting: async a => { estado.apoio.accepting = a.p_on; return ok(estado.apoio); },
+        app_support_nearby: async a => { log.push({ name: "nearby_args", args: a }); return ok(estado.perto ?? []); },
+        app_admin_support: async a => {
+            if (a.p_action === "list") return ok(estado.fila ?? []);
+            const e = (estado.fila ?? []).find(x => x.id === a.p_data.id);
+            if (e) e.status = a.p_action === "approve" ? "approved" : "rejected";
+            return ok(true);
+        },
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),
         app_begin_map_session: async () => ok(null),
