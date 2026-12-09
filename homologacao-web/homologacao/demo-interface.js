@@ -254,8 +254,17 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         disconnectPresence = backend ? backend.startPresence() : watchPresence(session);
         stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
-        // Assinatura do vendedor: por enquanto só nos perfis de teste (pagamento simulado). Contas reais entram quando o Mercado Pago estiver ligado.
+        // Assinatura do vendedor. Perfis de teste: pagamento simulado. Contas reais: só aparece quando a cobrança está ligada
+        // no servidor (billing_live, que se liga junto com o Mercado Pago); até lá backend.billing() devolve null e nada é mostrado.
         if (isVendor && !backend) stopAssinatura = window.TCAssinaturaUi?.start(session);
+        else if (isVendor) {
+            const quem = session.user.id;
+            backend.billing().then(realApi => {
+                if (!realApi) return;
+                if (session?.user.id !== quem || stopAssinatura || !el("dashboard") || el("dashboard").hidden) { realApi.dispose(); return; }
+                stopAssinatura = window.TCAssinaturaUi?.start(session, realApi);
+            });
+        }
         if (isAdmin) {
             disconnectAdmin = window.tachegandoAdminUi.connect(session, backend?.admin);
             return;

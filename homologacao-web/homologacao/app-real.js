@@ -274,6 +274,37 @@
             },
         };
 
+        // ---------- assinatura (só leitura por enquanto) ----------
+        // Devolve null enquanto a cobrança não estiver ligada no servidor (interruptor billing_live): o app não mostra nada.
+        // Pagar, trocar cartão e cancelar entram quando o Mercado Pago estiver conectado.
+        async function billing() {
+            let first;
+            try { first = await rpc("app_get_billing"); } catch { return null; }
+            if (!first?.live) return null;
+            const soon = () => Promise.reject(Error("O pagamento ainda está sendo ligado. Em breve você assina por aqui."));
+            const toSub = d => ({
+                trialEndsAt: d.trialEndsAt, paidUntil: d.paidUntil || 0, method: d.method ?? null,
+                card: d.payments?.find(p => p.card)?.card ?? null, cancelAt: d.cancelAt ?? null,
+                pix: null, payments: d.payments ?? [], declinedAt: 0,
+            });
+            let last = toSub(first);
+            const watchers = new Set();
+            const refresh = async () => {
+                try { const d = await rpc("app_get_billing"); if (d?.live) last = toSub(d); } catch { /* mantém o último */ }
+                watchers.forEach(callback => callback(last));
+            };
+            const timer = setInterval(refresh, 60_000);
+            return {
+                gateway: "real",
+                status: async () => last,
+                watch(callback) { watchers.add(callback); callback(last); return () => watchers.delete(callback); },
+                historico: async () => last.payments,
+                pagarPix: soon, pagarCartao: soon, trocarCartao: soon, cancelar: soon, reativar: soon,
+                simularPixPago: soon, simular: soon, estenderTeste: soon,
+                dispose() { clearInterval(timer); watchers.clear(); },
+            };
+        }
+
         // ---------- avisos do sino ----------
         const noticeIcons = { call: "i-sino", message: "i-chat", signup: "i-usuarios", access: "i-escudo" };
         const avisos = {
@@ -340,7 +371,7 @@
             cache.clear();
         }
 
-        return { me, conversas, perfil, catalogo, avisos, admin, startPresence, dispose };
+        return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose };
     }
 
     window.TCRealBackend = { create };

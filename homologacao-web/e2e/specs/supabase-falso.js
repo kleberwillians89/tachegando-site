@@ -74,6 +74,7 @@ module.exports = function instalar() {
         tc_web_peer_photo: async () => ok(null),
         app_get_map_markers: async () => ok(estado.markers),
         app_get_map_avatar: async () => ok(null),
+        app_get_billing: async () => ok(estado.billing ?? { live: false }),
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),
         app_begin_map_session: async () => ok(null),

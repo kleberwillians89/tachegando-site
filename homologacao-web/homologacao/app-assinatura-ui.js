@@ -14,9 +14,10 @@
     const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
     const metodoNome = sub => sub.method === "card" && sub.card ? sub.card.brand + " final " + sub.card.last4 : sub.method === "pix" ? "Pix" : "Nenhuma ainda";
 
-    function start(session) {
+    // `realApi`: assinatura de conta real (só existe quando a cobrança está ligada no servidor). Sem ela, o teste usa o simulador.
+    function start(session, realApi) {
         const shell = window.appShell;
-        const api = A.mock(session.user.id);
+        const api = realApi ?? A.mock(session.user.id);
         const events = new AbortController();
         const listen = (node, event, callback) => node.addEventListener(event, callback, { signal: events.signal });
         let sub = null;

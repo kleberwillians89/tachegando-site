@@ -112,3 +112,31 @@ test("/app sem sessão vai para o login do site", async ({ page }) => {
     await page.goto("/app/");
     await page.waitForURL(/cadastro.*modo=entrar/);
 });
+
+const vendedorReal = extra => ({ ...base(), role: "vendor", me: { id: "u-vend", vendorId: "v-1", name: "Thauane", business: "Pães da Thauane" }, markers: [], convs: [], products: [], ...extra });
+
+test("conta real (vendedor): cobrança desligada no servidor, nada de assinatura na tela", async ({ context }) => {
+    const v = await abrirReal(context, vendedorReal({}));
+    await aba(v, "perfil");
+    await expect(v.locator("#profileSub")).toBeHidden();
+    await expect(v.locator("#faixaAssinatura")).toBeHidden();
+    await expect(v.locator("#profileSim")).toBeHidden();
+    expect((await v.chamadas()).some(x => x.name === "app_get_billing")).toBe(true);
+    expect(v.erros).toEqual([]);
+});
+
+test("conta real (vendedor): com a cobrança ligada, o cartão do plano aparece com os dias do servidor", async ({ context }) => {
+    const v = await abrirReal(context, vendedorReal({ billing: { live: true, trialEndsAt: Date.now() + 9.5 * 86_400_000, paidUntil: 0, method: null, cancelAt: null, payments: [] } }));
+    await aba(v, "perfil");
+    await expect(v.locator("#faixaAssinatura")).toBeVisible();
+    await expect(v.locator("#faixaTitulo")).toHaveText("Você está no teste grátis");
+    await expect(v.locator("#faixaDias")).toHaveText("10 dias grátis restantes de 15");
+    await expect(v.locator("#profileSim")).toBeHidden(); // simulador é só do teste
+    await v.click("#faixaBotao");
+    await expect(v.locator("#planoLp")).toBeVisible();
+    // Pagar ainda não está ligado: avisa em vez de fingir.
+    await v.click("#planoAssinar");
+    await v.click("#payPixGerar");
+    await expect(v.locator("#toast")).toContainText("ainda está sendo ligado");
+    expect(v.erros).toEqual([]);
+});

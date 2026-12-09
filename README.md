@@ -72,6 +72,10 @@ O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_av
 
 `homologacao/app-recorte.js` (`TCRecorte.abrir`) enquadra a foto antes de usar, sem biblioteca: arrastar, pinça, roda do mouse e zoom de 1x a 3x, com a imagem sempre cobrindo o quadro. Perfil usa recorte redondo (256 px); fotos de produto usam 4:3 (lado maior 960 px), uma por vez, e cancelar pula só aquela. O cliente também edita nome e foto. Na conta real a foto do cliente depende de `supabase/migrations/20261209010000_foto_cliente.sql` (já aplicado).
 
+## Cobrança em conta real (desligada)
+
+O cartão do plano só aparece para contas reais quando o interruptor `billing_live` (tabela `private.tc_web_config`) estiver ligado, junto com o Mercado Pago. Até lá o app não mostra nada e ninguém é bloqueado. Antes de ligar, **sempre confirmar com o dono**. O passo a passo está em `CLAUDE.md` e o SQL em `supabase/rascunhos/20261209020000_assinatura_leitura.sql` (ainda não aplicado).
+
 ## Assinatura do vendedor (protótipo)
 
 Plano único para vendedores: **R$ 49,90/mês, taxa fixa, sem comissão por venda**, com **15 dias grátis** e pagamento por **Pix ou cartão**. Clientes não pagam nada.
