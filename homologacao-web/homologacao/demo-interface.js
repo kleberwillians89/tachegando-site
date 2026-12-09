@@ -966,6 +966,7 @@
             account: {},
             kind,
             preencher: preenchido ? PREENCHIDO : undefined,
+            cnpjLivre: true, // só no teste: qualquer CNPJ com 14 números passa
             tourId: tipo => "demo:" + tipo,
             areas: async () => AREAS_TESTE,
             salvar: async () => null,

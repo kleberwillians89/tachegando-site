@@ -67,3 +67,15 @@ test("/homologacao não mostra login e senha; 'Entrar na conta' vai para o /app"
     await expect(entrar).toHaveAttribute("href", "/app/");
     await p.screenshot({ path: "/tmp/claude-0/s/965269460609/scratchpad/home.png", fullPage: true });
 });
+
+test("cadastro de teste: aceita qualquer CNPJ de 14 números e avança do passo 1", async ({ context }) => {
+    await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
+    const p = await context.newPage();
+    await p.goto("/homologacao/");
+    await p.click("#demoCadastro");
+    await p.getByRole("button", { name: /Rede de Apoio/ }).click();
+    await p.getByRole("button", { name: /Sou uma empresa/ }).click();
+    await p.fill("#onbCnpj", "12345678000199");
+    await p.click("#onbContinuar");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 5");
+});

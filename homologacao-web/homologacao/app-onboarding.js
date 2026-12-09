@@ -261,7 +261,7 @@
         ],
         validar: () => {
             if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Falta o nome da empresa." };
-            if (!cnpjOk(dados.cnpj)) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
+            if (!(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
             if (!telefoneOk(dados.whatsapp)) return { id: "onbWhats", texto: "Falta o WhatsApp, com DDD." };
             if (limpo(dados.nome).length < 2) return { id: "onbNome", texto: "Escreva o seu nome." };
             return null;
@@ -527,7 +527,7 @@
         const rascunho = lerRascunho();
         kind = id;
         passos = FLUXOS[id]();
-        dados = { areas: [], produtos: [], ...sugestoes(), ...(ctx.preencher?.[id] ?? {}), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}) };
+        dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}), ...(ctx.preencher?.[id] ?? {}) };
         irPara(posicao);
     }
 
