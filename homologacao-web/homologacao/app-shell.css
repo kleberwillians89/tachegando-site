@@ -1139,32 +1139,58 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
   background: color-mix(in srgb, #0D1413 52%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 :root[data-desk] .tela[data-view="perfil"][hidden] { display: none; }
+/* janela compacta de uma coluna: cabeçalho, situação, preferências, ajuda e rodapé com o "Sair" */
 :root[data-desk] .perfil-modal {
-  position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s-6); width: min(920px, 100%); max-width: none !important;
-  padding: var(--s-6); border-radius: var(--r-xl); background: var(--c-bg); box-shadow: var(--e-3, 0 24px 80px rgba(0, 0, 0, 0.35)); align-items: start;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); width: min(560px, 100%); max-width: none !important;
+  padding: var(--s-5); border-radius: var(--r-xl); background: var(--c-bg); box-shadow: var(--e-3, 0 24px 80px rgba(0, 0, 0, 0.35)); align-items: center;
 }
-:root[data-desk] .perfil-col { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
-:root[data-desk] .perfil-fechar { display: grid; position: absolute; top: var(--s-4); right: var(--s-4); width: 36px; height: 36px; background: var(--c-surface-2); z-index: 2; }
-:root[data-desk] .perfil-fechar svg { width: 18px; height: 18px; }
-:root[data-desk] .perfil-cabeca { flex-direction: column; text-align: center; padding: var(--s-8) var(--s-5) var(--s-6); gap: var(--s-3); }
-:root[data-desk] .perfil-cabeca .avatar-grande { width: 96px; height: 96px; }
-:root[data-desk] .perfil-cabeca-tx { justify-items: center; }
+:root[data-desk] .perfil-col { display: contents; }
+:root[data-desk] .perfil-modal > *, :root[data-desk] .perfil-col > * { grid-column: 1 / -1; margin: 0; }
+:root[data-desk] .perfil-fechar { position: absolute; top: calc(var(--s-5) + var(--s-3)); right: calc(var(--s-5) + var(--s-3)); width: 32px; height: 32px; margin: 0; background: rgba(255, 247, 239, 0.18); color: var(--tc-creme); z-index: 2; display: grid; }
+:root[data-desk] .perfil-fechar:hover { background: rgba(255, 247, 239, 0.3); }
+:root[data-desk] .perfil-fechar svg { width: 16px; height: 16px; }
+/* cabeçalho: avatar ao lado do nome, em uma faixa baixa */
+:root[data-desk] .perfil-cabeca { order: 1; flex-direction: row; text-align: left; padding: var(--s-4) calc(var(--s-4) + 40px) var(--s-4) var(--s-4); gap: var(--s-4); }
+:root[data-desk] .perfil-cabeca .avatar-grande { width: 60px; height: 60px; font-size: 1.3rem; }
+:root[data-desk] .perfil-cabeca-tx { justify-items: start; gap: 1px; }
+:root[data-desk] .perfil-cabeca .tela-titulo { display: block; font: var(--t-title-2); }
+:root[data-desk] .perfil-cabeca .selo.no-marca { margin-top: 4px; }
+:root[data-desk] #faixaAssinatura { order: 2; }
+:root[data-desk] #profileBusiness { order: 3; }
+:root[data-desk] #profileBilling { order: 4; }
+/* situação em duas etiquetas pequenas (o tipo de conta já está no selo do cabeçalho) */
+:root[data-desk] #profileAccount { order: 5; display: flex; flex-wrap: wrap; gap: var(--s-2); background: none; box-shadow: none; border-radius: 0; padding: 0; }
+:root[data-desk] #profileAccount .linha { flex: none; width: auto; min-height: 30px; padding: 0 var(--s-3); gap: 6px; border-radius: var(--r-pill); background: var(--c-surface-2); font: var(--t-footnote); }
+:root[data-desk] #profileAccount .linha:first-child, :root[data-desk] #profileAccount .linha-ico { display: none; }
+:root[data-desk] #profileAccount .linha-tx { color: var(--c-text-2); flex: none; }
+:root[data-desk] #profileAccount .linha-valor { color: var(--c-ink); font-weight: 700; margin: 0; }
+:root[data-desk] #profileAccount .linha + .linha { border: 0; }
+/* títulos de seção sem caixa alta */
+:root[data-desk] .perfil-col .secao-titulo { order: 6; margin: var(--s-2) 0 calc(var(--s-1) * -1) !important; padding: 0; text-transform: none; letter-spacing: 0; font: var(--t-callout); font-weight: 800; color: var(--c-ink); }
+:root[data-desk] .perfil-col .secao-titulo ~ .secao-titulo, :root[data-desk] .perfil-col .secao-titulo ~ #profileSim .secao-titulo { order: 8; }
+:root[data-desk] .perfil-col-b > .secao-titulo:first-child { padding-right: 0; }
 :root[data-desk] .perfil-col .grupo { margin-top: 0 !important; }
-:root[data-desk] .perfil-col .secao-titulo { margin: var(--s-4) 0 0 !important; padding-left: 0; }
-:root[data-desk] .perfil-col-b { padding-top: var(--s-1); }
-:root[data-desk] .perfil-col-b > .secao-titulo:first-child { margin-top: 0 !important; }
-:root[data-desk] .perfil-col .linha { min-height: 52px; padding: 0 var(--s-4); }
+:root[data-desk] .perfil-col .linha { min-height: 44px; padding: 0 var(--s-4); }
 :root[data-desk] .perfil-col .linha:hover:not(.linha-tema) { background: var(--c-surface-2); }
-:root[data-desk] .perfil-col .linha-ico { width: 30px; height: 30px; border-radius: 8px; }
-:root[data-desk] .perfil-sair { order: 0; }
-:root[data-desk] .perfil-col .rodape-versao { order: 0; text-align: left; margin: var(--s-2) 0 0; }
-:root[data-desk] #profileSim { order: 0; }
-:root[data-desk] .perfil-col .segmentado { max-width: 360px; }
+:root[data-desk] .perfil-col .linha-ico { width: 28px; height: 28px; border-radius: 8px; }
+/* preferências: aparência numa linha só (rótulo à esquerda, seletor à direita) */
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(1) { order: 7; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(1) > :not(.linha-tema):not(.segmentado) { grid-column: 1 / -1; }
+:root[data-desk] .perfil-col .linha-tema { border: 0; }
+:root[data-desk] .perfil-col .segmentado { max-width: none; margin: 0 var(--s-3) 0 0; }
+/* ajuda: dois por linha, sem seta */
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { order: 9; display: grid; grid-template-columns: 1fr 1fr; }
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) .linha { border-top: 0; }
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) .linha-seta { display: none; }
+:root[data-desk] #profileSim { order: 10; }
+/* rodapé: versão à esquerda, "Sair da conta" à direita */
+:root[data-desk] .perfil-col .rodape-versao { order: 11; grid-column: 1; text-align: left; margin: 0; font: var(--t-caption); color: var(--c-text-3); }
+:root[data-desk] .perfil-sair { order: 12; grid-column: 2; background: none; box-shadow: none; border-radius: 0; }
+:root[data-desk] .perfil-sair .linha { min-height: 36px; padding: 0 var(--s-3); gap: var(--s-2); border-radius: var(--r-pill); color: var(--c-danger-text); font: var(--t-footnote); font-weight: 800; }
+:root[data-desk] .perfil-sair .linha:hover { background: var(--c-danger-soft); }
+:root[data-desk] .perfil-sair .linha-ico { background: none; width: 20px; height: 20px; }
 :root[data-desk] .tabbar { z-index: 40; }
-@media (max-width: 899px) {
-  :root[data-desk] .perfil-modal { grid-template-columns: 1fr; }
-  :root[data-desk] .perfil-cabeca { padding-top: var(--s-6); }
-}
+@media (max-width: 640px) { :root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { grid-template-columns: 1fr; } }
 
 /* Visão geral: um só cartão-resumo (agora + período) no lugar de uma fileira de cartões */
 :root[data-desk] #adminKpis { display: none; }
@@ -1186,8 +1212,6 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
   .resumo-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
 }
-:root[data-desk] .perfil-cabeca .tela-titulo { display: block; }
-:root[data-desk] .perfil-col-b > .secao-titulo:first-child { padding-right: 48px; }
 
 /* Rede de Apoio (Super Admin): cartão que abre o cadastro completo, e a decisão dentro */
 .apoio-ver { display: grid; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-sm); }
