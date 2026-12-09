@@ -169,3 +169,15 @@ test("@desktop registro de uso: instalação do app vira app_track só com campo
     const c = (await a.chamadas()).find(x => x.name === "app_track");
     expect(c.args).toEqual({ p_kind: "pwa_install", p_meta: { platform: "android" } });
 });
+
+test("@desktop dica do gráfico do lado direito continua escura (não herda o esqueleto)", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    const g = page.locator("#painelVisao svg.grafico").first();
+    await expect(g).toBeVisible();
+    const bb = await g.boundingBox();
+    await page.mouse.move(bb.x + bb.width * 0.92, bb.y + bb.height * 0.5);
+    const dica = page.locator("#painelVisao .graf-dica:not([hidden])");
+    await expect(dica).toBeVisible();
+    await expect(dica).not.toHaveClass(/\besq\b/);
+    expect(await dica.evaluate(d => getComputedStyle(d).backgroundImage)).toBe("none");
+});

@@ -146,7 +146,7 @@
                 for (const [cor, nome, valor] of linhas) { const row = h("span"); if (cor) { const sw = h("i"); sw.style.background = cor; row.append(sw); } row.append(document.createTextNode(nome + ": "), h("strong", "", valor)); d.append(row); }
                 d.hidden = false;
                 d.style.left = xPct + "%";
-                d.classList.toggle("esq", xPct > 60);
+                d.classList.toggle("a-esquerda", xPct > 60);
             },
             esconde() { d.hidden = true; },
         };

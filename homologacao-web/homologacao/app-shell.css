@@ -622,9 +622,9 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   position: absolute; top: 4px; transform: translateX(10px); z-index: 3; min-width: 150px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md);
   background: var(--c-ink-fill); color: var(--c-on-ink); box-shadow: var(--e-2); font: var(--t-footnote); display: grid; gap: 2px; pointer-events: none;
 }
-.graf-dica.esq { transform: translateX(calc(-100% - 10px)); }
+.graf-dica.a-esquerda { transform: translateX(calc(-100% - 10px)); }
 .graf-dica b { font-weight: 800; text-transform: capitalize; }
-.graf-dica span { display: flex; align-items: center; gap: 6px; }
+.graf-dica span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .graf-dica span i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .graf-legenda { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-4); margin: 0 0 var(--s-2); padding: 0; font: var(--t-footnote); color: var(--c-text); }
 .graf-legenda li { display: flex; align-items: center; gap: 6px; }
