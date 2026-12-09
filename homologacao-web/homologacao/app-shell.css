@@ -1139,58 +1139,109 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
   background: color-mix(in srgb, #0D1413 52%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 :root[data-desk] .tela[data-view="perfil"][hidden] { display: none; }
-/* janela compacta de uma coluna: cabeçalho, situação, preferências, ajuda e rodapé com o "Sair" */
+/* ---------- Perfil no computador: janela de conta ----------
+   Superfície neutra e seções separadas por linhas finas; a cor da marca fica só no avatar e no selo.
+   O destaque é a escolha de aparência com miniaturas do próprio app em cada tema. */
+.tema-amostra, .perfil-conta-titulo { display: none; }
 :root[data-desk] .perfil-modal {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); width: min(560px, 100%); max-width: none !important;
-  padding: var(--s-5); border-radius: var(--r-xl); background: var(--c-bg); box-shadow: var(--e-3, 0 24px 80px rgba(0, 0, 0, 0.35)); align-items: center;
+  --pm-x: var(--s-6);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; width: min(520px, 100%); max-width: none !important;
+  padding: 0; overflow: hidden; border-radius: var(--r-xl); background: var(--c-surface);
+  box-shadow: 0 0 0 1px var(--c-separator), 0 32px 90px -20px rgba(13, 20, 19, 0.45);
 }
 :root[data-desk] .perfil-col { display: contents; }
-:root[data-desk] .perfil-modal > *, :root[data-desk] .perfil-col > * { grid-column: 1 / -1; margin: 0; }
-:root[data-desk] .perfil-fechar { position: absolute; top: calc(var(--s-5) + var(--s-3)); right: calc(var(--s-5) + var(--s-3)); width: 32px; height: 32px; margin: 0; background: rgba(255, 247, 239, 0.18); color: var(--tc-creme); z-index: 2; display: grid; }
-:root[data-desk] .perfil-fechar:hover { background: rgba(255, 247, 239, 0.3); }
-:root[data-desk] .perfil-fechar svg { width: 16px; height: 16px; }
-/* cabeçalho: avatar ao lado do nome, em uma faixa baixa */
-:root[data-desk] .perfil-cabeca { order: 1; flex-direction: row; text-align: left; padding: var(--s-4) calc(var(--s-4) + 40px) var(--s-4) var(--s-4); gap: var(--s-4); }
-:root[data-desk] .perfil-cabeca .avatar-grande { width: 60px; height: 60px; font-size: 1.3rem; }
-:root[data-desk] .perfil-cabeca-tx { justify-items: start; gap: 1px; }
-:root[data-desk] .perfil-cabeca .tela-titulo { display: block; font: var(--t-title-2); }
-:root[data-desk] .perfil-cabeca .selo.no-marca { margin-top: 4px; }
-:root[data-desk] #faixaAssinatura { order: 2; }
+:root[data-desk] .perfil-modal > *, :root[data-desk] .perfil-col > * { grid-column: 1 / -1; margin: 0 !important; }
+:root[data-desk] .perfil-col > [hidden] { display: none !important; }
+/* fechar */
+:root[data-desk] .perfil-fechar {
+  position: absolute; top: var(--s-5); right: var(--s-5); z-index: 2; display: grid; place-items: center; width: 32px; height: 32px; margin: 0 !important;
+  border-radius: 50%; background: transparent; color: var(--c-text-2); box-shadow: none;
+}
+:root[data-desk] .perfil-fechar:hover { background: var(--c-surface-2); color: var(--c-ink); }
+:root[data-desk] .perfil-fechar svg { width: 18px; height: 18px; }
+/* cabeçalho: quem está logado */
+:root[data-desk] .perfil-cabeca {
+  order: 1; display: flex; flex-direction: row; align-items: center; gap: var(--s-4); text-align: left;
+  padding: var(--s-6) calc(var(--pm-x) + 40px) var(--s-5) var(--pm-x); border-radius: 0; background: none; color: var(--c-ink); box-shadow: none;
+}
+:root[data-desk] .perfil-cabeca .avatar-grande { width: 56px; height: 56px; background: var(--c-brand); color: var(--c-on-brand); font-size: 1.25rem; box-shadow: 0 0 0 4px var(--c-brand-soft); }
+:root[data-desk] .perfil-cabeca .avatar-grande svg { color: var(--c-on-brand); }
+:root[data-desk] .perfil-cabeca-tx { display: grid; gap: 2px; justify-items: start; min-width: 0; }
+:root[data-desk] .perfil-cabeca .tela-titulo { display: block; font: var(--t-title-2); color: var(--c-ink) !important; }
+:root[data-desk] .perfil-cabeca p { font: var(--t-footnote); color: var(--c-text-2); opacity: 1; }
+:root[data-desk] .perfil-cabeca .selo.no-marca { margin-top: 6px; background: var(--c-brand-soft); color: var(--c-brand-text); }
+/* blocos que só aparecem para vendedor (assinatura, editar perfil) */
+:root[data-desk] #faixaAssinatura { order: 2; margin: 0 var(--pm-x) var(--s-4) !important; }
+:root[data-desk] #profileBusiness, :root[data-desk] #profileBilling { margin: 0 var(--pm-x) var(--s-3) !important; }
 :root[data-desk] #profileBusiness { order: 3; }
 :root[data-desk] #profileBilling { order: 4; }
-/* situação em duas etiquetas pequenas (o tipo de conta já está no selo do cabeçalho) */
-:root[data-desk] #profileAccount { order: 5; display: flex; flex-wrap: wrap; gap: var(--s-2); background: none; box-shadow: none; border-radius: 0; padding: 0; }
-:root[data-desk] #profileAccount .linha { flex: none; width: auto; min-height: 30px; padding: 0 var(--s-3); gap: 6px; border-radius: var(--r-pill); background: var(--c-surface-2); font: var(--t-footnote); }
-:root[data-desk] #profileAccount .linha:first-child, :root[data-desk] #profileAccount .linha-ico { display: none; }
-:root[data-desk] #profileAccount .linha-tx { color: var(--c-text-2); flex: none; }
-:root[data-desk] #profileAccount .linha-valor { color: var(--c-ink); font-weight: 700; margin: 0; }
-:root[data-desk] #profileAccount .linha + .linha { border: 0; }
-/* títulos de seção sem caixa alta */
-:root[data-desk] .perfil-col .secao-titulo { order: 6; margin: var(--s-2) 0 calc(var(--s-1) * -1) !important; padding: 0; text-transform: none; letter-spacing: 0; font: var(--t-callout); font-weight: 800; color: var(--c-ink); }
-:root[data-desk] .perfil-col .secao-titulo ~ .secao-titulo, :root[data-desk] .perfil-col .secao-titulo ~ #profileSim .secao-titulo { order: 8; }
-:root[data-desk] .perfil-col-b > .secao-titulo:first-child { padding-right: 0; }
-:root[data-desk] .perfil-col .grupo { margin-top: 0 !important; }
-:root[data-desk] .perfil-col .linha { min-height: 44px; padding: 0 var(--s-4); }
-:root[data-desk] .perfil-col .linha:hover:not(.linha-tema) { background: var(--c-surface-2); }
-:root[data-desk] .perfil-col .linha-ico { width: 28px; height: 28px; border-radius: 8px; }
-/* preferências: aparência numa linha só (rótulo à esquerda, seletor à direita) */
-:root[data-desk] .perfil-col-b > .grupo:nth-of-type(1) { order: 7; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-:root[data-desk] .perfil-col-b > .grupo:nth-of-type(1) > :not(.linha-tema):not(.segmentado) { grid-column: 1 / -1; }
-:root[data-desk] .perfil-col .linha-tema { border: 0; }
-:root[data-desk] .perfil-col .segmentado { max-width: none; margin: 0 var(--s-3) 0 0; }
-/* ajuda: dois por linha, sem seta */
-:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { order: 9; display: grid; grid-template-columns: 1fr 1fr; }
-:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) .linha { border-top: 0; }
-:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) .linha-seta { display: none; }
-:root[data-desk] #profileSim { order: 10; }
-/* rodapé: versão à esquerda, "Sair da conta" à direita */
-:root[data-desk] .perfil-col .rodape-versao { order: 11; grid-column: 1; text-align: left; margin: 0; font: var(--t-caption); color: var(--c-text-3); }
-:root[data-desk] .perfil-sair { order: 12; grid-column: 2; background: none; box-shadow: none; border-radius: 0; }
-:root[data-desk] .perfil-sair .linha { min-height: 36px; padding: 0 var(--s-3); gap: var(--s-2); border-radius: var(--r-pill); color: var(--c-danger-text); font: var(--t-footnote); font-weight: 800; }
-:root[data-desk] .perfil-sair .linha:hover { background: var(--c-danger-soft); }
-:root[data-desk] .perfil-sair .linha-ico { background: none; width: 20px; height: 20px; }
+/* seções: título discreto, linha fina em cima */
+:root[data-desk] .perfil-col .secao-titulo {
+  padding: var(--s-4) var(--pm-x) var(--s-2) !important; border-top: 1px solid var(--c-separator);
+  font: var(--t-footnote) !important; font-weight: 700 !important; letter-spacing: 0; text-transform: none; color: var(--c-text-2) !important;
+}
+:root[data-desk] .perfil-col .grupo { background: none; box-shadow: none; border-radius: 0; padding: 0 var(--s-3); }
+:root[data-desk] .perfil-col .linha { min-height: 40px; padding: 0 var(--s-3); border: 0 !important; border-radius: var(--r-md); gap: var(--s-3); font: var(--t-callout); }
+:root[data-desk] .perfil-col a.linha:hover, :root[data-desk] .perfil-col button.linha:hover { background: var(--c-surface-2); }
+:root[data-desk] .perfil-col .linha-ico { width: 20px; height: 20px; background: none; color: var(--c-text-2); border-radius: 0; }
+:root[data-desk] .perfil-col .linha-ico svg { width: 18px; height: 18px; }
+:root[data-desk] .perfil-col .linha-seta { width: 16px; height: 16px; opacity: 0; transition: opacity var(--d-fast); }
+:root[data-desk] .perfil-col .linha:hover .linha-seta { opacity: 0.6; }
+/* aparência: três miniaturas do app */
+:root[data-desk] .perfil-col-b > .secao-titulo:first-of-type { order: 5; }
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(1) { order: 6; padding-bottom: var(--s-4); }
+:root[data-desk] .perfil-col .linha-tema { display: none; }
+:root[data-desk] #themeChoice { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin: 0 var(--s-3); padding: 0; background: none; border-radius: 0; }
+:root[data-desk] #themeChoice .seg-pilula { display: none; }
+:root[data-desk] #themeChoice button {
+  height: auto; display: grid; gap: var(--s-2); padding: 0; border-radius: 0; background: none !important; box-shadow: none !important;
+  color: var(--c-text-2); font: var(--t-footnote); font-weight: 700; text-align: left;
+}
+:root[data-desk] #themeChoice button[aria-checked="true"] { color: var(--c-ink); }
+:root[data-desk] #themeChoice button:focus-visible { outline: none; }
+:root[data-desk] #themeChoice button:focus-visible .tema-amostra { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+:root[data-desk] .tema-amostra {
+  --a-fundo: #FBF3EA; --a-lado: #F3E6D8; --a-cartao: #FFFFFF; --a-linha: #E6D6C6; --a-marca: #C24A36;
+  position: relative; display: block; height: 72px; border-radius: var(--r-md); overflow: hidden; background: var(--a-fundo);
+  box-shadow: 0 0 0 1px var(--c-separator); transition: box-shadow var(--d-fast);
+}
+:root[data-desk] [data-tema="dark"] .tema-amostra { --a-fundo: #1C1A1B; --a-lado: #232122; --a-cartao: #2B2829; --a-linha: #3A3637; --a-marca: #E06A55; }
+:root[data-desk] [data-tema="auto"] .tema-amostra { background: linear-gradient(135deg, #FBF3EA 50%, #1C1A1B 50%); }
+:root[data-desk] [data-tema="auto"] .tema-amostra i { display: none; }
+:root[data-desk] .tema-amostra i { position: absolute; display: block; border-radius: 4px; }
+:root[data-desk] .tema-amostra i:nth-child(1) { left: 0; top: 0; bottom: 0; width: 22%; border-radius: 0; background: var(--a-lado); }
+:root[data-desk] .tema-amostra i:nth-child(1)::after { content: ""; position: absolute; left: 25%; top: 10px; width: 50%; height: 6px; border-radius: 3px; background: var(--a-marca); }
+:root[data-desk] .tema-amostra i:nth-child(2) { left: 30%; right: 8%; top: 12px; height: 7px; background: var(--a-linha); }
+:root[data-desk] .tema-amostra i:nth-child(3) { left: 30%; right: 8%; top: 26px; bottom: 10px; background: var(--a-cartao); box-shadow: 0 0 0 1px var(--a-linha); }
+:root[data-desk] #themeChoice button:hover .tema-amostra { box-shadow: 0 0 0 1px var(--c-text-3); }
+:root[data-desk] #themeChoice button[aria-checked="true"] .tema-amostra { box-shadow: 0 0 0 2px var(--c-ink); }
+:root[data-desk] #profileLocation { margin-top: var(--s-3); }
+/* conta: rótulo e valor */
+:root[data-desk] .perfil-conta-titulo { display: block; order: 7; }
+:root[data-desk] #profileAccount { order: 8; padding-bottom: var(--s-3); }
+:root[data-desk] #profileAccount .linha:first-child { display: none; }
+:root[data-desk] #profileAccount .linha-ico { display: none; }
+:root[data-desk] #profileAccount .linha-tx { color: var(--c-text-2); }
+:root[data-desk] #profileAccount .linha-valor { margin-left: auto; color: var(--c-ink); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+:root[data-desk] #profileAccount .linha:nth-child(2) .linha-valor::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-success); }
+/* ajuda */
+:root[data-desk] .perfil-col-b > .secao-titulo:nth-of-type(2) { order: 9; }
+:root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { order: 10; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-1); padding-bottom: var(--s-4); }
+:root[data-desk] #profileSim { order: 11; padding-bottom: var(--s-3); }
+:root[data-desk] #profileSim .grupo { padding: 0 var(--pm-x); }
+/* rodapé: faixa própria com versão e "Sair" */
+:root[data-desk] .perfil-col .rodape-versao, :root[data-desk] .perfil-col .grupo.perfil-sair { order: 12; background: var(--c-bg); border-top: 1px solid var(--c-separator); align-self: stretch; }
+:root[data-desk] .perfil-col .grupo.perfil-sair { order: 13; }
+:root[data-desk] .perfil-col .rodape-versao { grid-column: 1; display: flex; align-items: center; padding: 0 var(--pm-x); font: var(--t-caption); color: var(--c-text-3); text-align: left; }
+:root[data-desk] .perfil-col .grupo.perfil-sair { grid-column: 2; padding: var(--s-3) var(--s-5) var(--s-3) 0 !important; border-radius: 0; }
+:root[data-desk] .perfil-sair .linha {
+  min-height: 36px; padding: 0 var(--s-4); gap: var(--s-2); border-radius: var(--r-pill); background: var(--c-surface);
+  box-shadow: 0 0 0 1px var(--c-separator); color: var(--c-ink); font: var(--t-footnote); font-weight: 800;
+}
+:root[data-desk] .perfil-sair .linha:hover { background: var(--c-danger-soft); color: var(--c-danger-text); box-shadow: 0 0 0 1px transparent; }
+:root[data-desk] .perfil-sair .linha-ico { width: 16px; height: 16px; color: inherit; }
+:root[data-desk] .perfil-sair .linha-ico svg { width: 16px; height: 16px; }
 :root[data-desk] .tabbar { z-index: 40; }
-@media (max-width: 640px) { :root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { grid-template-columns: 1fr; } }
 
 /* Visão geral: um só cartão-resumo (agora + período) no lugar de uma fileira de cartões */
 :root[data-desk] #adminKpis { display: none; }
