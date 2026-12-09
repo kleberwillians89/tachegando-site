@@ -41,6 +41,8 @@
     <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="i-usuarios" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
     <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-tendencia" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-atividade" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
     <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -207,6 +209,7 @@
           <h1 id="appTitle">Mapa</h1>
         </div>
       </div>
+      <div class="topbar-painel" id="painelAcoes" hidden></div>
       <button type="button" class="btn claro topbar-ajuda" id="topAjuda" hidden><svg><use href="#i-ajuda"/></svg>Ajuda</button>
       <button type="button" class="icone-btn topbar-sino vidro" id="topBell" aria-label="Avisos" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
     </header>
@@ -329,6 +332,7 @@
         <h2 class="tela-titulo" id="inicioTitulo">Agora na rede</h2>
         <p class="tela-sub">Atualiza a cada 3 segundos.</p>
         <div class="kpis" id="adminKpis"></div>
+        <div class="painel" id="painelVisao"></div>
         <h3 class="secao-titulo">Último acesso</h3>
         <div class="lista" id="adminRecent"></div>
       </section>
@@ -350,6 +354,11 @@
         <p id="adminStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="adminProfiles"></div>
       </section>
+
+      <!-- Telas de dados do painel dos sócios (admin, computador) -->
+      <section class="tela tela-lista tela-painel" data-view="crescimento" aria-label="Crescimento" hidden><div class="painel" id="painelCrescimento"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="uso" aria-label="Uso da rede" hidden><div class="painel" id="painelUso"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="rede" aria-label="Mapa e categorias" hidden><div class="painel" id="painelRede"></div></section>
 
       <!-- Acesso pausado por falta de pagamento: cobre as abas do vendedor, menos o Perfil -->
       <section class="tela tela-bloqueio" id="acessoPausado" aria-labelledby="bloqueioTitulo" hidden>
@@ -707,6 +716,7 @@
   <script src="/homologacao/app-onboarding.js"></script>
   <script src="/homologacao/app-tour.js"></script>
   <script src="/homologacao/app-apoio.js"></script>
+  <script src="/homologacao/app-painel.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>
   <script src="/homologacao/app-motion.js" defer></script>

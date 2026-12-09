@@ -282,7 +282,8 @@
         if (isAdmin) {
             const adminUi = window.tachegandoAdminUi.connect(session, backend?.admin);
             const apoioOff = window.TCApoio?.admin(accountClient);
-            disconnectAdmin = () => { apoioOff?.(); return adminUi?.(); };
+            const painelOff = window.TCPainel?.connect(session, backend?.admin);
+            disconnectAdmin = () => { apoioOff?.(); painelOff?.(); return adminUi?.(); };
             return;
         }
         applyIdentity();

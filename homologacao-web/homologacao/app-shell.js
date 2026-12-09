@@ -30,8 +30,14 @@
             label: "Super Admin",
             home: "inicio",
             tabs: [["inicio", "Visão geral", "i-grafico"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
-            titles: { inicio: "Visão geral", usuarios: "Usuários", perfil: "Perfil" },
-            subs: { inicio: "A rede agora, atualizada a cada 3 segundos.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", perfil: "Sua conta e preferências." },
+            // No computador entram as telas de dados dos sócios.
+            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
+            deskOnly: ["crescimento", "uso", "rede"],
+            titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", usuarios: "Usuários", perfil: "Perfil" },
+            subs: {
+                inicio: "A rede agora e o resumo do período.", crescimento: "Quem está entrando e se chega a usar.", uso: "Quanto a rede é usada, todo dia.",
+                rede: "Onde, em quê e com quem a rede circula.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", perfil: "Sua conta e preferências.",
+            },
             parents: {},
         },
     };
@@ -121,7 +127,7 @@
 
     const shell = () => el("dashboard");
     const views = () => [...document.querySelectorAll(".telas > [data-view]")];
-    const allowed = view => !!role && (ROLES[role].titles[view] !== undefined);
+    const allowed = view => !!role && (ROLES[role].titles[view] !== undefined) && !(ROLES[role].deskOnly?.includes(view) && !isDesk());
 
     function icon(id) {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -139,7 +145,8 @@
 
     function renderTabs() {
         const nav = el("tabbar");
-        nav.replaceChildren(...ROLES[role].tabs.map(([view, label, ic]) => {
+        const lista = isDesk() && ROLES[role].deskTabs ? ROLES[role].deskTabs : ROLES[role].tabs;
+        nav.replaceChildren(...lista.map(([view, label, ic]) => {
             const a = document.createElement("a");
             a.className = "tab";
             a.href = "#/" + view;
@@ -167,11 +174,9 @@
         simbolo.alt = "Tá Chegando";
         simbolo.src = "/marca/simbolo-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
         simbolo.width = 32; simbolo.height = 32;
-        const selo = document.createElement("span");
-        selo.className = "sb-selo";
-        selo.textContent = ROLES[role].label;
-        brand.append(logo, simbolo, selo);
+        brand.append(logo, simbolo);
         for (const tab of nav.querySelectorAll(".tab")) tab.title = tab.textContent;
+        // Rodapé: avatar + nome e, embaixo, o selo do papel.
         const rodape = document.createElement("div");
         rodape.className = "sb-rodape";
         const eu = document.createElement("a");
@@ -183,22 +188,25 @@
         face.id = "sbFace";
         const quem = document.createElement("span");
         quem.className = "sb-quem";
-        quem.id = "sbQuem";
-        quem.textContent = identity.name || "Sua conta";
+        const nome = document.createElement("b");
+        nome.id = "sbQuem";
+        nome.textContent = identity.name || "Sua conta";
+        const selo = document.createElement("span");
+        selo.className = "sb-selo";
+        selo.textContent = ROLES[role].label;
+        quem.append(nome, selo);
         eu.append(face, quem);
+        rodape.append(eu);
+        // Recolher: sem botão fixo; uma aba discreta na borda da sidebar aparece ao passar o mouse (ou Ctrl+B).
         const botao = document.createElement("button");
         botao.type = "button";
-        botao.className = "sb-recolher";
+        botao.className = "sb-borda";
         botao.id = "sbRecolher";
         botao.setAttribute("aria-controls", "tabbar");
         botao.addEventListener("click", () => setSidebar(!sbMin));
-        const seta = icon("i-seta");
-        const rotulo = document.createElement("span");
-        rotulo.id = "sbRecolherTx";
-        botao.append(seta, rotulo);
-        rodape.append(eu, botao);
+        botao.append(icon("i-seta"));
         nav.prepend(brand);
-        nav.append(rodape);
+        nav.append(rodape, botao);
         paintFace(face, identity.name, identity.photo, "user");
         paintSidebarToggle();
     }
@@ -207,7 +215,6 @@
         const botao = el("sbRecolher");
         if (!botao) return;
         botao.setAttribute("aria-expanded", String(!sbMin));
-        el("sbRecolherTx").textContent = sbMin ? "" : "Recolher menu";
         botao.setAttribute("aria-label", sbMin ? "Abrir menu" : "Recolher menu");
         botao.title = sbMin ? "Abrir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)";
     }
@@ -229,7 +236,8 @@
         root.toggleAttribute("data-sb-min", on && sbMin);
         if (!role) return;
         renderTabs();
-        if (current) show(current, { animate: false });
+        if (current && !allowed(current)) go(ROLES[role].home, { replace: true });
+        else if (current) show(current, { animate: false });
         document.dispatchEvent(new CustomEvent("tc:desk", { detail: { on } }));
     }
     deskQuery.addEventListener("change", applyDesk);

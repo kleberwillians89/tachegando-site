@@ -322,6 +322,7 @@
             let todas = [];
             try { todas = await api.areas(); } catch { todas = []; }
             if (!ativo) return;
+            document.dispatchEvent(new CustomEvent("tc:apoio-fila", { detail: { pendentes: lista.filter(x => x.status === "pending").length } }));
             const f = h("div", "filtros"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtrar empresas");
             for (const k of Object.keys(NOMES)) {
                 const b = h("button", "filtro", NOMES[k] + " (" + lista.filter(x => x.status === k).length + ")");

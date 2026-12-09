@@ -308,6 +308,7 @@
                 kpi("Suspensos", suspended.length),
                 ...(Object.keys(subs).length ? subKpis() : [])
             );
+            window.TCPainel?.definirPendencias({ suspensos: suspended.length, atraso: profiles.filter(item => subs[item.id]?.st.atraso || subs[item.id]?.st.bloqueado).length });
             const recent = profiles.filter(item => item.lastLogin).sort((a, b) => b.lastLogin - a.lastLogin).slice(0, 5);
             el("adminRecent").replaceChildren(...(recent.length ? recent.map(card)
                 : [emptyState("Ninguém entrou ainda", "Os acessos aparecem aqui assim que alguém fizer login.")]));
