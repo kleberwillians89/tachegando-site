@@ -11,7 +11,7 @@ module.exports = function instalar() {
 
     async function pilot(action, d = {}) {
         switch (action) {
-            case "profile": return ok({ user_id: estado.me.id, role: estado.role, vendor_id: estado.me.vendorId ?? null, name: estado.me.name, business_name: estado.me.business ?? null });
+            case "profile": return ok({ user_id: estado.me.id, role: estado.role, vendor_id: estado.me.vendorId ?? null, name: estado.me.name, business_name: estado.me.business ?? null, category: estado.me.category ?? null, onboarding: estado.onboarding ?? "done" });
             case "presence": case "leave": return ok(action === "presence" ? true : null);
             case "chat_call": {
                 if (!estado.markers.some(m => m.vendor_id === d.vendor)) return erro("O vendedor está indisponível no mapa.", "42501");
@@ -75,6 +75,21 @@ module.exports = function instalar() {
         app_get_map_markers: async () => ok(estado.markers),
         app_get_map_avatar: async () => ok(null),
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
+        // Cadastro dentro do app: o "Concluir" grava o perfil escolhido (mesmo contrato do banco).
+        app_support_areas: async () => ok(estado.areas ?? [{ slug: "contabilidade", label: "Contabilidade" }, { slug: "oficina-mecanica", label: "Oficina mecânica" }]),
+        app_onboarding: async a => {
+            const d = a.p_data ?? {};
+            if (estado.falhaOnboarding) return erro(estado.falhaOnboarding, "22023");
+            if (a.p_kind === "consumer") { estado.me.name = d.name; estado.onboarding = "done"; }
+            else if (a.p_kind === "vendor") {
+                if (!d.products?.length) return erro("Invalid initial catalogue", "22023");
+                estado.role = "vendor"; estado.me.vendorId = "v-novo"; estado.me.name = d.name; estado.me.business = d.business_name; estado.onboarding = "done";
+            } else if (a.p_kind === "support") {
+                estado.role = "support_pending"; estado.me.name = d.name; estado.onboarding = "done";
+                estado.apoio = { ...d, status: "pending", accepting: true };
+            }
+            return ok({ role: estado.role });
+        },
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),
         app_begin_map_session: async () => ok(null),
@@ -84,9 +99,19 @@ module.exports = function instalar() {
 
     window.__fakeClient = () => ({
         auth: {
-            getSession: async () => ({ data: { session: { access_token: "x" } }, error: null }),
-            getUser: async () => ({ data: { user: { id: estado.me.id, email: "real@exemplo.com", email_confirmed_at: "2026-01-01" } }, error: null }),
-            signOut: async () => ({ error: null }),
+            getSession: async () => ({ data: { session: estado.semSessao ? null : { access_token: "x" } }, error: null }),
+            getUser: async () => ({ data: { user: { id: estado.me.id, email: estado.me.email ?? "real@exemplo.com", email_confirmed_at: "2026-01-01", user_metadata: estado.me.meta ?? {} } }, error: null }),
+            signInWithPassword: async args => {
+                log.push({ name: "signInWithPassword", args: { email: args.email } });
+                if (args.password === "errada") return { data: {}, error: { message: "Invalid login credentials", status: 400 } };
+                estado.semSessao = false; estado.me.email = args.email;
+                return { data: { user: { id: estado.me.id } }, error: null };
+            },
+            signUp: async args => { log.push({ name: "signUp", args: JSON.parse(JSON.stringify(args)) }); return { data: { user: { id: "u-novo" }, session: null }, error: null }; },
+            resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
+            resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
+            setSession: async () => ({ error: null }),
+            signOut: async () => { estado.semSessao = true; return { error: null }; },
         },
         rpc: async (name, args) => {
             log.push({ name, args: JSON.parse(JSON.stringify(args ?? {})) });

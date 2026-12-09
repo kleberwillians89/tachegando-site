@@ -6,6 +6,7 @@
     const demoAccess = document.body.dataset.demoAccess === "enabled";
     const demoProfiles = el("demoProfiles");
     if (demoProfiles) demoProfiles.hidden = !demoAccess;
+    if (el("testeBloco")) el("testeBloco").hidden = !demoAccess;
     let session;
     let movement;
     let mapTimer;
@@ -253,6 +254,11 @@
         endBoot();
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         disconnectPresence = backend ? backend.startPresence() : watchPresence(session);
+        if (isVendor || details.role === "consumer") {
+            const tourId = accountClient ? session.user.id : "demo:" + details.role;
+            window.TCTour?.botaoRever(details.role, tourId);
+            window.TCTour?.iniciarSePendente(details.role, tourId);
+        }
         stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
         // Assinatura do vendedor. Perfis de teste: pagamento simulado. Contas reais: só aparece quando a cobrança está ligada
         // no servidor (billing_live, que se liga junto com o Mercado Pago); até lá backend.billing() devolve null e nada é mostrado.
@@ -331,12 +337,8 @@
         error.hidden = true;
         try {
             const result = await request();
-            if (!result) {
-                // Sem sessão: no teste, mostra a escolha de perfil; no app de verdade, o login do site já está abrindo.
-                if (demoAccess) revealLogin();
-                else setTimeout(() => { if (!session) revealLogin(); }, 4000);
-                return;
-            }
+            if (!result) { revealLogin(); return; } // sem sessão: entrar ou criar conta, aqui mesmo
+            if (result.pendente) return;           // conta sem perfil pronto: o cadastro já está na tela
             if (!result.ok) {
                 api.clearProfile();
                 const detail = await result.json();
@@ -771,12 +773,10 @@
             }
         });
     })();
-    // Sem sessão o /homologacao vai para o login do site, exceto quando o aviso de instalação
-    // (instalar-app.js) ainda vai aparecer: aí mostramos a tela de entrada com o aviso por cima.
+    // Sem sessão: mostra a tela de entrada do app (e, se ainda couber, o aviso de instalar o app por cima).
     function goToLogin() {
-        // A dica de instalar o app aparece no lugar do redirecionamento: tira o carregamento da frente.
-        if (window.TCInstallHint?.hold()) { revealLogin(); return; }
-        location.replace("/cadastro?modo=entrar");
+        window.TCInstallHint?.hold();
+        revealLogin();
     }
 
     async function signOut(message = "") {
@@ -845,23 +845,43 @@
         el("mapRadar").hidden = true;
         el("buyerVendorName").textContent = "Procurando vendedores";
         window.appShell.setContext("mapa", null);
-        if (!demoAccess && !message) goToLogin();
+        window.TCEntrar?.reiniciar();
+        if (!message) window.TCInstallHint?.hold();
     }
     el("signOut").addEventListener("click", async () => {
         const ok = await window.appShell.confirm({ title: "Sair da conta?", text: "Se você estiver compartilhando a rota, ela será encerrada.", ok: "Sair" });
         if (ok) signOut();
     });
 
+    // Para onde vai uma conta que acabou de entrar: abas, cadastro (escolha do perfil e etapas) ou status da Rede de Apoio.
+    function destinoDaConta(account) {
+        if (account.role === "admin") return null;
+        if (account.role === "vendor_incomplete") return { tipo: "cadastro", kind: "vendor" };
+        if (account.onboarding === "pending") return { tipo: "cadastro", kind: null };
+        if (account.role === "consumer" && !String(account.name ?? "").trim()) return { tipo: "cadastro", kind: "consumer" };
+        if (account.role === "support_pending" || account.role === "support_rejected") return { tipo: "apoio" };
+        return null;
+    }
+
+    function mostrarCadastro(client, account, user, destino) {
+        el("login").hidden = true;
+        const recomecar = () => signIn(restoreAccountOrDemo);
+        if (destino.tipo === "apoio") window.TCApoio.abrirStatus({ client, user, account, recarregar: recomecar });
+        else window.TCOnboarding.abrir({ client, user, account, kind: destino.kind, concluir: recomecar });
+        endBoot();
+    }
+
     async function restoreAccountOrDemo() {
         const config = window.TCRealConfig;
-        if (!config?.enabled || !window.supabase?.createClient) {
+        const client = window.TCEntrar?.client();
+        if (!config?.enabled || !client) {
             if (demoAccess) return api.restoreSession();
             throw new Error("Não foi possível carregar o login. Recarregue a página e tente novamente.");
         }
 
-        const client = window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
-            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
-        });
+        // Voltando de um link do e-mail (confirmação) ou do Google: guarda a sessão antes de ler o perfil.
+        const aviso = await window.TCEntrar.consumirLink();
+        if (aviso) window.TCEntrar.aviso(aviso);
         const { data: stored, error: sessionError } = await client.auth.getSession();
         if (sessionError) throw new Error("Não foi possível recuperar sua sessão. Entre novamente.");
         if (!stored?.session) {
@@ -879,8 +899,15 @@
             await client.auth.signOut({ scope: "local" });
             throw new Error(profileError.message);
         }
-        if (profileError || account?.user_id !== identity.user.id ||
-            !["vendor", "consumer", "admin"].includes(account.role)) {
+        if (profileError || account?.user_id !== identity.user.id) {
+            throw new Error("Não foi possível validar seu perfil. Revise seu cadastro para continuar.");
+        }
+        const destino = destinoDaConta(account);
+        if (destino) {
+            mostrarCadastro(client, account, identity.user, destino);
+            return { pendente: true };
+        }
+        if (!["vendor", "consumer", "admin", "support"].includes(account.role)) {
             throw new Error("Não foi possível validar seu perfil. Revise seu cadastro para continuar.");
         }
 
@@ -901,6 +928,27 @@
         backend = window.TCRealBackend.create(client, account, { onFatal: message => signOut(message) });
         perfil = backend.perfil;
     }
+
+    // Entrou pela tela de entrada (e-mail e senha, ou Google): lê o perfil e segue.
+    document.addEventListener("tc:sessao", () => signIn(restoreAccountOrDemo));
+
+    // Só no /homologacao: "Conta nova" passa pelo cadastro inteiro, com dados de exemplo (nada vai para o banco).
+    const AREAS_TESTE = [["contabilidade", "Contabilidade"], ["advocacia", "Advocacia"], ["marketing", "Marketing"], ["seguros", "Seguros"], ["planos-de-saude", "Planos de saúde"], ["oficina-mecanica", "Oficina mecânica"]]
+        .map(([slug, label]) => ({ slug, label }));
+    el("demoCadastro")?.addEventListener("click", () => {
+        el("login").hidden = true;
+        window.TCOnboarding.abrir({
+            user: { id: "teste-conta-nova", email: "novo@tachegando.test", user_metadata: {} },
+            account: {},
+            tourId: tipo => "demo:" + tipo,
+            areas: async () => AREAS_TESTE,
+            salvar: async () => null,
+            concluir: tipo => {
+                if (tipo === "support") window.TCApoio?.abrirStatus({ demo: true, recarregar: () => signIn(() => api.signInProfile("consumer")) });
+                else signIn(() => api.signInProfile(tipo));
+            },
+        });
+    });
 
     signIn(restoreAccountOrDemo);
 })();

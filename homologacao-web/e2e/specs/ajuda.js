@@ -17,7 +17,7 @@ module.exports = { abrir, aba };
 
 // Abre o app como CONTA REAL (servidor falso em memória): ver supabase-falso.js.
 const instalarFalso = require("./supabase-falso");
-async function abrirReal(context, estado) {
+async function abrirReal(context, estado, espera = "#tabbar") {
     await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     await context.addInitScript(dados => { window.__falso = dados; }, estado);
     await context.addInitScript(instalarFalso);
@@ -29,7 +29,7 @@ async function abrirReal(context, estado) {
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>
         route.fulfill({ contentType: "application/javascript", body: "window.supabase = { createClient: () => window.__fakeClient() };" }));
     await page.goto("/app/");
-    await page.locator("#tabbar").waitFor();
+    await page.locator(espera).waitFor();
     page.erros = erros;
     page.chamadas = () => page.evaluate(() => window.__rpc);
     return page;

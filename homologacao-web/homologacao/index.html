@@ -13,7 +13,7 @@
   <link rel="manifest" href="/homologacao/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="tachegando-map-tiles" content="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org">
   <meta name="robots" content="noindex, nofollow">
   <title>Tá Chegando · Teste</title>
   <link rel="icon" href="/favicon.svg">
@@ -24,6 +24,7 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="/homologacao/ds-tokens.css">
   <link rel="stylesheet" href="/homologacao/app-shell.css">
+  <link rel="stylesheet" href="/homologacao/app-onboarding.css">
   <link rel="stylesheet" href="/homologacao/instalar-app.css">
 </head>
 <body class="app" data-demo-access=enabled>
@@ -66,6 +67,11 @@
     <symbol id="i-pix" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h3v3m3 0v3h-3m-3 0v-3"/></symbol>
     <symbol id="i-presente" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8c-1-3-4-4.5-5-3s1 3 5 3Zm0 0c1-3 4-4.5 5-3s-1 3-5 3Z"/></symbol>
     <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-olho-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 4.1-5M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-predio" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M2 21h20M8 8h2M8 12h2M8 16h2"/></symbol>
+    <symbol id="i-boia" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></symbol>
+    <symbol id="i-email" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
   </svg>
 
   <!-- Tela de entrada -->
@@ -101,28 +107,80 @@
       <h1>Quem vende <span class="sublinhado">circula</span>.<br>Quem procura <span class="sublinhado">descobre</span>.</h1>
     </section>
     <section class="entrada-folha">
-      <p class="sobretitulo">Escolha um perfil para testar</p>
-      <div class="perfis-teste" aria-label="Contas de homologação" id="demoProfiles" hidden>
-        <button type="button" class="perfil-teste" data-profile="consumer">
-          <span class="perfil-ico ink"><svg><use href="#i-mapa"/></svg></span>
-          <span class="perfil-tx"><b>Cliente</b><small>Veja quem está vendendo perto e chame no chat</small></span>
-          <svg class="perfil-seta"><use href="#i-seta"/></svg>
-        </button>
-        <button type="button" class="perfil-teste" data-profile="vendor">
-          <span class="perfil-ico brand"><svg><use href="#i-bike"/></svg></span>
-          <span class="perfil-tx"><b>Vendedor</b><small>Compartilhe a rota, atenda chamados e cuide dos produtos</small></span>
-          <svg class="perfil-seta"><use href="#i-seta"/></svg>
-        </button>
-        <button type="button" class="perfil-teste" data-profile="admin">
-          <span class="perfil-ico grafite"><svg><use href="#i-escudo"/></svg></span>
-          <span class="perfil-tx"><b>Super Admin</b><small>Presença, acessos e suspensão de vendedores</small></span>
-          <svg class="perfil-seta"><use href="#i-seta"/></svg>
-        </button>
+      <div class="acesso" id="acessoConta" data-modo="entrar">
+        <div class="acesso-cab">
+          <h2 id="acessoTitulo">Que bom te ver de volta</h2>
+          <p id="acessoSub">Entre para continuar.</p>
+        </div>
+        <button type="button" class="btn claro cheio acesso-google" id="acessoGoogle"><img src="/img/google-g.png" alt="" width="20" height="20">Continuar com o Google</button>
+        <p class="acesso-ou" aria-hidden="true"><span>ou</span></p>
+        <form class="form-app" id="acessoForm" novalidate>
+          <label class="campo" for="acessoEmail"><span>E-mail</span><input id="acessoEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" maxlength="254"></label>
+          <label class="campo" for="acessoSenha"><span>Senha</span>
+            <span class="senha-campo"><input id="acessoSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="Sua senha"><button type="button" class="senha-olho" id="acessoOlho" aria-label="Mostrar senha" aria-pressed="false"><svg><use href="#i-olho"/></svg></button></span>
+            <small id="acessoDica" hidden>Use pelo menos 8 caracteres.</small>
+          </label>
+          <label class="check" id="acessoTermosLinha" hidden><input type="checkbox" id="acessoTermos"><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a>.</span></label>
+          <p id="acessoMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+          <button type="submit" class="btn brand cheio" id="acessoEnviar">Entrar</button>
+        </form>
+        <button type="button" class="link-btn" id="acessoEsqueci">Esqueci minha senha</button>
+        <p class="acesso-troca"><span id="acessoTrocaTx">Ainda não tem conta?</span> <button type="button" class="link-btn forte" id="acessoTroca">Criar conta</button></p>
       </div>
-      <p class="entrada-nota">Os dados de teste ficam só neste navegador.</p>
-      <a class="btn ink cheio" href="/cadastro?modo=entrar">Entrar com minha conta</a>
+
+      <div class="acesso acesso-confirme" id="acessoConfirme" hidden>
+        <span class="confirme-ico" aria-hidden="true"><svg><use href="#i-email"/></svg></span>
+        <h2>Confira seu e-mail</h2>
+        <p>Enviamos um link para <b id="confirmeEmail"></b>. Toque nele para ativar sua conta e voltar para o app.</p>
+        <p class="acesso-nota">Não achou? Olhe também no spam. Se você já tem conta, é só entrar.</p>
+        <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+        <button type="button" class="btn claro cheio" id="confirmeReenviar">Reenviar e-mail</button>
+        <button type="button" class="link-btn forte" id="confirmeVoltar">Usar outro e-mail</button>
+      </div>
+
+      <div class="teste-bloco" id="testeBloco" hidden>
+        <p class="sobretitulo">Só para teste</p>
+        <div class="perfis-teste" aria-label="Contas de homologação" id="demoProfiles" hidden>
+          <button type="button" class="perfil-teste" data-profile="consumer">
+            <span class="perfil-ico ink"><svg><use href="#i-mapa"/></svg></span>
+            <span class="perfil-tx"><b>Cliente</b><small>Veja quem está vendendo perto e chame no chat</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" data-profile="vendor">
+            <span class="perfil-ico brand"><svg><use href="#i-bike"/></svg></span>
+            <span class="perfil-tx"><b>Vendedor</b><small>Compartilhe a rota, atenda chamados e cuide dos produtos</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" data-profile="admin">
+            <span class="perfil-ico grafite"><svg><use href="#i-escudo"/></svg></span>
+            <span class="perfil-tx"><b>Super Admin</b><small>Presença, acessos e suspensão de vendedores</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" id="demoCadastro">
+            <span class="perfil-ico brand"><svg><use href="#i-mais"/></svg></span>
+            <span class="perfil-tx"><b>Conta nova</b><small>Passe pelo cadastro: perfil, etapas e tour</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+        </div>
+        <p class="entrada-nota">Os dados de teste ficam só neste navegador.</p>
+      </div>
       <p id="loginError" class="entrada-erro" role="alert" hidden></p>
     </section>
+  </main>
+
+  <!-- Cadastro dentro do app: escolha do perfil, etapas e status (app-onboarding.js, app-apoio.js) -->
+  <main id="onboarding" class="onb" hidden>
+    <header class="onb-topo">
+      <button type="button" class="icone-btn" id="onbVoltar" aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
+      <div class="onb-prog" id="onbProg" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+      <button type="button" class="link-btn" id="onbSair">Sair</button>
+    </header>
+    <section class="onb-corpo" id="onbCorpo" tabindex="-1"></section>
+    <footer class="onb-rodape" id="onbRodape">
+      <p id="onbErro" class="entrada-erro" role="alert" hidden></p>
+      <button type="button" class="btn brand cheio" id="onbContinuar">Continuar</button>
+      <button type="button" class="btn claro cheio" id="onbSecundario" hidden></button>
+    </footer>
   </main>
 
   <!-- App -->
@@ -624,6 +682,9 @@
   <script src="/homologacao/app-assinatura-ui.js"></script>
   <script src="/homologacao/instalar-app.js"></script>
   <script src="/homologacao/app-recorte.js"></script>
+  <script src="/homologacao/app-entrar.js"></script>
+  <script src="/homologacao/app-onboarding.js"></script>
+  <script src="/homologacao/app-tour.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>
   <script src="/homologacao/app-motion.js" defer></script>

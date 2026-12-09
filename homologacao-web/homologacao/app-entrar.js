@@ -1,0 +1,303 @@
+/* Tá Chegando · entrar e criar conta dentro do app.
+ * Cuida da tela #login: e-mail e senha, criar conta, Google, esqueci a senha, reenviar o e-mail e o retorno
+ * dos links (confirmação de e-mail e Google). Depois de entrar, avisa o app com o evento "tc:sessao".
+ * O cliente do Supabase é um só (TCEntrar.client) e é o mesmo que o app usa para o resto. */
+(() => {
+    const el = id => document.getElementById(id);
+    const config = window.TCRealConfig;
+    // Todo link que volta para o app (confirmação de e-mail, Google) cai no /app/.
+    const APP_URL = location.origin + "/app/";
+    const GOOGLE_STORE = "tc:google-oauth:v1";
+    const GOOGLE_PENDING = "tc:google-login-pending:v1";
+    const GOOGLE_ERRO = "Não deu pra entrar com o Google. Tente de novo ou use e-mail e senha.";
+    const LINK_VENCIDO = "Esse link venceu ou já foi usado. Entre com seu e-mail e senha ou crie a conta de novo.";
+
+    let client;
+    let googleClient;
+    let busy = false;
+    let modo = "entrar";
+    let cooldown = 0;
+    let cooldownTimer;
+
+    function getClient() {
+        if (client) return client;
+        if (!config?.enabled || !config.supabaseUrl || !config.publishableKey || !window.supabase?.createClient) return null;
+        client = window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+        });
+        return client;
+    }
+
+    // ---------- mensagens ----------
+    function msg(text, erro = false, id = "acessoMsg") {
+        const node = el(id);
+        if (!node) return;
+        node.hidden = !text;
+        node.textContent = text || "";
+        node.dataset.erro = String(erro);
+    }
+    function legivel(error) {
+        const m = String(error?.message || "").toLowerCase();
+        if (m.includes("email not confirmed")) return "Falta confirmar seu e-mail. Toque no link que enviamos.";
+        if (m.includes("invalid login credentials")) return "E-mail ou senha não conferem.";
+        if (m.includes("rate limit") || m.includes("too many") || error?.status === 429) return "Muitas tentativas. Espere um pouco e tente de novo.";
+        if (m.includes("password") && (m.includes("weak") || m.includes("least"))) return "Essa senha é fraca. Use pelo menos 8 caracteres, com letras e números.";
+        if (m.includes("network") || m.includes("fetch")) return "Sem conexão agora. Confira a internet e tente de novo.";
+        return "Não foi possível agora. Confira os dados e tente de novo.";
+    }
+    function ocupado(flag) {
+        busy = flag;
+        for (const id of ["acessoEnviar", "acessoGoogle", "acessoEsqueci", "acessoTroca"]) { if (el(id)) el(id).disabled = flag; }
+        el("acessoEnviar")?.setAttribute("aria-busy", String(flag));
+    }
+
+    // ---------- telas: entrar / criar / confirme ----------
+    function mostrarModo(novo) {
+        modo = novo;
+        const criar = novo === "criar";
+        el("acessoConta").dataset.modo = novo;
+        el("acessoTitulo").textContent = criar ? "Crie sua conta" : "Que bom te ver de volta";
+        el("acessoSub").textContent = criar ? "Leva menos de 2 minutos." : "Entre para continuar.";
+        el("acessoEnviar").textContent = criar ? "Criar conta" : "Entrar";
+        el("acessoSenha").autocomplete = criar ? "new-password" : "current-password";
+        el("acessoSenha").placeholder = criar ? "Crie uma senha" : "Sua senha";
+        el("acessoDica").hidden = !criar;
+        el("acessoTermosLinha").hidden = !criar;
+        el("acessoEsqueci").hidden = criar;
+        el("acessoTrocaTx").textContent = criar ? "Já tem conta?" : "Ainda não tem conta?";
+        el("acessoTroca").textContent = criar ? "Entrar" : "Criar conta";
+        msg("");
+    }
+    function mostrarConfirme(email) {
+        el("acessoConta").hidden = true;
+        el("acessoConfirme").hidden = false;
+        el("confirmeEmail").textContent = email;
+        msg("", false, "confirmeMsg");
+        esfriar(60);
+    }
+    function voltarDoConfirme() {
+        el("acessoConfirme").hidden = true;
+        el("acessoConta").hidden = false;
+        mostrarModo("criar");
+        el("acessoEmail").focus();
+    }
+    function esfriar(segundos) {
+        clearInterval(cooldownTimer);
+        cooldown = segundos;
+        const botao = el("confirmeReenviar");
+        const pintar = () => {
+            botao.disabled = cooldown > 0;
+            botao.textContent = cooldown > 0 ? "Reenviar e-mail (" + cooldown + " s)" : "Reenviar e-mail";
+        };
+        pintar();
+        cooldownTimer = setInterval(() => { cooldown -= 1; pintar(); if (cooldown <= 0) clearInterval(cooldownTimer); }, 1000);
+    }
+    // Volta a tela de entrada ao estado inicial (depois de sair da conta).
+    function reiniciar() {
+        el("acessoConfirme").hidden = true;
+        el("acessoConta").hidden = false;
+        el("acessoSenha").value = "";
+        el("acessoSenha").type = "password";
+        pintarOlho();
+        mostrarModo("entrar");
+    }
+
+    function pintarOlho() {
+        const visivel = el("acessoSenha").type === "text";
+        const botao = el("acessoOlho");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", visivel ? "#i-olho-off" : "#i-olho");
+        svg.append(use);
+        botao.replaceChildren(svg);
+        botao.setAttribute("aria-label", visivel ? "Ocultar senha" : "Mostrar senha");
+        botao.setAttribute("aria-pressed", String(visivel));
+    }
+
+    const avisarSessao = () => document.dispatchEvent(new CustomEvent("tc:sessao"));
+    const emailValido = valor => /^\S+@\S+\.\S+$/.test(valor);
+
+    // ---------- e-mail e senha ----------
+    async function enviar(event) {
+        event.preventDefault();
+        if (busy) return;
+        const c = getClient();
+        if (!c) { msg("O login não está disponível agora. Recarregue a página.", true); return; }
+        const email = el("acessoEmail").value.trim();
+        const senha = el("acessoSenha").value;
+        if (!emailValido(email)) { msg("Confira o e-mail. Parece que falta alguma coisa.", true); el("acessoEmail").focus(); return; }
+        if (modo === "entrar") {
+            if (!senha) { msg("Digite a sua senha.", true); el("acessoSenha").focus(); return; }
+            ocupado(true);
+            msg("Entrando…");
+            try {
+                const { error } = await c.auth.signInWithPassword({ email, password: senha });
+                if (error) throw error;
+                el("acessoSenha").value = "";
+                msg("");
+                avisarSessao();
+            } catch (error) {
+                msg(legivel(error), true);
+            } finally {
+                ocupado(false);
+            }
+            return;
+        }
+        if (senha.length < 8) { msg("A senha precisa ter pelo menos 8 caracteres.", true); el("acessoSenha").focus(); return; }
+        if (senha.length > 128) { msg("A senha pode ter até 128 caracteres.", true); return; }
+        if (!el("acessoTermos").checked) { msg("Para criar a conta, aceite os Termos e a Privacidade.", true); return; }
+        ocupado(true);
+        msg("Criando sua conta…");
+        try {
+            // Sem "role": quem escolhe o perfil é a pessoa, na próxima tela.
+            const { data, error } = await c.auth.signUp({
+                email, password: senha,
+                options: { emailRedirectTo: APP_URL, data: { registration_contract: "app-v1" } },
+            });
+            if (error) throw error;
+            el("acessoSenha").value = "";
+            msg("");
+            if (data?.session) avisarSessao(); // confirmação por e-mail desligada no projeto: já entra
+            else mostrarConfirme(email);
+        } catch (error) {
+            msg(legivel(error), true);
+        } finally {
+            ocupado(false);
+        }
+    }
+
+    async function esqueci() {
+        if (busy) return;
+        const c = getClient();
+        const email = el("acessoEmail").value.trim();
+        if (!c) return;
+        if (!emailValido(email)) { msg("Escreva seu e-mail acima e toque de novo em “Esqueci minha senha”.", true); el("acessoEmail").focus(); return; }
+        ocupado(true);
+        try {
+            const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: config.recoveryUrl });
+            if (error) throw error;
+            msg("Se esse e-mail tiver conta, enviamos um link para criar uma senha nova.");
+        } catch (error) {
+            msg(legivel(error), true);
+        } finally {
+            ocupado(false);
+        }
+    }
+
+    async function reenviar() {
+        const c = getClient();
+        if (!c || cooldown > 0) return;
+        try {
+            const { error } = await c.auth.resend({ type: "signup", email: el("confirmeEmail").textContent, options: { emailRedirectTo: APP_URL } });
+            if (error) throw error;
+            msg("Pronto, mandamos outro e-mail.", false, "confirmeMsg");
+            esfriar(60);
+        } catch (error) {
+            msg(legivel(error), true, "confirmeMsg");
+        }
+    }
+
+    // ---------- Google ----------
+    // O verificador PKCE fica num cliente à parte, só neste navegador, para não misturar com os links de e-mail.
+    function clienteGoogle() {
+        googleClient ??= window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
+            auth: { flowType: "pkce", storage: sessionStorage, storageKey: GOOGLE_STORE, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+        });
+        return googleClient;
+    }
+    function limparGoogle() {
+        try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); } catch { /* sem armazenamento */ }
+    }
+    async function entrarComGoogle() {
+        if (busy || !getClient()) return;
+        ocupado(true);
+        msg("Abrindo o Google…");
+        try {
+            const resposta = await fetch(config.supabaseUrl + "/auth/v1/settings", { headers: { apikey: config.publishableKey }, cache: "no-store" });
+            if (!resposta.ok) throw new Error();
+            const ajustes = await resposta.json();
+            if (ajustes.external?.google !== true) {
+                msg("O login com Google ainda não está disponível. Use e-mail e senha.", true);
+                ocupado(false);
+                return;
+            }
+            const { data, error } = await clienteGoogle().auth.signInWithOAuth({
+                provider: "google",
+                options: { redirectTo: APP_URL, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
+            });
+            if (error || !data?.url) throw new Error();
+            sessionStorage.setItem(GOOGLE_PENDING, "1");
+            location.assign(data.url);
+        } catch {
+            limparGoogle();
+            msg(GOOGLE_ERRO, true);
+            ocupado(false);
+        }
+    }
+
+    // ---------- retorno dos links ----------
+    // Confirmação de e-mail (tokens no #) e Google (?code=). Devolve um aviso para a tela de entrada, ou null.
+    async function consumirLink() {
+        const c = getClient();
+        if (!c) return null;
+        const query = new URLSearchParams(location.search);
+        const frag = new URLSearchParams(location.hash.replace(/^#\/?/, ""));
+        const erro = query.get("error") || frag.get("error");
+        const codigos = query.getAll("code");
+        const acesso = frag.get("access_token");
+        const renovacao = frag.get("refresh_token");
+        if (!erro && !codigos.length && !acesso) return null;
+        history.replaceState(null, "", location.pathname);
+
+        if (acesso && renovacao) {
+            const { error } = await c.auth.setSession({ access_token: acesso, refresh_token: renovacao });
+            return error ? LINK_VENCIDO : null;
+        }
+        const pendente = (() => { try { return sessionStorage.getItem(GOOGLE_PENDING); } catch { return null; } })();
+        try { sessionStorage.removeItem(GOOGLE_PENDING); } catch { /* ignora */ }
+        if (erro === "access_denied" && pendente) { limparGoogle(); return "Login com o Google cancelado. Você pode tentar de novo."; }
+        if (erro || !pendente || codigos.length !== 1 || !codigos[0]) { limparGoogle(); return pendente ? GOOGLE_ERRO : LINK_VENCIDO; }
+        try {
+            const flowId = query.get("sb_flow_id");
+            const { data, error } = await clienteGoogle().auth.exchangeCodeForSession(codigos[0], flowId ? { flowId } : undefined);
+            const sessao = data?.session;
+            if (error || !sessao?.access_token || !sessao.refresh_token) throw new Error();
+            const { error: falha } = await c.auth.setSession({ access_token: sessao.access_token, refresh_token: sessao.refresh_token });
+            if (falha) throw new Error();
+            return null;
+        } catch {
+            return GOOGLE_ERRO;
+        } finally {
+            limparGoogle();
+        }
+    }
+
+    // ---------- ligações ----------
+    el("acessoForm").addEventListener("submit", enviar);
+    el("acessoTroca").addEventListener("click", () => mostrarModo(modo === "entrar" ? "criar" : "entrar"));
+    el("acessoEsqueci").addEventListener("click", esqueci);
+    el("acessoGoogle").addEventListener("click", entrarComGoogle);
+    el("confirmeReenviar").addEventListener("click", reenviar);
+    el("confirmeVoltar").addEventListener("click", voltarDoConfirme);
+    el("acessoOlho").addEventListener("click", () => {
+        const campo = el("acessoSenha");
+        campo.type = campo.type === "password" ? "text" : "password";
+        pintarOlho();
+        campo.focus({ preventScroll: true });
+    });
+    pintarOlho();
+    // Voltar para a página (botão voltar do navegador) com o Google "travado": solta o botão.
+    addEventListener("pageshow", event => {
+        if (event.persisted && busy) { limparGoogle(); ocupado(false); msg("Você pode tentar entrar com o Google de novo."); }
+    });
+    // ?perfil=apoio (link da página da Rede de Apoio) já abre em "criar conta".
+    if (new URLSearchParams(location.search).get("modo") === "criar" || new URLSearchParams(location.search).get("perfil")) mostrarModo("criar");
+
+    window.TCEntrar = {
+        client: getClient,
+        consumirLink,
+        aviso: texto => msg(texto, true),
+        reiniciar,
+        appUrl: APP_URL,
+    };
+})();

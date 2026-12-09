@@ -104,13 +104,16 @@ test("/app: sem botões de teste e primeira aba de cada perfil", async ({ contex
     }
 });
 
-test("/app sem sessão vai para o login do site", async ({ page }) => {
+test("/app sem sessão mostra o login do app e não manda para o site", async ({ page }) => {
     await page.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); } catch {} });
     await page.route(/supabase-js@.*supabase\.min\.js/, route => route.fulfill({ contentType: "application/javascript",
         body: "window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null},error:null})}})};" }));
-    await page.route(/cadastro/, route => route.fulfill({ contentType: "text/html", body: "<title>login</title>" }));
+    let foiParaOSite = false;
+    await page.route(/\/cadastro/, route => { foiParaOSite = true; route.fulfill({ contentType: "text/html", body: "<title>site</title>" }); });
     await page.goto("/app/");
-    await page.waitForURL(/cadastro.*modo=entrar/);
+    await expect(page.locator("#acessoForm")).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/$/);
+    expect(foiParaOSite).toBe(false);
 });
 
 const vendedorReal = extra => ({ ...base(), role: "vendor", me: { id: "u-vend", vendorId: "v-1", name: "Thauane", business: "Pães da Thauane" }, markers: [], convs: [], products: [], ...extra });
