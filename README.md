@@ -70,7 +70,7 @@ O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_av
 
 ## Ajuste de foto
 
-`homologacao/app-recorte.js` (`TCRecorte.abrir`) enquadra a foto antes de usar, sem biblioteca: arrastar, pinça, roda do mouse e zoom de 1x a 3x, com a imagem sempre cobrindo o quadro. Perfil usa recorte redondo (256 px); fotos de produto usam 4:3 (lado maior 960 px), uma por vez, e cancelar pula só aquela. O cliente também edita nome e foto. Na conta real a foto do cliente depende de `supabase/rascunhos/20261209010000_foto_cliente.sql` (ainda não aplicado).
+`homologacao/app-recorte.js` (`TCRecorte.abrir`) enquadra a foto antes de usar, sem biblioteca: arrastar, pinça, roda do mouse e zoom de 1x a 3x, com a imagem sempre cobrindo o quadro. Perfil usa recorte redondo (256 px); fotos de produto usam 4:3 (lado maior 960 px), uma por vez, e cancelar pula só aquela. O cliente também edita nome e foto. Na conta real a foto do cliente depende de `supabase/migrations/20261209010000_foto_cliente.sql` (já aplicado).
 
 ## Assinatura do vendedor (protótipo)
 

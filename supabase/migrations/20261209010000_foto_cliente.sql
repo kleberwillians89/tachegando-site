@@ -1,4 +1,4 @@
--- Foto de perfil do cliente (RASCUNHO: só aplicar com o ok explícito).
+-- Foto de perfil do cliente (aplicada no projeto do Tá Chegando).
 -- Mesmo padrão de app_vendor_profiles: tabela sem acesso direto, leitura e gravação só por funções.
 create table if not exists public.app_consumer_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
