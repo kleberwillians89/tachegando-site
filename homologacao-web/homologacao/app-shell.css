@@ -501,8 +501,10 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .galeria-pontos { display: flex; justify-content: center; gap: 6px; margin: var(--s-3) 0; }
 .galeria-pontos i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-surface-3); transition: background var(--d-fast), transform var(--d-fast); }
 .galeria-pontos i[aria-current="true"] { background: var(--c-brand); transform: scale(1.25); }
-.foto-info { display: grid; gap: 2px; margin-bottom: var(--s-3); }
-.foto-info b { font: var(--t-title-2); color: var(--c-ink); }
+.galeria-qtd { margin: 0 0 var(--s-4); text-align: center; font: var(--t-caption); color: var(--c-text-3); }
+[data-pane="photo"] .galeria { margin-top: var(--s-2); margin-bottom: var(--s-4); }
+[data-pane="photo"] .galeria-pontos { margin: calc(var(--s-2) * -1) 0 var(--s-2); }
+[data-pane="photo"] #photoBack { margin-top: var(--s-2); }
 
 /* ---------- admin: detalhe do usuário ---------- */
 .linha-clic { width: 100%; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-md); }

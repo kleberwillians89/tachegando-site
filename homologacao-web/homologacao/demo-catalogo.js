@@ -81,6 +81,8 @@
             returnPane = shell.sheet.current === "vendor" ? "vendor" : null;
             const gallery = el("photoGallery");
             const dots = el("photoDots");
+            const count = el("photoCount");
+            count.hidden = product.photos.length < 2;
             gallery.replaceChildren(...product.photos.map((photo, index) =>
                 photoImage(photo, product.name + ", foto " + (index + 1) + " de " + product.photos.length, viewUrls)));
             dots.replaceChildren(...product.photos.map(() => document.createElement("i")));
@@ -88,13 +90,13 @@
             const mark = () => {
                 const index = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
                 [...dots.children].forEach((dot, i) => i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current"));
+                count.textContent = "Foto " + (index + 1) + " de " + product.photos.length;
             };
             gallery.onscroll = mark;
             gallery.scrollLeft = 0;
             mark();
-            el("photoName").textContent = product.name;
             el("photoBack").hidden = !returnPane;
-            shell.sheet.open("photo", product.photos.length > 1 ? "Fotos do produto" : "Foto do produto");
+            shell.sheet.open("photo", product.name);
         }
         function iconButton(label, iconId, action) {
             const node = document.createElement("button");
