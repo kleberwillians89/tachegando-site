@@ -48,7 +48,8 @@
         function avisos() {
             const dia = A.dia(st.venceEm || 0);
             const list = [];
-            const push = (id, icon, title, body, at = Date.now()) => list.push({ id: "bill-" + id, icon, title, text: body, at, go: "perfil" });
+            const tomDe = id => /^(atrasado|ultimo|bloqueado|cancelado|recusado)/.test(id) ? "danger" : /^(acabando|vencendo)/.test(id) ? "warning" : /^pago/.test(id) ? "success" : "info";
+            const push = (id, icon, title, body, at = Date.now()) => list.push({ id: "bill-" + id, tom: tomDe(id), icon, title, text: body, at, go: "perfil" });
             switch (st.code) {
                 case "teste": push("teste-" + dia, "i-relogio", "Teste grátis até " + dia, "Depois, R$ 49,90 por mês, sem comissão por venda."); break;
                 case "teste_acabando": push("acabando-" + st.dias, "i-relogio", st.dias <= 1 ? "Seu teste termina hoje" : "Seu teste termina em " + st.dias + " dias", "Assine para continuar aparecendo no mapa."); break;

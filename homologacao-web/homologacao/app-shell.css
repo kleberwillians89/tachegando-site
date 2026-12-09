@@ -505,7 +505,17 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 :root[data-desk][data-sb-min] .tabbar { padding-left: var(--s-2); padding-right: var(--s-2); }
 :root[data-desk][data-sb-min] .sb-logo, :root[data-desk][data-sb-min] .tab span:not(.badge), :root[data-desk][data-sb-min] .sb-quem { display: none; }
 :root[data-desk][data-sb-min] .sb-simbolo { display: block; }
-:root[data-desk][data-sb-min] .sb-marca { flex-direction: column; gap: var(--s-3); padding: var(--s-1) 0 var(--s-4); }
+/* recolhida: o símbolo da marca vira o botão de abrir ao passar o mouse (ou focar) */
+:root[data-desk][data-sb-min] .sb-marca { position: relative; justify-content: center; padding: var(--s-1) 0 var(--s-5); }
+:root[data-desk][data-sb-min] .sb-marca .sb-simbolo { transition: opacity var(--d-fast); }
+:root[data-desk][data-sb-min] .sb-marca .sb-borda {
+  position: absolute; top: var(--s-1); left: 50%; margin-left: -18px; width: 36px; height: 36px; opacity: 0; border-radius: var(--r-md);
+  background: var(--c-surface-2); color: var(--c-ink); transition: opacity var(--d-fast), background var(--d-fast);
+}
+:root[data-desk][data-sb-min] .sb-marca .sb-borda svg { width: 18px; height: 18px; }
+:root[data-desk][data-sb-min] .sb-marca:hover .sb-simbolo { opacity: 0; }
+:root[data-desk][data-sb-min] .sb-marca:hover .sb-borda, :root[data-desk][data-sb-min] .sb-marca .sb-borda:focus-visible { opacity: 1; }
+:root[data-desk][data-sb-min] .sb-marca .sb-borda:hover { background: var(--c-brand-soft); }
 :root[data-desk][data-sb-min] .tab, :root[data-desk][data-sb-min] .sb-eu { justify-content: center; padding: 0; }
 :root[data-desk][data-sb-min] .tab .badge { position: absolute; top: 4px; right: 6px; margin: 0; }
 /* cabeçalho de página: faixa fixa ao lado da sidebar, sem vidro */
@@ -764,7 +774,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .conversa-linha[data-nova="true"] .cartao-tx small { color: var(--c-text); font-weight: 800; }
 .conversa-meta { display: grid; justify-items: end; gap: 6px; flex: none; }
 .conversa-meta time { font: var(--t-caption); color: var(--c-text-3); }
-.conversa-meta .badge-nao-lida { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-brand); color: var(--c-on-brand); font: 800 0.74rem/22px var(--font-text); text-align: center; }
+.conversa-meta .badge-nao-lida { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--tom, var(--c-success)); color: var(--tom-on, #fff); font: 800 0.74rem/22px var(--font-text); text-align: center; }
 
 /* ---------- vários vendedores por perto: painel sobre o mapa (3 alturas) ---------- */
 .chip-mapa {
@@ -832,14 +842,15 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 /* Avisos (sino) */
 .avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .aviso-linha { width: 100%; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 0; border-radius: var(--r-lg); background: var(--c-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.aviso-linha[data-nova="true"] { background: var(--c-brand-soft); }
-.aviso-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c-surface); color: var(--c-brand-text); }
+.aviso-linha[data-nova="true"] { background: var(--tom-soft, var(--c-surface-2)); }
+.aviso-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c-surface); color: var(--tom-text, var(--c-ink)); }
+.aviso-linha[data-nova="true"] .aviso-ico { background: var(--tom); color: var(--tom-on); }
 .aviso-ico svg { width: 20px; height: 20px; }
 .aviso-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .aviso-tx b { font: var(--t-callout); font-weight: 700; color: var(--c-ink); }
 .aviso-tx small { font: var(--t-footnote); color: var(--c-text-2); }
 .aviso-meta { display: grid; justify-items: end; gap: 6px; flex: none; font: var(--t-footnote); color: var(--c-text-2); }
-.aviso-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--c-brand); }
+.aviso-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--tom, var(--c-ink-fill)); }
 .avisos-nota { margin-top: var(--s-3); font: var(--t-footnote); color: var(--c-text-2); text-align: center; }
 
 /* Cartões de vendedor minimalistas: cartão inteiro abre detalhes, botão redondo abre a conversa. */
@@ -1189,3 +1200,13 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 .apoio-admin-nota textarea { width: 100%; resize: vertical; padding: var(--s-3); border: 0; border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font: var(--t-callout); box-shadow: inset 0 0 0 1px var(--c-separator); }
 .apoio-admin-nota textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--c-focus); }
 [data-pane="apoioAdmin"] .form-acoes { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+
+/* ---------- cor das notificações não lidas (em todo o app) ----------
+   verde = boa notícia · amarelo = precisa de você · tomate = urgente ou problema · petróleo = informação.
+   O tomate fica só para o que realmente exige pressa; nunca é a cor "padrão" de aviso novo. */
+[data-tom="success"] { --tom: var(--c-success); --tom-on: #fff; --tom-soft: var(--c-success-soft); --tom-text: var(--c-success-text); }
+[data-tom="warning"] { --tom: var(--tc-amarelo-500); --tom-on: #2A1E05; --tom-soft: var(--c-warning-soft); --tom-text: var(--c-warning-text); }
+[data-tom="danger"]  { --tom: var(--c-brand); --tom-on: var(--c-on-brand); --tom-soft: var(--c-danger-soft); --tom-text: var(--c-danger-text); }
+[data-tom="info"]    { --tom: var(--c-ink-fill); --tom-on: var(--c-on-ink); --tom-soft: var(--c-surface-2); --tom-text: var(--c-ink); }
+.topbar-sino .badge, .badge-sino, .tab .badge { background: var(--tom, var(--c-ink-fill)); color: var(--tom-on, var(--c-on-ink)); }
+:root[data-desk] .tab .badge { background: var(--tom, var(--c-ink-fill)); }

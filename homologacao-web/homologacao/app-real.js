@@ -307,11 +307,12 @@
 
         // ---------- avisos do sino ----------
         const noticeIcons = { call: "i-sino", message: "i-chat", signup: "i-usuarios", access: "i-escudo" };
+        const noticeTones = { call: "warning", message: "success", signup: "warning", access: "danger" };
         const avisos = {
             async listar() {
                 const list = await rpc("tc_web_notices", { p_action: "list" });
                 return list.map(item => ({
-                    id: item.id, icon: noticeIcons[item.kind] ?? "i-sino", title: item.title,
+                    id: item.id, tom: noticeTones[item.kind] ?? "info", icon: noticeIcons[item.kind] ?? "i-sino", title: item.title,
                     text: item.text, at: Date.parse(item.at), go: item.go, read: item.read,
                 }));
             },

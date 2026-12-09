@@ -387,6 +387,7 @@
         if (!badge) {
             badge = document.createElement("span");
             badge.className = "badge";
+            badge.dataset.tom = view === "conversas" ? "success" : "warning";
             badge.setAttribute("aria-hidden", "true");
             tab.append(badge);
         }
@@ -395,8 +396,9 @@
     }
 
     // Contador do sino de avisos.
-    function setBell(count) {
+    function setBell(count, tom) {
         const bell = el("topBellBadge");
+        bell.dataset.tom = tom || "info";
         bell.hidden = !count;
         bell.textContent = count > 9 ? "9+" : String(count);
         el("topBell").setAttribute("aria-label", count ? "Avisos, " + count + (count === 1 ? " novo" : " novos") : "Avisos");

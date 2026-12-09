@@ -152,6 +152,7 @@
             if (count) {
                 const badge = document.createElement("span");
                 badge.className = "badge-nao-lida";
+                badge.dataset.tom = "success";
                 badge.textContent = count > 9 ? "9+" : String(count);
                 badge.setAttribute("aria-label", count + (count === 1 ? " mensagem nova" : " mensagens novas"));
                 meta.append(badge);
