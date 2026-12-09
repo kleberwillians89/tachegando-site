@@ -26,7 +26,7 @@ test("animações: pílula das abas e do seletor acompanham a escolha", async ({
 
 test("painel de vendedores: a lista abre em cascata e termina visível", async ({ context }) => {
     const v = await abrir(context, "vendor");
-    await v.click("#simulate");
+    await v.click("#startGps");
     const c = await abrir(context, "consumer");
     await expect(c.locator("#vendorPanel")).toBeVisible({ timeout: 15_000 });
     await c.click("#panelToggle"); // "Ver lista"
@@ -42,7 +42,7 @@ test("painel de vendedores: a lista abre em cascata e termina visível", async (
 
 test("aba Buscar: os cartões entram em cascata e terminam visíveis", async ({ context }) => {
     const v = await abrir(context, "vendor");
-    await v.click("#simulate");
+    await v.click("#startGps");
     const c = await abrir(context, "consumer");
     await expect(c.locator("#vendorPanel")).toBeVisible({ timeout: 15_000 });
     await aba(c, "buscar");

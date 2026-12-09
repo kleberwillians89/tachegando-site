@@ -13,7 +13,7 @@ test("cliente sem vendedor: busca animada e Chamar indisponível", async ({ cont
 
 test("cliente com vendedor ao vivo: lista, mensagem em rascunho e histórico após recarregar", async ({ context }) => {
     const v = await abrir(context, "vendor");
-    await v.click("#simulate");
+    await v.click("#startGps");
     const c = await abrir(context, "consumer");
     await aba(c, "buscar");
     await expect(c.locator("#vendorList .cartao")).toHaveCount(4, { timeout: 15_000 });
@@ -52,7 +52,7 @@ test("cliente: sino e tema persistem", async ({ context }) => {
 
 test("acompanhar: leva ao mapa, o painel recolhe e dá para parar de acompanhar", async ({ context }) => {
     const v = await abrir(context, "vendor");
-    await v.click("#simulate");
+    await v.click("#startGps");
     const c = await abrir(context, "consumer");
     await aba(c, "buscar");
     await expect(c.locator("#vendorList .cartao")).toHaveCount(4, { timeout: 15_000 });

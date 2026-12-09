@@ -211,11 +211,8 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .jornada-tx p { font: var(--t-footnote); color: var(--c-text-2); }
 .jornada-tempo { font: 800 1.05rem/1 var(--font-text); color: var(--c-ink); font-variant-numeric: tabular-nums; padding: 6px 10px; border-radius: var(--r-pill); background: var(--c-success-soft); }
 .jornada-tempo:empty { display: none; }
-.jornada-acoes { display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--s-2); margin-top: 14px; }
-.jornada-acoes #startGps, .jornada-acoes #stopGps { grid-column: 1; }
-.jornada-acoes #simulate { grid-column: 2; grid-row: 1; }
-.jornada[data-state="off"] #stopGps, .jornada:not([data-state="off"]) #startGps, .jornada:not([data-state="off"]) #simulate { display: none; }
-.jornada:not([data-state="off"]) .jornada-acoes { grid-template-columns: 1fr; }
+.jornada-acoes { display: grid; grid-template-columns: 1fr; gap: var(--s-2); margin-top: 14px; }
+.jornada[data-state="off"] #stopGps, .jornada:not([data-state="off"]) #startGps { display: none; }
 .jornada-nota { margin-top: 10px !important; font: var(--t-footnote); color: var(--c-text-2); }
 .jornada[data-state="live"] .jornada-nota { display: none; }
 

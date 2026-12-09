@@ -153,7 +153,7 @@ test("atraso: faixa laranja, aviso final em vermelho e bloqueio que deixa entrar
 
 test("bloqueio encerra a rota e o vendedor some do mapa do cliente", async ({ context }) => {
     const v = await abrir(context, "vendor");
-    await v.click("#simulate");
+    await v.click("#startGps");
     const c = await abrir(context, "consumer");
     await expect(c.locator("#vendorPanel")).toBeVisible({ timeout: 15_000 });
     await sim(v, "bloqueado");

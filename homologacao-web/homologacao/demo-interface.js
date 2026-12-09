@@ -6,10 +6,6 @@
     const demoAccess = document.body.dataset.demoAccess === "enabled";
     const demoProfiles = el("demoProfiles");
     if (demoProfiles) demoProfiles.hidden = !demoAccess;
-    const trail = [
-        [-23.5504, -46.6331], [-23.5502, -46.6327], [-23.5499, -46.6322],
-        [-23.5496, -46.6318], [-23.5492, -46.6315], [-23.5489, -46.6312],
-    ];
     let session;
     let movement;
     let mapTimer;
@@ -267,7 +263,6 @@
         applyIdentity();
         unwatchPerfil = perfil.watch(() => { applyIdentity(); });
         el("sellerControls").hidden = !isVendor;
-        el("simulate").hidden = Boolean(accountClient);
         el("buyerControls").hidden = isVendor;
         setJourney("off");
         disconnectCatalog = window.tachegandoCatalogUi.connect(session, backend?.catalogo);
@@ -509,7 +504,6 @@
 
     function setMovementButtons(isRunning) {
         el("startGps").disabled = isRunning;
-        el("simulate").disabled = isRunning;
         el("stopGps").disabled = !isRunning;
         if (!isRunning) setJourney("off");
     }
@@ -558,10 +552,8 @@
     async function publishPosition(active, initialPosition) {
         if (movement !== active) return;
         try {
-            if (active.simulated || document.visibilityState === "visible") {
-                const position = active.simulated
-                    ? trail[Math.min(active.point++, trail.length - 1)]
-                    : initialPosition ?? await browserPosition();
+            if (document.visibilityState === "visible") {
+                const position = initialPosition ?? await browserPosition();
                 if (movement !== active) return;
                 const [latitude, longitude] = position;
                 const reply = await rpc("app_publish_map_position", {
@@ -586,27 +578,25 @@
                     setJourney("live");
                     window.appShell.toast("Você está ao vivo para os clientes.");
                 }
-                el("sellerStatus").textContent = active.simulated
-                    ? "Percurso simulado. Os clientes veem sua posição."
-                    : "Os clientes veem sua posição agora.";
+                el("sellerStatus").textContent = "Os clientes veem sua posição agora.";
             }
-            active.timer = setTimeout(() => publishPosition(active), active.simulated ? 2_500 : 5_000);
+            active.timer = setTimeout(() => publishPosition(active), 5_000);
         } catch (error) {
             if (movement === active) await stopMovement(error.message);
         }
     }
 
-    async function startMovement(simulated) {
-        if (movement || signingOut || (simulated && accountClient)) return;
+    async function startMovement() {
+        if (movement || signingOut) return;
         if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
-        const active = { id: crypto.randomUUID(), simulated, point: 0 };
+        const active = { id: crypto.randomUUID() };
         movement = active;
         setMovementButtons(true);
         el("sellerControls").setAttribute("aria-busy", "true");
         setJourney("locating");
         el("sellerStatus").textContent = "Permita o acesso à localização se o navegador pedir.";
         try {
-            const position = simulated ? undefined : await browserPosition();
+            const position = await browserPosition();
             if (movement !== active) return;
             active.opening = rpc("app_begin_map_session", { p_session_id: active.id });
             const result = await active.opening;
@@ -624,8 +614,7 @@
     }
     // Acesso pausado por falta de pagamento: a rota para e o vendedor some do mapa dos clientes.
     document.addEventListener("tc:assinatura", event => { if (event.detail.bloqueado && movement) stopMovement(); });
-    el("startGps").addEventListener("click", () => startMovement(false));
-    el("simulate").addEventListener("click", () => startMovement(true));
+    el("startGps").addEventListener("click", () => startMovement());
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", () => followVendor());
     el("buyerDetails").addEventListener("click", () => openVendorSheet(currentMarker()?.id));
