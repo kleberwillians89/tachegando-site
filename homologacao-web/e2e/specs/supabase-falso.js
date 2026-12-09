@@ -112,6 +112,7 @@ module.exports = function instalar() {
                 instalacoes: { android: 2, ios: 1, desktop: 0 },
             });
         },
+        app_admin_funnels: async () => estado.semFunis ? erro("Função indisponível.") : ok(Object.fromEntries([7, 30, 90, 180].map(w => [String(w), { vendedor: [w, Math.round(w * 0.8), Math.round(w * 0.3)], cliente: [w * 2, Math.round(w * 0.5)] }]))),
         app_admin_heat: async () => ok({ passo: 0.005, celulas: estado.semCalor ? [] : [{ lat: -22.9, lng: -47.06, v: 40 }, { lat: -22.895, lng: -47.055, v: 15 }] }),
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),

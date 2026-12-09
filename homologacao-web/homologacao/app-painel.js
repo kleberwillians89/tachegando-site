@@ -385,7 +385,11 @@
         g.append(cartao("Contas acumuladas", "Total de contas ao fim de cada dia", corpoA, 12));
         const fv = [{ nome: "Conta criada", n: soma(v) }, { nome: "Perfil escolhido", n: Math.round(soma(v) * 0.88) }, { nome: "Cadastro concluído", n: Math.round(soma(v) * 0.64) }, { nome: "Primeiro dia ao vivo", n: Math.round(soma(v) * 0.43) }];
         const fc = [{ nome: "Conta criada", n: soma(c) }, { nome: "Primeiro chamado", n: Math.round(soma(c) * 0.31) }];
-        if (dados.real) g.append(cartao("Funis do cadastro", "Do cadastro ao primeiro dia na rua (vendedor) e ao primeiro chamado (cliente)", h("p", "graf-nota", "Os funis aparecem quando as etapas do cadastro tiverem sido registradas por alguns dias. Hoje só há registro das contas criadas."), 12));
+        if (dados.real && dados.funis) {
+            const f = dados.funis[String(periodo)] ?? dados.funis[String(TOTAL)];
+            g.append(cartao("Funil do vendedor", "Do cadastro ao primeiro dia na rua", funil([{ nome: "Conta criada", n: f.vendedor[0] }, { nome: "Cadastro concluído", n: f.vendedor[1] }, { nome: "Primeiro dia ao vivo", n: f.vendedor[2] }]), 6),
+                cartao("Funil do cliente", "Da conta ao primeiro chamado", funil([{ nome: "Conta criada", n: f.cliente[0] }, { nome: "Primeiro chamado", n: f.cliente[1] }]), 6));
+        } else if (dados.real) g.append(cartao("Funis do cadastro", "Do cadastro ao primeiro dia na rua (vendedor) e ao primeiro chamado (cliente)", h("p", "graf-nota", "Não foi possível carregar os funis agora. Tente de novo em instantes."), 12));
         else g.append(cartao("Funil do vendedor", "Do cadastro ao primeiro dia na rua", funil(fv), 6), cartao("Funil do cliente", "Da conta ao primeiro chamado", funil(fc), 6));
         const ins = dados.instalacoes, abs = dados.instalacoesAbs;
         const itens = abs ? [{ nome: "Android", n: abs.android }, { nome: "iPhone", n: abs.ios }, { nome: "Computador", n: abs.desktop }]

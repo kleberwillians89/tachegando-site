@@ -102,7 +102,11 @@ test("@desktop admin real: lê as métricas do servidor, sem dados de exemplo ne
     await expect(a.locator("#painelExemplo")).toBeHidden();       // nada de "dados de exemplo" na conta real
     await a.click(".tab[data-tab=crescimento]");
     await expect(a.locator("#painelCrescimento svg.grafico").first()).toBeVisible();
-    await expect(a.locator("#painelCrescimento")).toContainText("Os funis aparecem quando as etapas do cadastro");
+    await expect(a.locator("#painelCrescimento")).toContainText("Funil do vendedor");
+    await expect(a.locator("#painelCrescimento")).toContainText("Cadastro concluído");
+    await expect(a.locator("#painelCrescimento")).not.toContainText("Perfil escolhido");   // passo que não existe nos dados reais
+    await a.click('[data-periodo="7"]');
+    await expect(a.locator("#painelCrescimento .funil").first()).toContainText("7");
     await expect(a.locator("#painelCrescimento")).toContainText("Instalações registradas");
     await expect(a.locator("#painelExportar")).toBeEnabled();
     const chamadas = await a.chamadas();

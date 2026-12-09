@@ -338,9 +338,10 @@
             async metrics() {
                 const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
                 const hoje = new Date(), ate = dia(hoje), de = dia(new Date(hoje.getTime() - 179 * 86_400_000));
-                const [m, calor] = await Promise.all([
+                const [m, calor, funis] = await Promise.all([
                     rpc("app_admin_metrics", { p_from: de, p_to: ate }),
                     rpc("app_admin_heat", { p_from: de, p_to: ate }).catch(() => null),
+                    rpc("app_admin_funnels", { p_to: ate }).catch(() => null),
                 ]);
                 const lista = v => (Array.isArray(v) ? v : []);
                 const inst = m.instalacoes ?? {};
@@ -351,7 +352,7 @@
                     tempo: lista(m.tempoSegundos).map(x => Math.round(Number(x) / 6) / 10), mensagens: lista(m.mensagens),
                     coortes: lista(m.coortes), categorias: lista(m.categorias), cidades: lista(m.cidades), areas: lista(m.areas),
                     instalacoesAbs: { android: Number(inst.android) || 0, ios: Number(inst.ios) || 0, desktop: Number(inst.desktop) || 0 },
-                    calor: grade(calor), real: true,
+                    calor: grade(calor), funis: funis && typeof funis === "object" ? funis : null, real: true,
                 };
             },
             async listProfiles() {
