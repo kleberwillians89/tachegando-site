@@ -550,6 +550,7 @@
     function irPara(posicao, volta = false) {
         indice = Math.max(0, Math.min(passos.length - 1, posicao));
         const passo = passos[indice];
+        if (ctx.client) window.TCTrack?.("onboarding_step", { step: kind + ":" + passo.id });
         guardar();
         limparErros();
         const formulario = h("form", { class: "form-app", novalidate: true, onsubmit: evento => { evento.preventDefault(); avancar(); } }, ...passo.montar(), h("button", { type: "submit", hidden: true }, "Continuar"));
@@ -625,6 +626,7 @@
             limparRascunho();
             if (kind !== "support") { try { localStorage.setItem("tc_tour:" + (ctx.tourId ? ctx.tourId(kind) : ctx.user?.id ?? "teste"), "pendente"); } catch { /* sem armazenamento */ } }
             const feito = kind;
+            if (ctx.client) window.TCTrack?.("onboarding_done", { step: kind });
             fechar();
             ctx.concluir(feito);
         } catch (erro) {

@@ -320,10 +320,40 @@
             },
         };
 
+        // Células do servidor (lat/lng) viram a grade do desenho; o norte fica em cima.
+        function grade(calor) {
+            const celulas = Array.isArray(calor?.celulas) ? calor.celulas : [];
+            if (!celulas.length) return { colunas: 28, linhas: 18, celulas: [] };
+            const passo = Number(calor.passo) || 0.005;
+            const pts = celulas.map(c => ({ cx: Math.round(c.lng / passo - 0.5), cy: Math.round(c.lat / passo - 0.5), v: c.v }));
+            const minX = Math.min(...pts.map(p => p.cx)), maxY = Math.max(...pts.map(p => p.cy)), minY = Math.min(...pts.map(p => p.cy)), maxX = Math.max(...pts.map(p => p.cx));
+            return { colunas: Math.min(60, maxX - minX + 1), linhas: Math.min(40, maxY - minY + 1), celulas: pts.map(p => ({ x: p.cx - minX, y: maxY - p.cy, v: p.v })).filter(c => c.x < 60 && c.y < 40) };
+        }
+
         // ---------- Super Admin ----------
         const accessListeners = new Set();
         let accessTimer;
         const admin = {
+            // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 180 dias; o painel recorta o período.
+            async metrics() {
+                const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+                const hoje = new Date(), ate = dia(hoje), de = dia(new Date(hoje.getTime() - 179 * 86_400_000));
+                const [m, calor] = await Promise.all([
+                    rpc("app_admin_metrics", { p_from: de, p_to: ate }),
+                    rpc("app_admin_heat", { p_from: de, p_to: ate }).catch(() => null),
+                ]);
+                const lista = v => (Array.isArray(v) ? v : []);
+                const inst = m.instalacoes ?? {};
+                return {
+                    desde: m.desde, dias: lista(m.dias).map(d => new Date(d + "T12:00:00Z")),
+                    vendedor: lista(m.vendedor), cliente: lista(m.cliente), empresa: lista(m.empresa), contasInicio: Number(m.contasInicio) || 0,
+                    ativos: lista(m.ativos), aoVivo: lista(m.aoVivo), horas: lista(m.horas), chamados: lista(m.chamados), respondidos: lista(m.respondidos),
+                    tempo: lista(m.tempoSegundos).map(x => Math.round(Number(x) / 6) / 10), mensagens: lista(m.mensagens),
+                    coortes: lista(m.coortes), categorias: lista(m.categorias), cidades: lista(m.cidades), areas: lista(m.areas),
+                    instalacoesAbs: { android: Number(inst.android) || 0, ios: Number(inst.ios) || 0, desktop: Number(inst.desktop) || 0 },
+                    calor: grade(calor), real: true,
+                };
+            },
             async listProfiles() {
                 const list = await pilot("admin_list");
                 return list.map(item => ({
@@ -371,6 +401,7 @@
             cache.clear();
         }
 
+        try { window.TCTrack?.flush?.(); } catch { /* registro nunca quebra o app */ }
         return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose };
     }
 

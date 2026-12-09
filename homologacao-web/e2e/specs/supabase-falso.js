@@ -99,6 +99,20 @@ module.exports = function instalar() {
             if (e) e.status = a.p_action === "approve" ? "approved" : "rejected";
             return ok(true);
         },
+        app_track: async () => ok(null),
+        app_admin_metrics: async a => {
+            if (estado.metricasErro) return erro("Acesso restrito ao Super Admin.", "42501");
+            const fim = new Date(a.p_to + "T12:00:00Z"), n = Math.round((fim - new Date(a.p_from + "T12:00:00Z")) / 86_400_000) + 1;
+            const zeros = () => Array(n).fill(0), com = (i, v) => { const x = zeros(); x[i] = v; return x; };
+            return ok({
+                desde: a.p_from, dias: Array.from({ length: n }, (_, i) => new Date(fim.getTime() - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10)),
+                vendedor: com(n - 2, 3), cliente: com(n - 2, 5), empresa: com(n - 1, 1), contasInicio: 20, ativos: com(n - 1, 7), aoVivo: com(n - 1, 2),
+                horas: com(n - 1, 4.5), chamados: com(n - 1, 6), respondidos: com(n - 1, 4), tempoSegundos: com(n - 1, 90), mensagens: com(n - 1, 12),
+                coortes: [{ semana: a.p_to, tamanho: 8, pct: [50] }], categorias: [{ nome: "Pães", n: 4 }], cidades: [{ nome: "Campinas/SP", n: 1 }], areas: [{ nome: "Seguros", n: 1 }],
+                instalacoes: { android: 2, ios: 1, desktop: 0 },
+            });
+        },
+        app_admin_heat: async () => ok({ passo: 0.005, celulas: estado.semCalor ? [] : [{ lat: -22.9, lng: -47.06, v: 40 }, { lat: -22.895, lng: -47.055, v: 15 }] }),
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),
         app_begin_map_session: async () => ok(null),

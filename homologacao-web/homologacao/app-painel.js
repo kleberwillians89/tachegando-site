@@ -3,7 +3,7 @@
  * Gráficos em SVG próprio, sem biblioteca. Cores por papel (--g1/--g2/--g3, validadas nos dois temas).
  * Fonte dos números:
  *  - perfil de teste (/homologacao): histórico de exemplo gerado no navegador (determinístico);
- *  - conta real: `backend.metrics()` (RPC app_admin_metrics, ainda não aplicada). Sem ela, as telas dizem que o histórico ainda não é registrado.
+ *  - conta real: `backend.metrics()` (RPCs app_admin_metrics e app_admin_heat, em app-real.js). Sem ela, as telas dizem que o histórico ainda não é registrado.
  * Forma esperada de metrics(): { desde:'AAAA-MM-DD', dias:[ISO...], vendedor:[], cliente:[], empresa:[], contasInicio, ativos:[], aoVivo:[], horas:[],
  *   chamados:[], respondidos:[], tempo:[], mensagens:[], coortes:[{semana,tamanho,pct:[]}], categorias:[{nome,n}], cidades:[{nome,n}], areas:[{nome,n}],
  *   instalacoes:{android,ios,desktop}, calor:{colunas,linhas,celulas:[{x,y,v}]} } */
@@ -301,7 +301,7 @@
         for (const c of calor.celulas) {
             const r = s("rect", { x: c.x * cel + 1, y: c.y * cel + 1, width: cel - 2, height: cel - 2, rx: 4, class: "calor-celula" });
             r.style.opacity = String(0.12 + 0.88 * (c.v / max));
-            const t = s("title"); t.textContent = c.v + " min ao vivo por dia"; r.append(t);
+            const t = s("title"); t.textContent = c.v + " min ao vivo"; r.append(t);
             svg.append(r);
         }
         return svg;
@@ -385,9 +385,12 @@
         g.append(cartao("Contas acumuladas", "Total de contas ao fim de cada dia", corpoA, 12));
         const fv = [{ nome: "Conta criada", n: soma(v) }, { nome: "Perfil escolhido", n: Math.round(soma(v) * 0.88) }, { nome: "Cadastro concluído", n: Math.round(soma(v) * 0.64) }, { nome: "Primeiro dia ao vivo", n: Math.round(soma(v) * 0.43) }];
         const fc = [{ nome: "Conta criada", n: soma(c) }, { nome: "Primeiro chamado", n: Math.round(soma(c) * 0.31) }];
-        g.append(cartao("Funil do vendedor", "Do cadastro ao primeiro dia na rua", funil(fv), 6), cartao("Funil do cliente", "Da conta ao primeiro chamado", funil(fc), 6));
-        const ins = dados.instalacoes;
-        g.append(cartao("Instalações do app", "Por plataforma, no período", ranking([{ nome: "Android", n: Math.round(totalSign() * ins.android / 100) }, { nome: "iPhone", n: Math.round(totalSign() * ins.ios / 100) }, { nome: "Computador", n: Math.round(totalSign() * ins.desktop / 100) }]), 12));
+        if (dados.real) g.append(cartao("Funis do cadastro", "Do cadastro ao primeiro dia na rua (vendedor) e ao primeiro chamado (cliente)", h("p", "graf-nota", "Os funis aparecem quando as etapas do cadastro tiverem sido registradas por alguns dias. Hoje só há registro das contas criadas."), 12));
+        else g.append(cartao("Funil do vendedor", "Do cadastro ao primeiro dia na rua", funil(fv), 6), cartao("Funil do cliente", "Da conta ao primeiro chamado", funil(fc), 6));
+        const ins = dados.instalacoes, abs = dados.instalacoesAbs;
+        const itens = abs ? [{ nome: "Android", n: abs.android }, { nome: "iPhone", n: abs.ios }, { nome: "Computador", n: abs.desktop }]
+            : [{ nome: "Android", n: Math.round(totalSign() * ins.android / 100) }, { nome: "iPhone", n: Math.round(totalSign() * ins.ios / 100) }, { nome: "Computador", n: Math.round(totalSign() * ins.desktop / 100) }];
+        g.append(cartao("Instalações do app", abs ? "Instalações registradas desde que o histórico começou" : "Por plataforma, no período", ranking(itens), 12));
         raiz.replaceChildren(g);
         csvAtual = csvDiario(["Vendedores", "Clientes", "Empresas", "Contas acumuladas"], [dados.vendedor, dados.cliente, dados.empresa, acumuladoCompleto()]);
     }
@@ -428,6 +431,7 @@
         const g = grade();
         const corpo = h("div", "calor-corpo");
         corpo.append(mapaCalor(dados.calor));
+        if (dados.real && !dados.calor.celulas.length) corpo.append(h("p", "graf-nota", "Ainda sem quadras com tempo suficiente ao vivo. O mapa começa a encher conforme os vendedores trabalham."));
         const leg = h("div", "calor-leg"); leg.append(h("span", "", "Menos"), h("i"), h("span", "", "Mais tempo ao vivo"));
         corpo.append(leg, h("p", "graf-nota", "Cada quadra tem cerca de 500 m. Mostra onde os vendedores ficaram ao vivo, somado: nunca o ponto de uma pessoa. Ainda sem mapa de fundo."));
         g.append(cartao("Onde a rede circula", "Tempo ao vivo por quadra", corpo, 8), cartao("Cidades", "Vendedores por cidade", ranking(dados.cidades), 4));

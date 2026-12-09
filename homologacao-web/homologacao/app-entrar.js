@@ -293,6 +293,31 @@
     // ?perfil=apoio (link da página da Rede de Apoio) já abre em "criar conta".
     if (new URLSearchParams(location.search).get("modo") === "criar" || new URLSearchParams(location.search).get("perfil")) mostrarModo("criar");
 
+    // Registro de uso (RPC app_track): etapas do cadastro, instalação do app, busca na Rede de Apoio. Nunca atrapalha o app.
+    const PEND = "tc_track_pend";
+    const guardados = () => { try { return JSON.parse(localStorage.getItem(PEND) || "[]"); } catch { return []; } };
+    const salvar = lista => { try { localStorage.setItem(PEND, JSON.stringify(lista.slice(-5))); } catch { /* sem armazenamento */ } };
+    async function enviarEvento(kind, meta) {
+        try { const { error } = await getClient().rpc("app_track", { p_kind: kind, p_meta: meta }); return !error; } catch { return false; }
+    }
+    window.TCTrack = async (kind, meta = {}, { guardar = false } = {}) => {
+        const ok = await enviarEvento(kind, meta);
+        if (!ok && guardar) salvar([...guardados(), { kind, meta }]);
+        return ok;
+    };
+    window.TCTrack.flush = async () => {
+        const lista = guardados();
+        if (!lista.length) return;
+        salvar([]);
+        for (const e of lista) if (!(await enviarEvento(e.kind, e.meta))) salvar([...guardados(), e]);
+    };
+    window.addEventListener("tc:pwa-event", ev => {
+        const d = ev.detail ?? {};
+        const plataforma = d.platform === "android" || d.platform === "ios" ? d.platform : "desktop";
+        if (d.event === "app_installed") window.TCTrack("pwa_install", { platform: plataforma }, { guardar: true });
+        else if (d.event === "standalone_open") window.TCTrack("pwa_open", { platform: plataforma });
+    });
+
     window.TCEntrar = {
         client: getClient,
         consumirLink,

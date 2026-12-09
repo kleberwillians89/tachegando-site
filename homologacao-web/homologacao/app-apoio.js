@@ -292,6 +292,7 @@
             let pos = {};
             try { const [lat, lng] = await ctx.ler(); pos = { lat, lng, ...(await cidadeUf(lat, lng)) }; } catch { /* sem GPS: só quem atende cidade/estado/Brasil, se der */ }
             let lista = [];
+            if (ctx.client) window.TCTrack?.("apoio_lookup", { area: area.slug });
             try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(h("p", "aviso", x.message)); return; }
             const voltar = h("button", "btn claro cheio", "Escolher outra área"); voltar.type = "button"; voltar.addEventListener("click", abrir);
             if (!lista.length) { corpo.replaceChildren(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo."), voltar); return; }

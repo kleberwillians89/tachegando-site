@@ -8,6 +8,12 @@
 - Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
 - Falar com o dono em português.
 
+## Painel dos sócios (Super Admin, tablet e computador)
+- Telas de dados (`app-painel.js`): Visão geral, Crescimento, Uso da rede, Mapa e categorias. Perfil de teste mostra dados de exemplo; conta real lê `app_admin_metrics` e `app_admin_heat` (`app-real.js`, `admin.metrics()`).
+- Migração `20261210010000_painel_socios.sql` **aplicada** em 09/12/2026: tabelas `private.tc_web_events`, `tc_web_daily_active`, `tc_web_heat` (minutos por quadra de ~500 m, sem usuário), gatilhos de registro, `app_track` (lista fechada de eventos) e as duas funções de leitura (só Super Admin). O histórico começa na aplicação; o passado só tem cadastros.
+- O app registra etapas do cadastro, instalação e busca de apoio com `window.TCTrack` (`app-entrar.js`). Funis do cadastro ainda não têm dados reais (a tela avisa); só entram com nova migração, com o ok do dono.
+- Layout: modo painel liga a partir de 768 px (menu só com ícones até 1099 px). A splash só aparece abaixo de 768 px (celular).
+
 ## Testes
 `cd homologacao-web/e2e && PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off` (servidor local: `python3 -m http.server 4173 --directory novo`). Rode `bash build-web.sh` antes.
 

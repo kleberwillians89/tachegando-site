@@ -95,11 +95,26 @@ test("@desktop admin: telas de dados (crescimento, uso, mapa), período, dica do
     expect(page.erros).toEqual([]);
 });
 
-test("@desktop admin real: sem histórico registrado, as telas de dados avisam em vez de inventar números", async ({ context }) => {
+test("@desktop admin real: lê as métricas do servidor, sem dados de exemplo nem funis inventados", async ({ context }) => {
     const estado = { role: "admin", me: { id: "u-adm", name: "Admin" }, markers: [], profiles: [] };
     const a = await abrirReal(context, estado);
     await expect(a.locator("html")).toHaveAttribute("data-desk", "");
     await expect(a.locator("#painelExemplo")).toBeHidden();       // nada de "dados de exemplo" na conta real
+    await a.click(".tab[data-tab=crescimento]");
+    await expect(a.locator("#painelCrescimento svg.grafico").first()).toBeVisible();
+    await expect(a.locator("#painelCrescimento")).toContainText("Os funis aparecem quando as etapas do cadastro");
+    await expect(a.locator("#painelCrescimento")).toContainText("Instalações registradas");
+    await expect(a.locator("#painelExportar")).toBeEnabled();
+    const chamadas = await a.chamadas();
+    expect(chamadas.some(c => c.name === "app_admin_metrics")).toBe(true);
+    await a.click(".tab[data-tab=rede]");
+    await expect(a.locator("#painelRede svg.calor")).toBeVisible();
+    await expect(a.locator("#painelRede .calor-celula")).toHaveCount(2);
+});
+
+test("@desktop admin real: se o servidor recusar as métricas, as telas avisam em vez de inventar números", async ({ context }) => {
+    const estado = { role: "admin", me: { id: "u-adm", name: "Admin" }, markers: [], profiles: [], metricasErro: true };
+    const a = await abrirReal(context, estado);
     await a.click(".tab[data-tab=crescimento]");
     await expect(a.locator("#painelCrescimento")).toContainText("histórico ainda não está sendo registrado");
     await expect(a.locator("#painelCrescimento svg.grafico")).toHaveCount(0);
@@ -116,8 +131,10 @@ test("@desktop admin no tablet: menu recolhido sem botão, telas empilhadas e ta
     await expect(page.locator("#tabbar .tab")).toHaveCount(6);
     // gráficos empilhados em uma coluna
     await page.click(".tab[data-tab=rede]");
-    const caixas = await page.locator("#painelRede .graf-card").evaluateAll(n => n.slice(0, 2).map(c => c.getBoundingClientRect()));
-    expect(Math.abs(caixas[0].left - caixas[1].left)).toBeLessThan(2);
+    await expect.poll(async () => {
+        const caixas = await page.locator("#painelRede .graf-card").evaluateAll(n => n.slice(0, 2).map(c => c.getBoundingClientRect().left));
+        return caixas.length === 2 ? Math.abs(caixas[0] - caixas[1]) : 999;
+    }).toBeLessThan(2);
     // usuários: tabela cabe sem rolar de lado e o painel lateral abre
     await page.click(".tab[data-tab=usuarios]");
     await expect(page.locator(".tabela-usuarios")).toBeVisible();
@@ -138,4 +155,12 @@ test("@desktop splash só no celular: tablet e computador abrem direto", async (
         await expect(page.locator(".boot-splash")).toBeHidden();
         await ctx.close();
     }
+});
+
+test("@desktop registro de uso: instalação do app vira app_track só com campos conhecidos", async ({ context }) => {
+    const a = await abrirReal(context, { role: "admin", me: { id: "u-adm", name: "Admin" }, markers: [], profiles: [] });
+    await a.evaluate(() => window.dispatchEvent(new CustomEvent("tc:pwa-event", { detail: { event: "app_installed", platform: "android" } })));
+    await expect.poll(async () => (await a.chamadas()).filter(c => c.name === "app_track").length).toBe(1);
+    const c = (await a.chamadas()).find(x => x.name === "app_track");
+    expect(c.args).toEqual({ p_kind: "pwa_install", p_meta: { platform: "android" } });
 });
