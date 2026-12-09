@@ -466,7 +466,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 #adminApoio .cartao > p { font: var(--t-footnote); color: var(--c-text-2); margin: 0; }
 
 /* ---------- painel do Super Admin no computador (≥ 768 px): sidebar recolhível, cabeçalho de página, conteúdo largo ---------- */
-:root[data-desk] { --sb: 212px; --desk-topo: 84px; }
+:root[data-desk] { --sb: 212px; --desk-topo: 56px; }
 :root[data-desk][data-sb-min] { --sb: 60px; }
 :root[data-desk] .tabbar {
   left: 0; right: auto; top: 0; bottom: 0; width: var(--sb); max-width: none; height: auto; margin: 0; padding: var(--s-4) var(--s-3);
@@ -1112,14 +1112,15 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 
 :root[data-desk] .topbar-sub { display: none; }
 :root[data-desk] .pg-intro { display: block; margin: 0 0 var(--s-5); max-width: 70ch; font: var(--t-callout); color: var(--c-text-2); }
-/* tudo na barra do topo com a mesma altura (40 px) */
-:root[data-desk] .topbar .topbar-sino { width: 40px; height: 40px; }
-:root[data-desk] .topbar .topbar-sino svg { width: 20px; height: 20px; }
+/* tudo na barra do topo com a mesma altura (34 px) */
+:root[data-desk] .topbar .topbar-sino { width: 34px; height: 34px; }
+:root[data-desk] .topbar .topbar-sino svg { width: 18px; height: 18px; }
 :root[data-desk] .topbar .topbar-sino .badge { top: -4px; right: -4px; }
-:root[data-desk] .periodo { height: 40px; align-items: center; }
-:root[data-desk] .periodo button { padding: 0 14px; height: 34px; }
-:root[data-desk] .topbar-painel .btn.sm { min-height: 40px; height: 40px; }
-:root[data-desk] .topbar h1 { font: var(--t-title-1); }
+:root[data-desk] .periodo { height: 34px; align-items: center; }
+:root[data-desk] .periodo button { padding: 0 12px; height: 28px; font-size: 13px; }
+:root[data-desk] .topbar-painel .btn.sm { min-height: 34px; height: 34px; font-size: 13px; }
+:root[data-desk] .topbar h1 { font: var(--t-title-2); }
+:root[data-desk] .topbar-painel { gap: var(--s-2); }
 
 /* Perfil como janela (tablet e computador): sem aba, aberta pelo avatar do menu */
 :root[data-desk] .tela[data-view="perfil"] {
