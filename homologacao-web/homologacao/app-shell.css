@@ -539,10 +539,17 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 [data-pane="localizacao"] .folha-texto { text-align: center; }
 
 /* ---------- editar perfil do vendedor ---------- */
-.foto-perfil { display: flex; align-items: center; gap: var(--s-4); }
-.vend-avatar.grande { width: 84px; height: 84px; border-radius: 50%; font: var(--t-title-1); }
-.foto-perfil-acoes { display: grid; gap: var(--s-2); justify-items: start; }
-.foto-perfil-acoes label { cursor: pointer; }
+.foto-perfil { display: grid; justify-items: center; gap: var(--s-2); }
+.vend-avatar.grande { width: 104px; height: 104px; border-radius: 50%; font: var(--t-title-1); }
+.foto-perfil-roda { position: relative; width: 104px; height: 104px; }
+.foto-perfil-lapis {
+  position: absolute; right: -2px; bottom: -2px; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--c-brand); color: var(--c-on-brand); border: 3px solid var(--c-bg);
+}
+.foto-perfil-lapis svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.foto-perfil-lapis:has(input:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.foto-perfil-remover { border: 0; background: none; padding: var(--s-1) var(--s-2); font: var(--t-caption); letter-spacing: 0; font-weight: 600; color: var(--c-brand-text); cursor: pointer; }
 
 /* ---------- caixa de entrada: conversas (cliente) e chamados (vendedor) ---------- */
 .conversa-linha { align-items: center; }

@@ -468,12 +468,12 @@
       <form class="folha-corpo form-app" data-pane="perfil-edicao" id="profileForm" hidden novalidate>
         <span class="sr">Editar perfil</span>
         <div class="foto-perfil">
-          <span class="vend-avatar grande" id="profilePhotoPreview" aria-hidden="true"></span>
-          <div class="foto-perfil-acoes">
-            <label class="btn claro sm" for="profilePhoto"><svg><use href="#i-foto"/></svg>Trocar foto
+          <div class="foto-perfil-roda">
+            <span class="vend-avatar grande" id="profilePhotoPreview" aria-hidden="true"></span>
+            <label class="foto-perfil-lapis" for="profilePhoto" title="Trocar foto"><svg aria-hidden="true"><use href="#i-lapis"/></svg><span class="sr">Trocar foto</span>
               <input id="profilePhoto" class="sr" type="file" accept="image/jpeg,image/png,image/webp"></label>
-            <button type="button" class="btn claro sm" id="profilePhotoRemove" hidden>Remover foto</button>
           </div>
+          <button type="button" class="foto-perfil-remover" id="profilePhotoRemove" hidden>Remover foto</button>
         </div>
         <label class="campo" for="profileNameInput"><span>Nome que o cliente vê</span><input id="profileNameInput" maxlength="60" required autocomplete="organization" placeholder="Ex.: Pães do Bairro"></label>
         <div class="form-acoes">
