@@ -74,7 +74,7 @@ O banco é versionado em `supabase/migrations/`: `20261208120000_tc_web_inbox_av
 
 ## Cobrança em conta real (desligada)
 
-O cartão do plano só aparece para contas reais quando o interruptor `billing_live` (tabela `private.tc_web_config`) estiver ligado, junto com o Mercado Pago. Até lá o app não mostra nada e ninguém é bloqueado. Antes de ligar, **sempre confirmar com o dono**. O passo a passo está em `CLAUDE.md` e o SQL em `supabase/migrations/20261209020000_assinatura_leitura.sql` (aplicado, interruptor desligado).
+O cartão do plano só aparece para contas reais quando o interruptor `billing_live` (tabela `private.tc_web_config`) estiver ligado, junto com o Mercado Pago. Até lá o app não mostra nada e ninguém é bloqueado. Antes de ligar, **sempre confirmar com o dono**. O passo a passo está em `.agents/AGENTS.md` (o `CLAUDE.md` aponta para ele) e o SQL em `supabase/migrations/20261209020000_assinatura_leitura.sql` (aplicado, interruptor desligado).
 
 ## Assinatura do vendedor (protótipo)
 
