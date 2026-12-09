@@ -166,7 +166,6 @@
     function conectarEmpresa(ctx) {
         const api = ctx.demo ? demo() : real(ctx.client);
         const sec = document.querySelector('.telas > [data-view="empresa"]');
-        const secDados = document.querySelector('.telas > [data-view="dados"]');
         if (!sec) return () => {};
         let ativo = true;
         let nomes = [];
@@ -182,6 +181,9 @@
             const selo = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
             const heroi = cartaoEmpresa(e, nomes, { selo });
             heroi.classList.add("apoio-emp-heroi");
+            const verDados = n("button", "btn claro sm apoio-ver-dados", ic("i-documento"), "Ver dados da empresa");
+            verDados.type = "button";
+            heroi.append(verDados);
 
             // Chave grande: aceitando novos clientes.
             const chave = n("button", "apoio-chave",
@@ -220,7 +222,7 @@
                 linha("i-documento", "CNPJ", cnpjFmt(e.cnpj)),
                 e.site ? linha("i-globo", "Site", e.site) : null);
             const mudar = h("a", "link-btn apoio-mudar", "Precisa mudar algum dado? Fale com a gente");
-            mudar.href = "/contato"; mudar.target = "_blank"; mudar.rel = "noopener";
+            mudar.href = "https://wa.me/5511919208046?text=" + encodeURIComponent("Oi! Preciso mudar dados da minha empresa no Tá Chegando."); mudar.target = "_blank"; mudar.rel = "noopener";
 
             // Como funciona, em 3 passos.
             const passo = (num, icone, titulo, texto) => n("li", "", n("span", "apoio-passo-ico", ic(icone)), n("div", "", n("b", "", titulo), n("span", "", texto)), n("span", "apoio-passo-num", String(num)));
@@ -232,15 +234,16 @@
             const como = n("details", "apoio-como-det", n("summary", "", n("span", "", "Como funciona"), ic("i-seta")), lista);
             como.open = comoAberto;
 
+            verDados.addEventListener("click", () => {
+                const corpo = el("apoioDados");
+                corpo.replaceChildren(dados, mudar);
+                sh().sheet.open("dadosEmpresa", "Dados da empresa");
+            });
             sec.replaceChildren(
                 heroi,
                 cartaoChave,
                 n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
                 como);
-            if (secDados) {
-                const selo2 = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
-                secDados.replaceChildren(cartaoEmpresa(e, nomes, { selo: selo2 }), n("h3", "secao-titulo", "Dados da empresa"), dados, mudar);
-            }
         };
         (async () => {
             try {
@@ -249,7 +252,7 @@
                 pintar(e);
             } catch { if (ativo) sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); }
         })();
-        return () => { ativo = false; sec.replaceChildren(); secDados?.replaceChildren(); };
+        return () => { ativo = false; sec.replaceChildren(); };
     }
 
     // ---------- 3. botão Ajuda do vendedor ----------

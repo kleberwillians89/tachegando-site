@@ -3,7 +3,7 @@ const { abrir } = require("./ajuda");
 
 test("perfil de teste Rede de Apoio: Minha empresa e a chave de novos clientes", async ({ context }) => {
     const p = await abrir(context, "support");
-    await expect(p.locator(".tab")).toHaveCount(3);
+    await expect(p.locator(".tab")).toHaveCount(2);
     const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
     await chave.click();

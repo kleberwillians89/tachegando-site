@@ -246,9 +246,9 @@
 .apoio-carregando { text-align: center; padding-top: var(--s-10); }
 
 /* aba "Minha empresa" */
-section[data-view="empresa"], section[data-view="dados"] { display: grid; align-content: start; grid-auto-rows: max-content; justify-items: stretch; gap: var(--s-3); }
-section[data-view="empresa"][hidden], section[data-view="dados"][hidden] { display: none; }
-section[data-view="empresa"] .secao-titulo, section[data-view="dados"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1) * -1) !important; }
+section[data-view="empresa"] { display: grid; align-content: start; grid-auto-rows: max-content; justify-items: stretch; gap: var(--s-3); }
+section[data-view="empresa"][hidden] { display: none; }
+section[data-view="empresa"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1) * -1) !important; }
 .apoio-emp-heroi { background: var(--c-ink-fill); box-shadow: var(--e-2); }
 .apoio-emp-heroi .apoio-emp-ico { background: var(--c-brand); color: var(--c-on-brand); }
 .apoio-emp-heroi .apoio-emp-nome { color: var(--c-on-ink); font: var(--t-title-1); }
@@ -329,3 +329,6 @@ body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] 
 .apoio-como-det > summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
 .apoio-como-det .apoio-como { box-shadow: none; border-radius: 0; padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .apoio-como-det > summary svg { transition: none; } }
+.apoio-ver-dados { justify-self: start; gap: 6px; }
+#apoioDados { display: grid; gap: var(--s-3); }
+#apoioDados[hidden] { display: none; }

@@ -217,7 +217,7 @@ test("Rede de Apoio recusada mostra o recado da equipe", async ({ context }) => 
 
 test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ role: "support", onboarding: "done", me: { id: "u-emp", name: "Contábil Exemplo", email: "e@x.com", meta: {} }, apoio: empresa() }));
-    await expect(p.locator(".tab")).toHaveCount(3);
+    await expect(p.locator(".tab")).toHaveCount(2);
     const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
     await chave.click();
@@ -228,8 +228,8 @@ test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", 
     // primeira visita: "Como funciona" aberto
     await expect(p.locator(".apoio-como-det")).toHaveJSProperty("open", true);
     // ficha completa na aba Dados
-    await p.locator(".tab[data-tab=dados]").click();
-    await expect(p.getByText("Dados da empresa").first()).toBeVisible();
+    await p.getByRole("button", { name: "Ver dados da empresa" }).click();
+    await expect(p.getByRole("heading", { name: "Dados da empresa" })).toBeVisible();
     await expect(p.getByText("11.222.333/0001-81")).toBeVisible();
     expect(p.erros).toEqual([]);
 });
