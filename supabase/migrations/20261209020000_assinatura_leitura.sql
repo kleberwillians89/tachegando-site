@@ -1,4 +1,4 @@
--- RASCUNHO (aplicar só com o ok): assinatura do vendedor, LEITURA apenas, atrás de um interruptor.
+-- Assinatura do vendedor, LEITURA apenas, atrás de um interruptor (APLICADA no projeto do Tá Chegando; billing_live = false).
 -- Enquanto private.tc_web_config('billing_live') for false, o app nem mostra o cartão do plano para contas reais
 -- e NADA é bloqueado. Quando o Mercado Pago estiver ligado, basta virar o interruptor:
 --   update private.tc_web_config set value = 'true'::jsonb where key = 'billing_live';

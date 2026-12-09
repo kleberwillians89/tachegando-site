@@ -13,7 +13,7 @@
 ## Assinatura do vendedor (R$ 49,90/mês, 15 dias grátis)
 Estado atual:
 - **Perfis de teste (`/homologacao`):** tudo simulado no navegador (`app-assinatura.js`, função `mock`).
-- **Contas reais:** o cartão do plano **só aparece quando o interruptor do servidor está ligado** (`private.tc_web_config`, chave `billing_live`, padrão `false`). Desligado, o app não mostra nada e ninguém é bloqueado. O app descobre isso por `app_get_billing()` (`app-real.js`, função `billing`; se vier `{live:false}` ou der erro, não mostra nada).
+- **Contas reais:** o cartão do plano **só aparece quando o interruptor do servidor está ligado** (`private.tc_web_config`, chave `billing_live`, padrão `false`; já criado no banco, migração `20261209020000_assinatura_leitura.sql`). Desligado, o app não mostra nada e ninguém é bloqueado. O app descobre isso por `app_get_billing()` (`app-real.js`, função `billing`; se vier `{live:false}` ou der erro, não mostra nada).
 - Ligado, o app mostra o teste grátis, os dias e o histórico lidos do servidor. **Pagar, trocar cartão e cancelar ainda respondem "o pagamento ainda está sendo ligado"**: isso é o Mercado Pago, que ainda não foi conectado (funções em `supabase/functions/mp-assinatura` e `mp-webhook`).
 - Bloqueio por falta de pagamento no servidor (`tc_web_assert_billing`, régua de 48h/72h) existe só no rascunho `supabase/rascunhos/20261209000000_assinaturas.sql`. Não aplicado.
 
