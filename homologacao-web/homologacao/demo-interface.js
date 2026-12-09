@@ -975,10 +975,8 @@
             },
         });
     }
-    el("demoCadastro")?.addEventListener("click", () => cadastroTeste(false, null));
-    for (const botao of document.querySelectorAll("[data-cadastro-teste]")) {
-        botao.addEventListener("click", () => cadastroTeste(true, botao.dataset.cadastroTeste));
-    }
+    el("demoCadastro")?.addEventListener("click", () => cadastroTeste(true, null));
+    if (el("demoOnboarding")) el("demoOnboarding").hidden = !demoAccess;
 
     signIn(restoreAccountOrDemo);
 })();

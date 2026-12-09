@@ -29,7 +29,8 @@ test("perfil de teste do admin vê a fila da Rede de Apoio e aprova", async ({ c
 test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando e cai na rota", async ({ context }) => {
     const p = await abrir(context, "vendor").then(async x => { await x.close(); return context.newPage(); });
     await p.goto("/homologacao/");
-    await p.click("[data-cadastro-teste=vendor]");
+    await p.click("#demoCadastro");
+    await p.getByRole("button", { name: /Quero vender/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Zé da Padaria");
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNegocio")).toHaveValue("Pão do Zé");
@@ -44,7 +45,9 @@ test("cadastro de teste preenchido: Rede de Apoio chega na revisão e vai para '
     const p = await context.newPage();
     await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     await p.goto("/homologacao/");
-    await p.click("[data-cadastro-teste=support]");
+    await p.click("#demoCadastro");
+    await p.getByRole("button", { name: /Rede de Apoio/ }).click();
+    await p.getByRole("button", { name: /Sou uma empresa/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Ana Lima");
     for (let i = 0; i < 8 && !(await p.locator("#apoioStatus").isVisible()); i++) {
         await p.click("#onbContinuar");
