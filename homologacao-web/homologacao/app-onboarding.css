@@ -37,7 +37,7 @@
 .confirme-ico { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--c-brand-soft); color: var(--c-brand-text); }
 .confirme-ico svg { width: 32px; height: 32px; }
 
-.teste-bloco { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px dashed var(--c-border); }
+.teste-bloco { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding-top: 0; }
 
 /* ---------- cadastro: casca ---------- */
 .onb { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--c-bg); }
