@@ -157,7 +157,7 @@
         lede: "Pra achar quem vende perto de você, o app precisa saber onde você está. Só usamos com o app aberto.",
         montar: () => [
             h("div", { class: "onb-centro" }, h("span", { class: "onb-selo" }, icone("i-pino"))),
-            h("p", { class: "onb-nota", text: "Você pode mudar isso depois, no Perfil." }),
+            h("p", { class: "onb-nota onb-nota-centro", text: "Você pode mudar isso depois, no Perfil." }),
         ],
         validar: () => null,
         antes: pedirLocalizacao,
