@@ -181,9 +181,10 @@
             const selo = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
             const heroi = cartaoEmpresa(e, nomes, { selo });
             heroi.classList.add("apoio-emp-heroi");
-            const verDados = n("button", "btn claro sm apoio-ver-dados", ic("i-documento"), "Ver dados da empresa");
+            const verDados = n("button", "btn claro sm apoio-ver-dados", ic("i-documento"), "Ver dados");
             verDados.type = "button";
-            heroi.append(verDados);
+            verDados.setAttribute("aria-label", "Ver dados da empresa");
+            heroi.querySelector(".apoio-tags").append(verDados);
 
             // Chave grande: aceitando novos clientes.
             const chave = n("button", "apoio-chave",
