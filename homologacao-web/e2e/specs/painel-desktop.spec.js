@@ -6,7 +6,7 @@ test("@desktop admin: sidebar, página com título, tabela e painel lateral", as
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-desk", "");
     // sidebar aberta com os itens e o título da página no cabeçalho
-    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
     await expect(page.locator("#tabbar .tab[data-tab=inicio]")).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#appTitle")).toHaveText("Visão geral");
     expect((await page.locator("#tabbar").boundingBox()).width).toBeGreaterThan(200);
@@ -35,7 +35,7 @@ test("@desktop admin: recolher a sidebar (botão e Ctrl+B) e lembrar a escolha",
     await page.click("#sbRecolher");
     await expect.poll(largura).toBeLessThan(100);
     await expect(page.locator("#sbRecolher")).toHaveAttribute("aria-expanded", "false");
-    await expect(page.locator("#tabbar .tab[data-tab=usuarios]")).toHaveAttribute("title", "Usuários");
+    await expect(page.locator("#tabbar .tab[data-tab=usuarios]")).toHaveAttribute("data-dica", "Usuários");
     // continua recolhida depois de recarregar e entrar de novo
     await page.reload();
     await page.locator("#tabbar .tab").first().waitFor();
@@ -50,16 +50,17 @@ test("@desktop admin: aprovar empresa da Rede de Apoio na tela larga", async ({ 
     const page = await abrir(context, "admin");
     await page.click(".tab[data-tab=usuarios]");
     await expect(page.getByText("Seguros Boa Estrada")).toBeVisible();
-    await page.getByRole("button", { name: "Aprovar" }).click();
+    await page.getByRole("button", { name: /Ver cadastro/ }).first().click();
+    await page.getByRole("button", { name: "Aprovar empresa" }).click();
     await expect(page.locator(".toast")).toContainText("Empresa aprovada");
 });
 
 test("@desktop admin: telas de dados (crescimento, uso, mapa), período, dica do gráfico e CSV", async ({ context }) => {
     const page = await abrir(context, "admin");
-    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
     await expect(page.locator("#painelExemplo")).toBeVisible();   // perfil de teste: dados de exemplo avisados
     // Visão geral traz o bloco do período
-    await expect(page.locator("#painelVisao .kpi")).toHaveCount(4);
+    await expect(page.locator("#painelVisao .stat")).not.toHaveCount(0);
     await expect(page.locator("#painelVisao .pendencias")).toBeVisible();
     // Crescimento: KPIs, gráfico de barras e funis
     await page.click(".tab[data-tab=crescimento]");
@@ -132,7 +133,7 @@ test("@desktop admin no tablet: menu recolhido sem botão, telas empilhadas e ta
     await expect(page.locator("html")).toHaveAttribute("data-sb-min", "");        // menu só com ícones
     await expect(page.locator("#sbRecolher")).toBeHidden();
     await expect.poll(async () => (await page.locator("#tabbar").boundingBox()).width).toBeLessThan(100);
-    await expect(page.locator("#tabbar .tab")).toHaveCount(6);
+    await expect(page.locator("#tabbar .tab")).toHaveCount(5);
     // gráficos empilhados em uma coluna
     await page.click(".tab[data-tab=rede]");
     await expect.poll(async () => {

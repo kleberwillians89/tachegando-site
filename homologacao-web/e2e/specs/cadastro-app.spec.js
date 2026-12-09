@@ -257,6 +257,7 @@ test("admin aprova uma empresa em verificação", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ role: "admin", onboarding: "done", me: { id: "u-a", name: "Admin", email: "a@x.com", meta: {} }, fila: [{ id: "e1", ...empresa({ status: "pending" }), responsible: "Ana", email: "ana@x.com" }] }));
     await p.locator(".tab[data-tab=usuarios]").click();
     await expect(p.getByText("Contábil Exemplo")).toBeVisible();
-    await p.getByRole("button", { name: "Aprovar" }).click();
+    await p.getByRole("button", { name: /Ver cadastro/ }).first().click();
+    await p.getByRole("button", { name: "Aprovar empresa" }).click();
     await expect.poll(async () => (await p.chamadas()).filter(x => x.name === "app_admin_support" && x.args.p_action === "approve").length).toBe(1);
 });

@@ -22,7 +22,8 @@ test("perfil de teste do admin vê a fila da Rede de Apoio e aprova", async ({ c
     const p = await abrir(context, "admin");
     await p.locator(".tab[data-tab=usuarios]").click();
     await expect(p.getByText("Seguros Boa Estrada")).toBeVisible();
-    await p.getByRole("button", { name: "Aprovar" }).click();
+    await p.getByRole("button", { name: /Ver cadastro/ }).first().click();
+    await p.getByRole("button", { name: "Aprovar empresa" }).click();
     await expect(p.getByText("Seguros Boa Estrada")).toHaveCount(0);
 });
 

@@ -279,6 +279,13 @@
             return () => accessEvents.removeEventListener("message", listener);
         },
         listProfiles: async token => access.profiles(token, await Promise.all(accounts.filter(item => item.role !== "support").map(withProfile))),
+        // Dados de exemplo do cadastro, para o Super Admin ver como fica no teste.
+        async userDetail(id) {
+            const conta = accounts.find(item => item.id === id);
+            if (!conta) return [];
+            if (conta.role === "vendor") return [["Nome completo", "Maria Aparecida Souza"], ["Telefone", "(11) 98888-1234"], ["Cadastro em", "02/12/2026 10:32"], ["Negócio", conta.name], ["Categoria", "Pães"], ["Descrição", "Pães e bolos fresquinhos, feitos de madrugada."], ["Como se desloca", "Bicicleta"], ["Produtos cadastrados", "2"]];
+            return [["Nome completo", "João Pedro Lima"], ["Telefone", "(11) 97777-4321"], ["Cadastro em", "05/12/2026 18:10"]];
+        },
         demoVendors: demoVendors.map(({ id, name }) => ({ id, name })),
         async setVendorAccess(token, id, suspended, reason) {
             await access.setVendorAccess(token, accounts, id, suspended, reason);

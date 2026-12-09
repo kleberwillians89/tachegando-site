@@ -331,25 +331,49 @@
                 b.addEventListener("click", () => { filtro = k; carregar(); });
                 f.append(b);
             }
+            const nomeAreas = e => (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ");
+            const decidir = async (e, acao, note, botoes) => {
+                botoes.forEach(b => { b.disabled = true; });
+                try { await api.adminAct(acao, { id: e.id, note }); sh().toast(acao === "approve" ? "Empresa aprovada." : "Empresa recusada."); sh().sheet.close("apoioAdmin"); }
+                catch (x) { sh().toast(x.message, true); botoes.forEach(b => { b.disabled = false; }); return; }
+                carregar();
+            };
+            // Cadastro completo da empresa: tudo que ela preencheu, e a decisão (aprovar ou recusar com recado) logo abaixo.
+            const abrirEmpresa = e => {
+                const ST = { pending: ["Em verificação", ""], approved: ["Aprovada", "ok"], rejected: ["Recusada", "erro"] }[e.status] ?? ["", ""];
+                const ico = h("span", "iniciais"); ico.append(sh().icon("i-predio"));
+                const meta = h("div", "usuario-meta"); const selo = h("span", "selo " + ST[1], ST[0]); meta.append(selo);
+                if (e.status === "approved") meta.append(h("span", "selo " + (e.accepting ? "ok" : ""), e.accepting ? "Recebendo clientes" : "Pausada"));
+                const topo = h("div", "usuario-topo"); topo.append(ico, h("b", "", e.company_name), h("small", "", "Candidatura à Rede de Apoio"), meta);
+                const fato = (ic, rotulo, valor) => { const l = h("div", "linha"); const i2 = h("span", "linha-ico"); i2.append(sh().icon(ic)); l.append(i2, h("span", "linha-tx", rotulo), h("span", "linha-valor", valor || "—")); return l; };
+                const grupo = h("div", "grupo apoio-admin-dados");
+                grupo.append(
+                    fato("i-usuario", "Responsável", e.responsible), fato("i-email", "E-mail", e.email), fato("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
+                    fato("i-documento", "CNPJ", cnpjFmt(e.cnpj)), fato("i-globo", "Site", e.site),
+                    fato("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
+                    fato("i-mira", "Atende", alcance(e)), fato("i-caixa", "Áreas de atuação", nomeAreas(e)),
+                    fato("i-relogio", "Enviada em", e.created_at ? new Date(e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""),
+                    ...(e.review_note ? [fato("i-alerta", "Recado enviado", e.review_note)] : []));
+                const corpo = [topo, h("h3", "secao-titulo", "Dados preenchidos no cadastro"), grupo];
+                const rotuloNota = h("label", "apoio-admin-nota"); rotuloNota.append(h("span", "", "Recado para a empresa (usado só se você recusar)"));
+                const nota = h("textarea"); nota.rows = 3; nota.maxLength = 300; nota.placeholder = "Ex.: O CNPJ não confere. Mande o cartão CNPJ pelo WhatsApp."; rotuloNota.append(nota);
+                const acoes = h("div", "form-acoes");
+                const botoes = [];
+                if (e.status !== "approved") { const b = h("button", "btn brand cheio", "Aprovar empresa"); b.type = "button"; b.addEventListener("click", () => decidir(e, "approve", null, botoes)); botoes.push(b); acoes.append(b); }
+                if (e.status !== "rejected") { const b = h("button", "btn claro cheio", "Recusar com recado"); b.type = "button"; b.addEventListener("click", () => decidir(e, "reject", nota.value.trim() || null, botoes)); botoes.push(b); acoes.append(b); }
+                corpo.push(h("h3", "secao-titulo", "Decisão"), rotuloNota, acoes);
+                el("apoioAdminCorpo").replaceChildren(...corpo);
+                sh().sheet.open("apoioAdmin", "Cadastro da empresa");
+            };
             const cards = lista.filter(x => x.status === filtro).map(e => {
                 const c = h("article", "cartao");
-                c.append(h("b", "", e.company_name), h("p", "", "CNPJ " + cnpjFmt(e.cnpj) + " · " + (e.responsible || e.email || "")), h("p", "", (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ") + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
-                if (e.site) c.append(h("p", "", e.site));
-                const acoes = h("div", "form-acoes");
-                const mk = (txt, cls, acao) => {
-                    const b = h("button", "btn " + cls, txt); b.type = "button";
-                    b.addEventListener("click", async () => {
-                        const note = acao === "reject" ? window.prompt("Recado para a empresa (opcional)") : null;
-                        if (acao === "reject" && note === null) return;
-                        b.disabled = true;
-                        try { await api.adminAct(acao, { id: e.id, note }); sh().toast(acao === "approve" ? "Empresa aprovada." : "Empresa recusada."); } catch (x) { sh().toast(x.message, true); }
-                        carregar();
-                    });
-                    return b;
-                };
-                if (e.status !== "approved") acoes.append(mk("Aprovar", "brand", "approve"));
-                if (e.status !== "rejected") acoes.append(mk("Recusar", "claro", "reject"));
-                c.append(acoes);
+                const ver = h("button", "apoio-ver", ""); ver.type = "button"; ver.setAttribute("aria-label", "Ver cadastro de " + e.company_name);
+                ver.append(h("b", "", e.company_name), h("p", "", "CNPJ " + cnpjFmt(e.cnpj) + " · " + (e.responsible || e.email || "")), h("p", "", nomeAreas(e) + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
+                if (e.site) ver.append(h("p", "", e.site));
+                ver.addEventListener("click", () => abrirEmpresa(e));
+                const acao = h("span", e.status === "pending" ? "btn brand sm" : "btn claro sm", e.status === "pending" ? "Ver cadastro e decidir" : "Ver cadastro");
+                acao.setAttribute("aria-hidden", "true");
+                c.append(ver, acao);
                 return c;
             });
             raiz.replaceChildren(h("h3", "secao-titulo", "Rede de Apoio"), f, ...(cards.length ? cards : [h("p", "tela-sub", "Nenhuma empresa aqui.")]));

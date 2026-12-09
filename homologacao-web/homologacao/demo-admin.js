@@ -189,6 +189,20 @@
             row.append(ico, name, val);
             return row;
         }
+        // Dados que a pessoa preencheu no cadastro (nome, telefone, negócio...). Carrega uma vez por conta.
+        const cadastros = new Map();
+        function pintarCadastro(profile) {
+            const box = el("userCadastro"), titulo = el("userCadTitulo");
+            const mostrar = itens => {
+                const lista = (itens ?? []).filter(([, valor]) => valor !== null && valor !== undefined && valor !== "");
+                box.hidden = titulo.hidden = !lista.length;
+                box.replaceChildren(...lista.map(([rotulo, valor]) => fact(rotulo, String(valor), "i-documento")));
+            };
+            if (cadastros.has(profile.id)) { mostrar(cadastros.get(profile.id)); return; }
+            mostrar([]);
+            if (typeof api.userDetail !== "function") return;
+            api.userDetail(profile.id).then(itens => { cadastros.set(profile.id, itens ?? []); if (!closed && viewing === profile.id) mostrar(itens); }).catch(() => {});
+        }
         function renderUser() {
             const profile = profiles.find(item => item.id === viewing);
             if (!profile) return;
@@ -219,6 +233,7 @@
                 ...(subs[profile.id] ? [fact("Assinatura", subLabels[subs[profile.id].st.code][0] + (subs[profile.id].st.venceEm ? " · vence em " + A.dia(subs[profile.id].st.venceEm) : ""), "i-cartao")] : []),
                 ...(profile.suspended && profile.reason ? [fact("Motivo da suspensão", profile.reason, "i-alerta")] : [])
             );
+            pintarCadastro(profile);
             const history = profile.history ?? [];
             el("userHistory").replaceChildren(...(history.length ? history.map(entry => {
                 const item = document.createElement("li");
@@ -308,6 +323,14 @@
                 kpi("Suspensos", suspended.length),
                 ...(Object.keys(subs).length ? subKpis() : [])
             );
+            const pagantes = Object.values(subs).map(item => item.st.code).filter(code => ["ativo", "vencendo"].includes(code)).length;
+            window.TCPainel?.definirAgora({
+                vendOnline: onlineVendors.length, vendTotal: vendors.length, conectados: online.length, contas: profiles.length,
+                clientes: profiles.filter(item => item.role === "consumer").length,
+                assinantes: Object.keys(subs).length ? pagantes : null,
+                teste: Object.values(subs).filter(item => ["teste", "teste_acabando"].includes(item.st.code)).length,
+                receita: A.brl(pagantes * A.PRECO_CENTAVOS),
+            });
             window.TCPainel?.definirPendencias({ suspensos: suspended.length, atraso: profiles.filter(item => subs[item.id]?.st.atraso || subs[item.id]?.st.bloqueado).length });
             const recent = profiles.filter(item => item.lastLogin).sort((a, b) => b.lastLogin - a.lastLogin).slice(0, 5);
             el("adminRecent").replaceChildren(...(recent.length ? recent.map(card)

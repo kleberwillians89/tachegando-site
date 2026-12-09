@@ -31,7 +31,7 @@
             home: "inicio",
             tabs: [["inicio", "Visão geral", "i-grafico"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
             // No computador entram as telas de dados dos sócios.
-            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
+            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["usuarios", "Usuários", "i-usuarios"]],   // Perfil abre como janela pelo avatar
             deskOnly: ["crescimento", "uso", "rede"],
             titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", usuarios: "Usuários", perfil: "Perfil" },
             subs: {
@@ -177,14 +177,15 @@
         simbolo.src = "/marca/simbolo-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
         simbolo.width = 32; simbolo.height = 32;
         brand.append(logo, simbolo);
-        for (const tab of nav.querySelectorAll(".tab")) tab.title = tab.textContent;
+        for (const tab of nav.querySelectorAll(".tab")) { tab.dataset.dica = tab.textContent; tab.setAttribute("aria-label", tab.textContent); }
         // Rodapé: avatar + nome e, embaixo, o selo do papel.
         const rodape = document.createElement("div");
         rodape.className = "sb-rodape";
         const eu = document.createElement("a");
         eu.className = "sb-eu";
         eu.href = "#/perfil";
-        eu.title = identity.name || "Meu perfil";
+        eu.dataset.dica = "Meu perfil";
+        eu.setAttribute("aria-label", "Abrir meu perfil");
         const face = document.createElement("span");
         face.className = "vend-avatar sm";
         face.id = "sbFace";
@@ -218,7 +219,7 @@
         if (!botao) return;
         botao.setAttribute("aria-expanded", String(!sbMin));
         botao.setAttribute("aria-label", sbMin ? "Abrir menu" : "Recolher menu");
-        botao.title = sbMin ? "Abrir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)";
+        botao.dataset.dica = sbMin ? "Abrir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)";
     }
 
     function setSidebar(min) {
@@ -241,6 +242,7 @@
         renderTabs();
         if (current && !allowed(current)) go(ROLES[role].home, { replace: true });
         else if (current) show(current, { animate: false });
+        if (!on) fecharPerfil();
         document.dispatchEvent(new CustomEvent("tc:desk", { detail: { on } }));
     }
     deskQuery.addEventListener("change", applyDesk);
@@ -261,14 +263,20 @@
         return allowed(name) ? name : ROLES[role].home;
     }
 
+    // No painel (tablet/computador) o Perfil é uma janela sobre a última tela aberta, não uma aba.
+    let under = null;
+    const isModal = view => view === "perfil" && isDesk();
     function show(view, { animate = true } = {}) {
         if (!role) return;
         const config = ROLES[role];
         const previous = current;
+        if (view !== "perfil") under = view;
+        else if (!under || under === "perfil") under = config.home;
         current = view;
         shell().dataset.view = view;
+        const modal = isModal(view);
         for (const section of views()) {
-            const active = section.dataset.view === view;
+            const active = section.dataset.view === view || (modal && section.dataset.view === under);
             section.hidden = !active;
             if (active && animate && previous !== view) {
                 section.classList.remove("entrando");
@@ -276,12 +284,15 @@
                 section.classList.add("entrando");
             }
         }
-        const tabView = config.parents[view] || view;
+        const tabView = modal ? under : config.parents[view] || view;
+        shell().toggleAttribute("data-modal", modal);
+        if (modal) abrirPerfil(); else fecharPerfil();
         for (const tab of el("tabbar").children) {
             if (tab.dataset.tab === tabView) tab.setAttribute("aria-current", "page");
             else tab.removeAttribute("aria-current");
         }
         paintTopbar();
+        if (isDesk()) introduzir(modal ? under : view);
         const section = views().find(node => node.dataset.view === view);
         shell().toggleAttribute("data-scrolled", Boolean(section && section.scrollTop > 4));
         updateScroll(section);
@@ -294,6 +305,7 @@
         const config = ROLES[role];
         const pushed = Boolean(config.parents[current]);
         const peer = peers[current];
+        const base = isModal(current) ? under ?? config.home : current;
         el("appBack").hidden = !pushed;
         shell().toggleAttribute("data-pushed", pushed);
         const face = el("topAvatarFace");
@@ -308,15 +320,54 @@
             const home = current === config.home && !isDesk();
             paintFace(face, identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
             // Na tela inicial (mapa/rota), só a saudação; nas demais, só o nome da aba.
-            el("appSub").textContent = isDesk() ? config.subs?.[current] || "" : "";
-            el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[current];
+            el("appSub").textContent = "";   // a descrição da página fica na própria página (introduzir)
+            el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[base];
         }
         el("appSub").hidden = !el("appSub").textContent;
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
         // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
         el("topBell").hidden = pushed || (current === "perfil" && !isDesk());
-        document.title = pushed && peer ? peer.name + " | Tá Chegando" : current === config.home ? "Tá Chegando" : config.titles[current] + " | Tá Chegando";
+        document.title = pushed && peer ? peer.name + " | Tá Chegando" : base === config.home ? "Tá Chegando" : config.titles[base] + " | Tá Chegando";
     }
+
+    // Descrição da página: no painel ela mora na página (a barra do topo fica só com o título).
+    function introduzir(view) {
+        const secao = views().find(node => node.dataset.view === view);
+        const texto = ROLES[role].subs?.[view];
+        if (!secao || !texto || !secao.classList.contains("tela-lista") || view === "perfil") return;
+        let p = secao.querySelector(":scope > .pg-intro");
+        if (!p) { p = document.createElement("p"); p.className = "pg-intro"; secao.prepend(p); }
+        p.textContent = texto;
+    }
+
+    // Janela do perfil: foco dentro, Esc e clique fora fecham, e o foco volta para quem abriu.
+    let perfilAnterior = null;
+    function abrirPerfil() {
+        const secao = views().find(node => node.dataset.view === "perfil");
+        if (!secao || secao.dataset.janela === "aberta") return;
+        secao.dataset.janela = "aberta";
+        secao.setAttribute("role", "dialog");
+        secao.setAttribute("aria-modal", "true");
+        perfilAnterior = document.activeElement;
+        requestAnimationFrame(() => el("perfilFechar")?.focus({ preventScroll: true }));
+    }
+    function fecharPerfil() {
+        const secao = views().find(node => node.dataset.view === "perfil");
+        if (!secao || secao.dataset.janela !== "aberta") return;
+        delete secao.dataset.janela;
+        secao.removeAttribute("role");
+        secao.removeAttribute("aria-modal");
+        if (perfilAnterior?.isConnected) perfilAnterior.focus({ preventScroll: true });
+        perfilAnterior = null;
+    }
+    const fecharJanela = () => { if (role && isModal(current)) go(under || ROLES[role].home); };
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && role && isModal(current) && !el("sheet").classList.contains("aberta")) { event.preventDefault(); fecharJanela(); }
+    });
+    document.addEventListener("click", event => {
+        if (!role || !isModal(current)) return;
+        if (event.target.closest("#perfilFechar") || event.target.matches('.tela[data-view="perfil"]')) fecharJanela();
+    });
 
     function go(view, { replace = false } = {}) {
         if (!allowed(view)) return;

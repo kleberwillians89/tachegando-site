@@ -1088,3 +1088,103 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 .pago-detalhes div + div { border-top: 1px solid var(--c-separator); }
 .pago-detalhes dt { color: var(--c-text-2); font: var(--t-callout); }
 .pago-detalhes dd { margin: 0; color: var(--c-ink); font: var(--t-body-b); text-align: right; }
+
+/* ---------- ajustes do painel: topo enxuto, dicas próprias, Perfil em janela ---------- */
+.perfil-modal, .perfil-col { display: contents; }
+.perfil-fechar { display: none; }
+.perfil-sair { order: 1; }
+#profileSim, .rodape-versao { order: 2; }
+.pg-intro { display: none; }
+/* dicas próprias (a dica nativa do navegador segue o tema do sistema e fica clara no tema escuro) */
+:root[data-desk] [data-dica] { position: relative; }
+:root[data-desk][data-sb-min] .tab[data-dica]:hover::after, :root[data-desk][data-sb-min] .sb-eu[data-dica]:hover::after,
+:root[data-desk] .sb-borda[data-dica]:hover::after, :root[data-desk] .sb-borda[data-dica]:focus-visible::after, :root[data-desk][data-sb-min] .tab[data-dica]:focus-visible::after {
+  content: attr(data-dica); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); z-index: 40; white-space: nowrap; pointer-events: none;
+  padding: 6px 10px; border-radius: var(--r-sm); background: var(--c-ink-fill); color: var(--c-on-ink); font: var(--t-footnote); font-weight: 700; box-shadow: var(--e-2);
+}
+:root[data-desk] .sb-borda[data-dica]:hover::after, :root[data-desk] .sb-borda[data-dica]:focus-visible::after { left: calc(100% + 8px); }
+.chip-exemplo[data-dica]:hover::after, .chip-exemplo[data-dica]:focus-visible::after {
+  content: attr(data-dica); position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: 260px; white-space: normal; pointer-events: none; text-align: left;
+  padding: 8px 12px; border-radius: var(--r-md); background: var(--c-ink-fill); color: var(--c-on-ink); font: var(--t-footnote); font-weight: 600; box-shadow: var(--e-2);
+}
+.chip-exemplo { position: relative; cursor: help; }
+.coortes td.sem-dado { background: transparent; padding: 0; }
+
+:root[data-desk] .topbar-sub { display: none; }
+:root[data-desk] .pg-intro { display: block; margin: 0 0 var(--s-5); max-width: 70ch; font: var(--t-callout); color: var(--c-text-2); }
+/* tudo na barra do topo com a mesma altura (40 px) */
+:root[data-desk] .topbar .topbar-sino { width: 40px; height: 40px; }
+:root[data-desk] .topbar .topbar-sino svg { width: 20px; height: 20px; }
+:root[data-desk] .topbar .topbar-sino .badge { top: -4px; right: -4px; }
+:root[data-desk] .periodo { height: 40px; align-items: center; }
+:root[data-desk] .periodo button { padding: 0 14px; height: 34px; }
+:root[data-desk] .topbar-painel .btn.sm { min-height: 40px; height: 40px; }
+:root[data-desk] .topbar h1 { font: var(--t-title-1); }
+
+/* Perfil como janela (tablet e computador): sem aba, aberta pelo avatar do menu */
+:root[data-desk] .tela[data-view="perfil"] {
+  position: fixed; inset: 0; z-index: 700; display: grid; place-items: center; padding: var(--s-6); overflow: auto;
+  background: color-mix(in srgb, #0D1413 52%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+:root[data-desk] .tela[data-view="perfil"][hidden] { display: none; }
+:root[data-desk] .perfil-modal {
+  position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s-6); width: min(920px, 100%); max-width: none !important;
+  padding: var(--s-6); border-radius: var(--r-xl); background: var(--c-bg); box-shadow: var(--e-3, 0 24px 80px rgba(0, 0, 0, 0.35)); align-items: start;
+}
+:root[data-desk] .perfil-col { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+:root[data-desk] .perfil-fechar { display: grid; position: absolute; top: var(--s-4); right: var(--s-4); width: 36px; height: 36px; background: var(--c-surface-2); z-index: 2; }
+:root[data-desk] .perfil-fechar svg { width: 18px; height: 18px; }
+:root[data-desk] .perfil-cabeca { flex-direction: column; text-align: center; padding: var(--s-8) var(--s-5) var(--s-6); gap: var(--s-3); }
+:root[data-desk] .perfil-cabeca .avatar-grande { width: 96px; height: 96px; }
+:root[data-desk] .perfil-cabeca-tx { justify-items: center; }
+:root[data-desk] .perfil-col .grupo { margin-top: 0 !important; }
+:root[data-desk] .perfil-col .secao-titulo { margin: var(--s-4) 0 0 !important; padding-left: 0; }
+:root[data-desk] .perfil-col-b { padding-top: var(--s-1); }
+:root[data-desk] .perfil-col-b > .secao-titulo:first-child { margin-top: 0 !important; }
+:root[data-desk] .perfil-col .linha { min-height: 52px; padding: 0 var(--s-4); }
+:root[data-desk] .perfil-col .linha:hover:not(.linha-tema) { background: var(--c-surface-2); }
+:root[data-desk] .perfil-col .linha-ico { width: 30px; height: 30px; border-radius: 8px; }
+:root[data-desk] .perfil-sair { order: 0; }
+:root[data-desk] .perfil-col .rodape-versao { order: 0; text-align: left; margin: var(--s-2) 0 0; }
+:root[data-desk] #profileSim { order: 0; }
+:root[data-desk] .perfil-col .segmentado { max-width: 360px; }
+:root[data-desk] .tabbar { z-index: 40; }
+@media (max-width: 899px) {
+  :root[data-desk] .perfil-modal { grid-template-columns: 1fr; }
+  :root[data-desk] .perfil-cabeca { padding-top: var(--s-6); }
+}
+
+/* Visão geral: um só cartão-resumo (agora + período) no lugar de uma fileira de cartões */
+:root[data-desk] #adminKpis { display: none; }
+.resumo { padding: 0; }
+.resumo-linha { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: var(--s-4); padding: var(--s-5); }
+.resumo-linha + .resumo-linha { border-top: 1px solid var(--c-separator); }
+.resumo-linha > h3 { font: var(--t-footnote); font-weight: 800; color: var(--c-text-2); }
+.resumo-itens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--s-4); }
+.stat { display: grid; gap: 2px; align-content: start; padding: 0 var(--s-4); border-left: 1px solid var(--c-separator); min-width: 0; }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat small { font: var(--t-footnote); color: var(--c-text-2); }
+.stat b { font: 800 1.65rem/1.15 var(--font-display); color: var(--c-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat .delta { font: var(--t-caption); font-weight: 700; color: var(--c-text-2); }
+.stat .delta.ok { color: var(--c-success-text); } .stat .delta.erro { color: var(--c-danger-text); }
+.stat .barra { height: 6px; border-radius: var(--r-pill); background: var(--c-surface-2); overflow: hidden; margin-top: 6px; }
+.stat .barra i { display: block; height: 100%; border-radius: inherit; background: var(--g2); }
+@media (max-width: 1099px) {
+  .resumo-linha { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .resumo-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+}
+:root[data-desk] .perfil-cabeca .tela-titulo { display: block; }
+:root[data-desk] .perfil-col-b > .secao-titulo:first-child { padding-right: 48px; }
+
+/* Rede de Apoio (Super Admin): cartão que abre o cadastro completo, e a decisão dentro */
+.apoio-ver { display: grid; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-sm); }
+.apoio-ver:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
+.apoio-ver b { font: var(--t-title-3); color: var(--c-ink); }
+.apoio-ver p { font: var(--t-footnote); color: var(--c-text-2); margin: 0; }
+#adminApoio .cartao .btn.sm { align-self: flex-start; margin-top: var(--s-2); pointer-events: none; }
+.apoio-admin-dados .linha-valor, #userCadastro .linha-valor { text-align: right; overflow-wrap: anywhere; max-width: 62%; }
+.apoio-admin-nota { display: grid; gap: var(--s-2); font: var(--t-footnote); font-weight: 700; color: var(--c-text-2); }
+.apoio-admin-nota textarea { width: 100%; resize: vertical; padding: var(--s-3); border: 0; border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font: var(--t-callout); box-shadow: inset 0 0 0 1px var(--c-separator); }
+.apoio-admin-nota textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--c-focus); }
+[data-pane="apoioAdmin"] .form-acoes { display: grid; gap: var(--s-2); margin-top: var(--s-3); }

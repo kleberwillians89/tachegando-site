@@ -84,6 +84,7 @@
     let atual = null;            // tela em exibição
     let csvAtual = null;
     let pendencias = { apoio: 0, suspensos: 0, atraso: 0 };
+    let agora = null;   // números "agora" que a lista de usuários já tem (online, contas, assinantes)
     let ligado = false;
     let off = [];
 
@@ -282,7 +283,7 @@
             const row = h("tr");
             row.append(h("th", "", c.semana), h("td", "", num(c.tamanho)));
             for (let j = 0; j < cols; j++) {
-                const v = c.pct[j]; const td = h("td", v == null ? "vazio" : "", v == null ? "" : v + "%");
+                const v = c.pct[j]; const td = h("td", v == null ? "sem-dado" : "", v == null ? "" : v + "%");
                 if (v != null) td.style.background = `color-mix(in srgb, var(--g2) ${Math.round(v * 0.85)}%, var(--c-surface))`;
                 if (v != null && v > 55) td.style.color = "var(--c-on-brand)";
                 row.append(td);
@@ -295,16 +296,28 @@
     }
     function mapaCalor(calor) {
         const C = calor.colunas, Ln = calor.linhas, cel = 22;
+        const wrap = h("div", "graf");
         const svg = s("svg", { viewBox: `0 0 ${C * cel} ${Ln * cel}`, class: "calor", role: "img", "aria-label": "Mapa de calor: onde os vendedores ficaram ao vivo" });
         svg.append(s("rect", { x: 0, y: 0, width: C * cel, height: Ln * cel, class: "calor-fundo", rx: 10 }));
         const max = Math.max(1, ...calor.celulas.map(c => c.v));
+        const mapa = new Map();
         for (const c of calor.celulas) {
             const r = s("rect", { x: c.x * cel + 1, y: c.y * cel + 1, width: cel - 2, height: cel - 2, rx: 4, class: "calor-celula" });
             r.style.opacity = String(0.12 + 0.88 * (c.v / max));
-            const t = s("title"); t.textContent = c.v + " min ao vivo"; r.append(t);
             svg.append(r);
+            mapa.set(c.x + "," + c.y, c);
         }
-        return svg;
+        wrap.append(svg);
+        const d = dica(wrap);
+        svg.addEventListener("mousemove", ev => {
+            const b = svg.getBoundingClientRect();
+            const x = Math.floor(((ev.clientX - b.left) / b.width) * C), y = Math.floor(((ev.clientY - b.top) / b.height) * Ln);
+            const c = mapa.get(x + "," + y);
+            if (!c) { d.esconde(); return; }
+            d.mostra(((ev.clientX - b.left) / b.width) * 100, "Quadra de ~500 m", [["var(--g1)", "Ao vivo", c.v + " min"]]);
+        });
+        svg.addEventListener("mouseleave", () => d.esconde());
+        return wrap;
     }
 
     // ---------- CSV ----------
@@ -346,24 +359,55 @@
             if (n) { const a = h("a", "btn sm claro", "Ver"); a.href = "#/usuarios"; li.append(a); }
             l.append(li);
         }
-        return cartao("Pendências", "O que precisa de uma decisão", l, 12);
+        return cartao("Precisa de atenção", "O que espera uma decisão sua", l, 12);
+    }
+
+    // Um só cartão-resumo no lugar de uma fileira de cartões: "agora" e "no período", com números médios.
+    const stat = (...args) => { const b = kpi(...args); b.className = "stat"; return b; };
+    function statTexto(rotulo, valor, extra, barraPct) {
+        const b = h("div", "stat");
+        b.append(h("small", "", rotulo), h("b", "", valor));
+        if (barraPct != null) { const barra = h("div", "barra"); barra.setAttribute("role", "img"); barra.setAttribute("aria-label", Math.round(barraPct) + "% dos vendedores online"); const i = h("i"); i.style.width = Math.round(barraPct) + "%"; barra.append(i); b.append(barra); }
+        if (extra) b.append(h("span", "delta neutro", extra));
+        return b;
+    }
+    function resumoLinha(titulo, itens) {
+        const r = h("div", "resumo-linha"), g = h("div", "resumo-itens");
+        g.append(...itens);
+        r.append(h("h3", "", titulo), g);
+        return r;
+    }
+    function resumoCard(cad, cadAnt) {
+        const c = h("section", "graf-card resumo"); c.style.gridColumn = "span 12";
+        const a = agora;
+        const totalCad = soma(cad.map(soma)), totalAnt = soma(cadAnt.map(soma));
+        const itensAgora = a ? [
+            statTexto("Vendedores online", a.vendOnline + " de " + a.vendTotal, null, a.vendTotal ? (a.vendOnline / a.vendTotal) * 100 : 0),
+            statTexto("Conectados agora", num(a.conectados), "vendedores e clientes"),
+            statTexto("Contas", num(a.contas), num(a.clientes) + (a.clientes === 1 ? " cliente" : " clientes")),
+            a.assinantes != null ? statTexto("Assinantes", num(a.assinantes), num(a.teste) + " em teste · " + a.receita + "/mês") : statTexto("Assinaturas", "—", "Cobrança ainda não ligada"),
+        ] : ["Vendedores online", "Conectados agora", "Contas", "Assinantes"].map(r => statTexto(r, "—"));
+        const taxaAtual = taxa(fatia(dados.respondidos), fatia(dados.chamados));
+        c.append(
+            resumoLinha("Agora na rede", itensAgora),
+            resumoLinha(periodo >= TOTAL ? "Desde o início" : "Últimos " + periodo + " dias", [
+                stat("Novos cadastros", num(totalCad), totalCad, totalAnt),
+                stat("Ativos por dia (média)", num(media(fatia(dados.ativos))), media(fatia(dados.ativos)), media(antes(dados.ativos)) || null),
+                stat("Chamados", num(soma(fatia(dados.chamados))), soma(fatia(dados.chamados)), soma(antes(dados.chamados)) || null),
+                stat("Taxa de resposta", dec(taxaAtual) + "%", taxaAtual, antes(dados.chamados).length ? taxa(antes(dados.respondidos), antes(dados.chamados)) : null, { pp: true }),
+            ]));
+        return c;
     }
 
     function telaInicio(raiz) {
         const g = grade();
         const cad = [...Object.keys(PAPEIS)].map(k => fatia(dados[k]));
         const cadAnt = [...Object.keys(PAPEIS)].map(k => antes(dados[k]));
-        const totalCad = soma(cad.map(soma)), totalAnt = soma(cadAnt.map(soma));
-        g.append(kpis(
-            kpi("Novos cadastros", num(totalCad), totalCad, totalAnt),
-            kpi("Ativos por dia (média)", num(media(fatia(dados.ativos))), media(fatia(dados.ativos)), media(antes(dados.ativos)) || null),
-            kpi("Chamados", num(soma(fatia(dados.chamados))), soma(fatia(dados.chamados)), soma(antes(dados.chamados)) || null),
-            kpi("Taxa de resposta", dec(taxa(fatia(dados.respondidos), fatia(dados.chamados))) + "%", taxa(fatia(dados.respondidos), fatia(dados.chamados)), antes(dados.chamados).length ? taxa(antes(dados.respondidos), antes(dados.chamados)) : null, { pp: true })
-        ));
+        g.append(resumoCard(cad, cadAnt));
         const c1 = cadastrosCard(); c1.style.gridColumn = "span 8";
         const c2 = pendenciasCard(); c2.style.gridColumn = "span 4";
         g.append(c1, c2);
-        raiz.replaceChildren(h("h3", "secao-titulo", "No período · " + rotuloLongo()), g);
+        raiz.replaceChildren(g);
         csvAtual = csvDiario(["Vendedores", "Clientes", "Empresas", "Ativos", "Chamados", "Respondidos"], [dados.vendedor, dados.cliente, dados.empresa, dados.ativos, dados.chamados, dados.respondidos]);
     }
     const rotuloLongo = () => (periodo >= TOTAL ? "desde o início" : "últimos " + periodo + " dias");
@@ -477,7 +521,7 @@
         const exp = h("button", "btn sm claro", "Exportar CSV"); exp.type = "button"; exp.id = "painelExportar";
         exp.addEventListener("click", exportar);
         const chip = h("span", "chip-exemplo", "Dados de exemplo"); chip.id = "painelExemplo"; chip.hidden = true;
-        chip.title = "Números inventados só para você ver o painel. Na conta real entram os números verdadeiros.";
+        chip.dataset.dica = "Números inventados só para você ver o painel. Na conta real entram os números verdadeiros."; chip.tabIndex = 0;
         raiz.append(chip, grupo, exp);
         pintarPeriodo();
     }
@@ -514,7 +558,8 @@
             if (el("painelAcoes")) el("painelAcoes").hidden = true;
         };
     }
+    function definirAgora(a) { agora = a; if (atual === "inicio") desenhar(); }
     function definirPendencias(p) { pendencias = { ...pendencias, ...p }; if (atual === "inicio") desenhar(); }
 
-    window.TCPainel = { connect, definirPendencias };
+    window.TCPainel = { connect, definirPendencias, definirAgora };
 })();

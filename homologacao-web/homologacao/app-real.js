@@ -355,6 +355,19 @@
                     calor: grade(calor), funis: funis && typeof funis === "object" ? funis : null, real: true,
                 };
             },
+            // Dados preenchidos no cadastro, em linhas [rótulo, valor] (RPC app_admin_user; sem ela, nada aparece).
+            async userDetail(id) {
+                let d; try { d = await rpc("app_admin_user", { p_id: id }); } catch { return []; }
+                if (!d) return [];
+                const fone = String(d.telefone ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+                const telefone = fone.length === 11 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 7)}-${fone.slice(7)}` : fone.length === 10 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 6)}-${fone.slice(6)}` : fone;
+                const n = d.negocio ?? {}, TRANSPORTE = { bicycle: "Bicicleta", foot: "A pé", walking: "A pé", motorcycle: "Moto", cart: "Carrinho", car: "Carro" };
+                return [
+                    ["Nome completo", d.nome], ["Telefone", telefone], ["Cadastro em", d.cadastroEm ? new Date(d.cadastroEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""],
+                    ["Negócio", n.nome], ["Categoria", n.categoria], ["Descrição", n.descricao], ["Como se desloca", n.transporte ? TRANSPORTE[n.transporte] ?? n.transporte : ""],
+                    ["Produtos cadastrados", n.produtos != null ? String(n.produtos) : ""], ["Empresa de apoio", d.apoio?.empresa],
+                ];
+            },
             async listProfiles() {
                 const list = await pilot("admin_list");
                 return list.map(item => ({

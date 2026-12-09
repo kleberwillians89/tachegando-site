@@ -376,6 +376,9 @@
 
       <!-- Perfil (todos) -->
       <section class="tela tela-lista" data-view="perfil" aria-label="Meu perfil" hidden>
+        <div class="perfil-modal">
+          <button type="button" class="icone-btn perfil-fechar" id="perfilFechar" aria-label="Fechar perfil"><svg><use href="#i-fechar"/></svg></button>
+          <div class="perfil-col perfil-col-a">
         <div class="perfil-cabeca">
           <span class="avatar-grande" id="profileInitials" aria-hidden="true">?</span>
           <div class="perfil-cabeca-tx">
@@ -399,6 +402,11 @@
           <button type="button" class="linha" id="profileSub"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx">Assinatura</span><span class="linha-valor" id="profileSubValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <div class="grupo" id="profileAccount"></div>
+        <div class="grupo perfil-sair">
+          <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
+        </div>
+        </div>
+          <div class="perfil-col perfil-col-b">
         <h3 class="secao-titulo">Preferências</h3>
         <div class="grupo">
           <div class="linha linha-tema"><span class="linha-ico"><svg><use href="#i-lua"/></svg></span><span class="linha-tx" id="themeLabel">Aparência</span></div>
@@ -417,9 +425,6 @@
           <a class="linha" href="/privacidade"><span class="linha-ico"><svg><use href="#i-escudo"/></svg></span><span class="linha-tx">Privacidade</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
           <a class="linha so-navegador" href="/"><span class="linha-ico"><svg><use href="#i-globo"/></svg></span><span class="linha-tx">Voltar ao site</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
         </div>
-        <div class="grupo">
-          <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
-        </div>
         <div id="profileSim" hidden>
           <h3 class="secao-titulo">Simular assinatura (só no teste)</h3>
           <div class="grupo sim-grade">
@@ -434,6 +439,8 @@
           </div>
         </div>
         <p class="rodape-versao">Tá Chegando · versão de homologação</p>
+      </div>
+        </div>
       </section>
     </div>
 
@@ -548,6 +555,7 @@
       </div>
 
       <div class="folha-corpo" data-pane="apoio" id="apoioFolha" hidden></div>
+      <div class="folha-corpo" data-pane="apoioAdmin" id="apoioAdminCorpo" hidden></div>
       <div class="folha-corpo" data-pane="dadosEmpresa" id="apoioDados" hidden></div>
 
       <div class="folha-corpo" data-pane="photo" hidden>
@@ -560,6 +568,8 @@
       <div class="folha-corpo" data-pane="user" hidden>
         <div class="usuario-topo" id="userTop"></div>
         <div class="grupo" id="userFacts"></div>
+        <h3 class="secao-titulo" id="userCadTitulo" hidden>Dados do cadastro</h3>
+        <div class="grupo" id="userCadastro" hidden></div>
         <h3 class="secao-titulo">Histórico</h3>
         <ol class="historico" id="userHistory"></ol>
         <div class="form-acoes" id="userActions"></div>
