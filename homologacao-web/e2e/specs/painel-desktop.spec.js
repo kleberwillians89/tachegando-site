@@ -77,10 +77,13 @@ test("@desktop admin: telas de dados (crescimento, uso, mapa), período, dica do
     await expect(page.locator("#painelUso svg.grafico")).toHaveCount(6);
     await expect(page.locator("#painelUso .coortes")).toBeVisible();
     // dica ao passar o mouse sobre o gráfico
+    // (o painel redesenha os gráficos de tempos em tempos: mede e passa o mouse de novo se pegar a troca)
     const g = page.locator("#painelUso svg.grafico").first();
-    const caixa = await g.boundingBox();
-    await page.mouse.move(caixa.x + caixa.width * 0.6, caixa.y + caixa.height * 0.5);
-    await expect(page.locator("#painelUso .graf-dica").first()).toBeVisible();
+    await expect(async () => {
+        const caixa = await g.boundingBox();
+        await page.mouse.move(caixa.x + caixa.width * 0.6, caixa.y + caixa.height * 0.5);
+        await expect(page.locator("#painelUso .graf-dica:not([hidden])").first()).toBeVisible({ timeout: 1000 });
+    }).toPass();
     // gráfico também como tabela
     await page.locator("#painelUso .graf-tabela summary").first().click();
     await expect(page.locator("#painelUso .tabela-alt").first()).toBeVisible();
@@ -173,11 +176,24 @@ test("@desktop registro de uso: instalação do app vira app_track só com campo
 test("@desktop dica do gráfico do lado direito continua escura (não herda o esqueleto)", async ({ context }) => {
     const page = await abrir(context, "admin");
     const g = page.locator("#painelVisao svg.grafico").first();
-    await expect(g).toBeVisible();
-    const bb = await g.boundingBox();
-    await page.mouse.move(bb.x + bb.width * 0.92, bb.y + bb.height * 0.5);
     const dica = page.locator("#painelVisao .graf-dica:not([hidden])");
-    await expect(dica).toBeVisible();
+    await expect(async () => {
+        const bb = await g.boundingBox();
+        await page.mouse.move(bb.x + bb.width * 0.92, bb.y + bb.height * 0.5);
+        await expect(dica).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await expect(dica).not.toHaveClass(/\besq\b/);
     expect(await dica.evaluate(d => getComputedStyle(d).backgroundImage)).toBe("none");
+});
+
+test("@desktop Visão geral: a atualização da presença não recria os gráficos (dica e tabela continuam abertas)", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    const g = page.locator("#painelVisao svg.grafico").first();
+    await expect(g).toBeVisible();
+    await g.evaluate(n => n.setAttribute("data-marca", "1"));
+    await page.locator("#painelVisao .graf-tabela summary").first().click();
+    await page.waitForTimeout(7000);   // a presença atualiza a cada 3 s
+    await expect(page.locator('#painelVisao svg.grafico[data-marca="1"]')).toHaveCount(1);
+    await expect(page.locator("#painelVisao .graf-tabela").first()).toHaveAttribute("open", "");
+    expect(page.erros).toEqual([]);
 });

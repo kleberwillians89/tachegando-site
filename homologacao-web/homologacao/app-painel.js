@@ -403,9 +403,10 @@
         const g = grade();
         const cad = [...Object.keys(PAPEIS)].map(k => fatia(dados[k]));
         const cadAnt = [...Object.keys(PAPEIS)].map(k => antes(dados[k]));
-        g.append(resumoCard(cad, cadAnt));
+        const r = resumoCard(cad, cadAnt); r.dataset.parte = "resumo";
+        g.append(r);
         const c1 = cadastrosCard(); c1.style.gridColumn = "span 8";
-        const c2 = pendenciasCard(); c2.style.gridColumn = "span 4";
+        const c2 = pendenciasCard(); c2.style.gridColumn = "span 4"; c2.dataset.parte = "pendencias";
         g.append(c1, c2);
         raiz.replaceChildren(g);
         csvAtual = csvDiario(["Vendedores", "Clientes", "Empresas", "Ativos", "Chamados", "Respondidos"], [dados.vendedor, dados.cliente, dados.empresa, dados.ativos, dados.chamados, dados.respondidos]);
@@ -569,8 +570,31 @@
             if (el("painelAcoes")) el("painelAcoes").hidden = true;
         };
     }
-    function definirAgora(a) { agora = a; if (atual === "inicio") desenhar(); }
-    function definirPendencias(p) { pendencias = { ...pendencias, ...p }; if (atual === "inicio") desenhar(); }
+    // A presença chega a cada poucos segundos: só troca o resumo e o "Precisa de atenção", e só se algo mudou.
+    // Redesenhar a tela inteira fechava a dica do gráfico e a tabela aberta e recriava os gráficos à toa.
+    function trocarParte(parte, novo) {
+        const raiz = el(TELAS.inicio);
+        const velho = raiz?.querySelector(`[data-parte="${parte}"]`);
+        if (!velho || !dados) { desenhar(); return; }
+        novo.dataset.parte = parte;
+        novo.style.gridColumn = velho.style.gridColumn;
+        velho.replaceWith(novo);
+    }
+    function definirAgora(a) {
+        if (JSON.stringify(a) === JSON.stringify(agora)) return;
+        agora = a;
+        if (atual !== "inicio" || !dados) { if (atual === "inicio") desenhar(); return; }
+        const cad = [...Object.keys(PAPEIS)].map(k => fatia(dados[k]));
+        const cadAnt = [...Object.keys(PAPEIS)].map(k => antes(dados[k]));
+        trocarParte("resumo", resumoCard(cad, cadAnt));
+    }
+    function definirPendencias(p) {
+        const novo = { ...pendencias, ...p };
+        if (JSON.stringify(novo) === JSON.stringify(pendencias)) return;
+        pendencias = novo;
+        if (atual !== "inicio" || !dados) { if (atual === "inicio") desenhar(); return; }
+        trocarParte("pendencias", pendenciasCard());
+    }
 
     window.TCPainel = { connect, definirPendencias, definirAgora };
 })();

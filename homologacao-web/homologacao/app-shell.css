@@ -266,6 +266,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .selo.alerta { background: var(--c-warning-soft); color: var(--c-warning-text); }
 .aviso { padding: var(--s-3) 14px; border-radius: var(--r-sm); background: var(--c-success-soft); color: var(--c-success-text); font: var(--t-body-b); margin-bottom: var(--s-3) !important; }
 .aviso[data-erro="true"] { background: var(--c-danger-soft); color: var(--c-danger-text); }
+.aviso[data-info="true"] { background: var(--c-surface-2); color: var(--c-ink); }
 
 /* produtos (raios concêntricos dentro do cartão) */
 .produto-thumb { width: 64px; height: 64px; border-radius: var(--r-card-inner); flex: none; object-fit: cover; background: var(--c-surface-2); display: grid; place-items: center; color: var(--c-text-3); }

@@ -8,6 +8,9 @@
     // Monta um nó com filhos (texto vira nó de texto).
     const n = (tag, cls, ...filhos) => { const no = h(tag, cls); no.append(...filhos.flat().filter(f => f != null && f !== false)); return no; };
     const ic = id => sh().icon(id);
+    // .aviso é verde (deu certo) por padrão: erro fica tomate, informação fica neutra.
+    const erro = no => { no.dataset.erro = "true"; no.setAttribute("role", "alert"); return no; };
+    const info = no => { no.dataset.info = "true"; return no; };
     const ESCOPO = { km: "Perto da empresa", cidade: "Só na cidade", estado: "No estado todo", brasil: "O Brasil todo" };
 
     // ---------- acesso aos dados: banco real ou memória (perfis de teste) ----------
@@ -159,7 +162,7 @@
             if (!aviso) corpo.focus({ preventScroll: true });
         };
         api.status().then(e => pintar(ctx.demo ? { ...e, status: "pending" } : e))
-            .catch(() => raiz.replaceChildren(n("section", "onb-corpo", n("p", "aviso", "Não deu pra carregar agora. Atualize a página."))));
+            .catch(() => raiz.replaceChildren(n("section", "onb-corpo", erro(n("p", "aviso", "Não deu pra carregar agora. Atualize a página.")))));
     }
 
     // ---------- 2. aba "Minha empresa" ----------
@@ -251,7 +254,7 @@
                 const e = await api.status();
                 nomes = await rotulos(api, e?.areas);
                 pintar(e);
-            } catch { if (ativo) sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); }
+            } catch { if (ativo) sec.replaceChildren(erro(h("p", "aviso", "Não deu pra carregar agora."))); }
         })();
         return () => { ativo = false; sec.replaceChildren(); };
     }
@@ -277,7 +280,7 @@
             sh().sheet.open("apoio", "Você precisa de ajuda com o quê?");
             corpo.replaceChildren(h("p", "tela-sub", "Carregando…"));
             let areas = [];
-            try { areas = await api.areas(); } catch { corpo.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); return; }
+            try { areas = await api.areas(); } catch { corpo.replaceChildren(erro(h("p", "aviso", "Não deu pra carregar agora."))); return; }
             const grade = h("div", "apoio-areas");
             for (const a of areas) {
                 const b = h("button", "btn claro cheio", a.label); b.type = "button";
@@ -293,9 +296,9 @@
             try { const [lat, lng] = await ctx.ler(); pos = { lat, lng, ...(await cidadeUf(lat, lng)) }; } catch { /* sem GPS: só quem atende cidade/estado/Brasil, se der */ }
             let lista = [];
             if (ctx.client) window.TCTrack?.("apoio_lookup", { area: area.slug });
-            try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(h("p", "aviso", x.message)); return; }
+            try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(erro(h("p", "aviso", x.message))); return; }
             const voltar = h("button", "btn claro cheio", "Escolher outra área"); voltar.type = "button"; voltar.addEventListener("click", abrir);
-            if (!lista.length) { corpo.replaceChildren(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo."), voltar); return; }
+            if (!lista.length) { corpo.replaceChildren(info(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo.")), voltar); return; }
             const itens = lista.map(e => {
                 const c = h("article", "cartao apoio-resultado");
                 const a = h("a", "btn brand cheio", "Chamar no WhatsApp");
