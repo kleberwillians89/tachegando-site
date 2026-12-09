@@ -205,7 +205,7 @@ test("Rede de Apoio em verificação: linha do tempo sem abas", async ({ context
     const p = await abrirReal(context, contaNova({ role: "support_pending", onboarding: "done", apoio: empresa({ status: "pending" }) }), "#apoioStatus");
     await expect(p.getByRole("heading", { name: "Sua empresa está em verificação" })).toBeVisible();
     await expect(p.getByText("Em verificação").first()).toBeVisible();
-    await expect(p.getByRole("link", { name: "Falar com a gente" })).toHaveAttribute("href", "/contato");
+    await expect(p.getByRole("link", { name: "Falar com a gente" })).toHaveAttribute("href", /^https:\/\/wa\.me\/5511919208046/);
     await expect(p.locator("#tabbar")).toBeHidden();
     expect(p.erros).toEqual([]);
 });
@@ -217,7 +217,7 @@ test("Rede de Apoio recusada mostra o recado da equipe", async ({ context }) => 
 
 test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ role: "support", onboarding: "done", me: { id: "u-emp", name: "Contábil Exemplo", email: "e@x.com", meta: {} }, apoio: empresa() }));
-    await expect(p.locator(".tab")).toHaveCount(2);
+    await expect(p.locator(".tab")).toHaveCount(3);
     const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
     await chave.click();
@@ -225,6 +225,12 @@ test("empresa aprovada: Minha empresa, chave de novos clientes liga e desliga", 
     await expect(p.getByText(/Sua empresa está fora da lista/)).toBeVisible();
     expect((await p.chamadas()).find(x => x.name === "app_support_accepting").args).toEqual({ p_on: false });
     await expect(p.getByText("Como os vendedores te veem")).toBeVisible();
+    // primeira visita: "Como funciona" aberto
+    await expect(p.locator(".apoio-como-det")).toHaveJSProperty("open", true);
+    // ficha completa na aba Dados
+    await p.locator(".tab[data-tab=dados]").click();
+    await expect(p.getByText("Dados da empresa").first()).toBeVisible();
+    await expect(p.getByText("11.222.333/0001-81")).toBeVisible();
     expect(p.erros).toEqual([]);
 });
 

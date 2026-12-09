@@ -246,9 +246,9 @@
 .apoio-carregando { text-align: center; padding-top: var(--s-10); }
 
 /* aba "Minha empresa" */
-section[data-view="empresa"] { display: grid; align-content: start; grid-auto-rows: max-content; justify-items: stretch; gap: var(--s-3); }
-section[data-view="empresa"][hidden] { display: none; }
-section[data-view="empresa"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1) * -1) !important; }
+section[data-view="empresa"], section[data-view="dados"] { display: grid; align-content: start; grid-auto-rows: max-content; justify-items: stretch; gap: var(--s-3); }
+section[data-view="empresa"][hidden], section[data-view="dados"][hidden] { display: none; }
+section[data-view="empresa"] .secao-titulo, section[data-view="dados"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1) * -1) !important; }
 .apoio-emp-heroi { background: var(--c-ink-fill); box-shadow: var(--e-2); }
 .apoio-emp-heroi .apoio-emp-ico { background: var(--c-brand); color: var(--c-on-brand); }
 .apoio-emp-heroi .apoio-emp-nome { color: var(--c-on-ink); font: var(--t-title-1); }
@@ -320,3 +320,12 @@ body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] 
 #demoEntrarConta { margin-top: var(--s-5); }
 .apoio-st-zap { justify-self: center; font: var(--t-footnote); font-weight: 800; color: var(--c-brand-text); text-decoration: underline; text-underline-offset: 3px; padding: var(--s-2); }
 .onb-mapa[hidden] { display: none; }
+
+.apoio-como-det { border-radius: var(--r-card); background: var(--c-surface); box-shadow: var(--e-1); overflow: hidden; }
+.apoio-como-det > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4); cursor: pointer; font: var(--t-title-3); color: var(--c-ink); }
+.apoio-como-det > summary::-webkit-details-marker { display: none; }
+.apoio-como-det > summary svg { width: 18px; height: 18px; transition: transform var(--d-fast) var(--ease-out); }
+.apoio-como-det[open] > summary svg { transform: rotate(90deg); }
+.apoio-como-det > summary:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
+.apoio-como-det .apoio-como { box-shadow: none; border-radius: 0; padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .apoio-como-det > summary svg { transition: none; } }

@@ -144,7 +144,7 @@
             msg.setAttribute("role", "status");
             msg.hidden = !aviso;
             const fala = h("a", "btn " + (recusada ? "brand" : "claro") + " cheio", "Falar com a gente");
-            fala.href = "/contato"; fala.target = "_blank"; fala.rel = "noopener";
+            fala.href = "https://wa.me/5511919208046?text=" + encodeURIComponent("Oi! Minha empresa está em verificação no Tá Chegando."); fala.target = "_blank"; fala.rel = "noopener";
             const atual = h("button", "btn brand cheio", "Ver se já foi aprovada");
             atual.type = "button";
             atual.addEventListener("click", async () => {
@@ -154,9 +154,7 @@
                     await pintar(ctx.demo ? { ...novo, status: "pending" } : novo, novo?.status === "approved" ? "" : "Ainda está em verificação. A gente avisa quando terminar.");
                 } catch { atual.disabled = false; atual.textContent = "Ver se já foi aprovada"; }
             });
-            const zap = h("a", "apoio-st-zap", "Prefere o WhatsApp? (11) 91920-8046");
-            zap.href = "https://wa.me/5511919208046"; zap.target = "_blank"; zap.rel = "noopener";
-            const rodape = n("footer", "onb-rodape", msg, recusada ? null : atual, fala, zap);
+            const rodape = n("footer", "onb-rodape", msg, recusada ? null : atual, fala);
             raiz.replaceChildren(topo, corpo, rodape);
             if (!aviso) corpo.focus({ preventScroll: true });
         };
@@ -168,11 +166,17 @@
     function conectarEmpresa(ctx) {
         const api = ctx.demo ? demo() : real(ctx.client);
         const sec = document.querySelector('.telas > [data-view="empresa"]');
+        const secDados = document.querySelector('.telas > [data-view="dados"]');
         if (!sec) return () => {};
         let ativo = true;
         let nomes = [];
+        let comoAberto = null;
         const pintar = e => {
             if (!ativo) return;
+            if (comoAberto === null) {
+                const chaveVisto = "tc_apoio_como:" + (e.user_id ?? "demo");
+                try { comoAberto = localStorage.getItem(chaveVisto) !== "1"; localStorage.setItem(chaveVisto, "1"); } catch { comoAberto = true; }
+            }
             const ligado = !!e.accepting;
 
             const selo = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
@@ -220,17 +224,23 @@
 
             // Como funciona, em 3 passos.
             const passo = (num, icone, titulo, texto) => n("li", "", n("span", "apoio-passo-ico", ic(icone)), n("div", "", n("b", "", titulo), n("span", "", texto)), n("span", "apoio-passo-num", String(num)));
-            const como = n("ol", "apoio-como",
+            const lista = n("ol", "apoio-como",
                 passo(1, "i-ajuda", "O vendedor pede ajuda", "Na rua, ele toca em Ajuda e escolhe a área."),
                 passo(2, "i-pino", "Vê quem está perto", "A lista mostra as empresas que atendem onde ele está."),
                 passo(3, "i-chat", "Chama você no WhatsApp", "A conversa já começa dizendo com o que ele precisa de ajuda."));
+            // Explicação de início de uso: aberta só na primeira visita; depois fica recolhida.
+            const como = n("details", "apoio-como-det", n("summary", "", n("span", "", "Como funciona"), ic("i-seta")), lista);
+            como.open = comoAberto;
 
             sec.replaceChildren(
                 heroi,
                 cartaoChave,
                 n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
-                n("h3", "secao-titulo", "Como funciona"), como,
-                n("h3", "secao-titulo", "Dados da empresa"), dados, mudar);
+                como);
+            if (secDados) {
+                const selo2 = n("span", "selo ok apoio-verificada", ic("i-check"), "Verificada");
+                secDados.replaceChildren(cartaoEmpresa(e, nomes, { selo: selo2 }), n("h3", "secao-titulo", "Dados da empresa"), dados, mudar);
+            }
         };
         (async () => {
             try {
@@ -239,7 +249,7 @@
                 pintar(e);
             } catch { if (ativo) sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); }
         })();
-        return () => { ativo = false; sec.replaceChildren(); };
+        return () => { ativo = false; sec.replaceChildren(); secDados?.replaceChildren(); };
     }
 
     // ---------- 3. botão Ajuda do vendedor ----------
