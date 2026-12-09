@@ -448,7 +448,12 @@
             renderList();
         });
         el("adminKpis").replaceChildren(...shell.skeleton("kpi", 4));
-        body.replaceChildren(...shell.skeleton("cartao", 3));
+        if (document.documentElement.hasAttribute("data-desk")) {
+            const tabela = document.createElement("div");
+            tabela.className = "esq-tabela";
+            tabela.append(...shell.skeleton("tabela", 4));
+            body.replaceChildren(tabela);
+        } else body.replaceChildren(...shell.skeleton("cartao", 3));
         el("adminRecent").replaceChildren(...shell.skeleton("cartao", 2));
         const interval = setInterval(refresh, 3_000);
         const unwatch = api.watchAccess(refresh);

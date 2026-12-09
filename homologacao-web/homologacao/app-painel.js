@@ -489,7 +489,18 @@
     }
     const TELA_FN = { inicio: telaInicio, crescimento: telaCrescimento, uso: telaUso, rede: telaRede };
 
+    // Carregando: blocos na forma da tela (resumo, gráfico largo e lateral), sem texto.
+    function esqueleto(raiz) {
+        const linha = h("div", "bp-linha");
+        linha.append(h("span", "esq bp-grafico"), h("span", "esq bp-lateral"));
+        const box = h("div", "painel-esq");
+        box.setAttribute("aria-hidden", "true");
+        box.append(h("span", "esq bp-resumo"), linha);
+        raiz.replaceChildren(box);
+        csvAtual = null;
+    }
     function vazio(raiz) {
+        if (carregando) { esqueleto(raiz); return; }
         const v = h("section", "graf-card painel-vazio");
         v.append(h("h3", "", carregando ? "Carregando os números…" : "O histórico ainda não está sendo registrado"),
             h("p", "", carregando ? "" : "Assim que o registro de eventos for ligado no servidor, o crescimento, o uso da rede e os mapas aparecem aqui, a partir daquele dia."));

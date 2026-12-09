@@ -406,6 +406,7 @@
 
     function mount(nextRole, info) {
         role = ROLES[nextRole] ? nextRole : "consumer";
+        try { localStorage.setItem("tc_papel", role); } catch { /* ok */ }
         const config = ROLES[role];
         shell().dataset.role = role;
         el("profileEmail").textContent = info.email || "";
@@ -637,7 +638,12 @@
         return Array.from({ length: count }, () => {
             const card = document.createElement("div");
             card.setAttribute("aria-hidden", "true");
-            if (kind === "kpi") {
+            if (kind === "tabela") {
+                card.className = "esq-tabela-linha";
+                const text = document.createElement("div");
+                text.append(bone("linha-m"), bone("linha-p"));
+                card.append(bone("redondo"), text, bone("linha-p"), bone("pilula"), bone("pilula"), bone("linha-p"));
+            } else if (kind === "kpi") {
                 card.className = "kpi esq-kpi";
                 card.append(bone("linha-p"), bone("linha-g"));
             } else if (kind === "grade") {
