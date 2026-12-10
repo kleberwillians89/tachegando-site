@@ -88,7 +88,7 @@
         try { return JSON.parse(localStorage.getItem(chaveRascunho())); } catch { return null; }
     }
     function guardar() {
-        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados })); } catch { /* sem armazenamento */ }
+        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados: { ...dados, documento: undefined } })); } catch { /* sem armazenamento */ }
     }
     function limparRascunho() {
         try { localStorage.removeItem(chaveRascunho()); } catch { /* ignora */ }
@@ -168,6 +168,67 @@
             navigator.geolocation.getCurrentPosition(() => resolve(), () => resolve(), { timeout: 8000, maximumAge: 60000 });
         });
     }
+
+    const limparDocumento = (tipo, valor) => tipo === "pj"
+        ? String(valor ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+        : digitos(valor);
+
+    function documentoValido(tipo, valor) {
+        const doc = limparDocumento(tipo, valor);
+        const formato = tipo === "pf" ? /^\d{11}$/ : /^[A-Z0-9]{12}\d{2}$/;
+        if (!formato.test(doc) || /^(\d)\1+$/.test(doc)) return false;
+        const base = doc.length - 2;
+        for (const n of [base, base + 1]) {
+            let soma = 0;
+            for (let i = 0; i < n; i++) {
+                const peso = tipo === "pf" ? n + 1 - i : (n - 1 - i) % 8 + 2;
+                soma += (doc.charCodeAt(i) - 48) * peso;
+            }
+            const resto = soma % 11;
+            if (Number(doc[n]) !== (resto < 2 ? 0 : 11 - resto)) return false;
+        }
+        return true;
+    }
+
+    const passoDocumento = () => ({
+        id: "documento", titulo: "Como você vende?",
+        lede: "Escolha pessoa física se você vende usando CPF, ou pessoa jurídica se usa CNPJ.",
+        montar: () => {
+            const opcoes = h("select", { id: "onbTipoPessoa" },
+                h("option", { value: "" }, "Selecione"),
+                h("option", { value: "pf" }, "Pessoa física (CPF)"),
+                h("option", { value: "pj" }, "Pessoa jurídica (CNPJ)"));
+            opcoes.value = dados.tipoPessoa ?? "";
+            const campoDoc = campo({ id: "onbDocumento", rotulo: "CPF", chave: "documento",
+                extra: { maxlength: 22, autocomplete: "off", autocapitalize: "characters" } });
+            const input = campoDoc.querySelector("input");
+            function configurar() {
+                const tipo = opcoes.value;
+                campoDoc.hidden = !tipo;
+                campoDoc.querySelector("span").textContent = tipo === "pj" ? "CNPJ" : "CPF";
+                input.inputMode = tipo === "pj" ? "text" : "numeric";
+            }
+            opcoes.addEventListener("change", () => {
+                dados.tipoPessoa = opcoes.value;
+                dados.documento = input.value = "";
+                limparErros();
+                configurar();
+            });
+            configurar();
+            return [
+                h("label", { class: "campo", for: "onbTipoPessoa" }, "Tipo de pessoa", opcoes,
+                    h("span", { class: "campo-erro", id: "onbTipoPessoaErro", role: "alert", hidden: true })),
+                campoDoc,
+            ];
+        },
+        validar: () => {
+            if (!["pf", "pj"].includes(dados.tipoPessoa)) return { id: "onbTipoPessoa", texto: "Escolha pessoa física ou jurídica." };
+            if (!documentoValido(dados.tipoPessoa, dados.documento)) return {
+                id: "onbDocumento", texto: dados.tipoPessoa === "pj" ? "Confira o CNPJ informado." : "Confira o CPF informado.",
+            };
+            return null;
+        },
+    });
 
     const passoNegocio = () => ({
         id: "negocio", titulo: "Seu negócio", lede: "O nome e o tipo do que você vende. O cliente vê isso no mapa.",
@@ -386,7 +447,7 @@
 
     const FLUXOS = {
         consumer: () => [passoNome("Como podemos te chamar?", "Esse nome aparece para os vendedores quando você chamar um."), passoLocalizacao()],
-        vendor: () => [passoNome("Como você se chama?", "Seu nome, pra gente saber com quem fala."), passoNegocio(), passoProdutos()],
+        vendor: () => [passoNome("Como você se chama?", "Seu nome, pra gente saber com quem fala."), passoNegocio(), passoDocumento(), passoProdutos()],
         support: () => [passoEmpresa(), passoAreas(), passoEndereco(), passoAtendimento(), passoRevisao()],
     };
 
@@ -544,7 +605,7 @@
         kind = id;
         passos = FLUXOS[id]();
         dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}), ...(ctx.preencher?.[id] ?? {}) };
-        irPara(posicao);
+        irPara(id === "vendor" && !dados.documento ? Math.min(posicao, 2) : posicao);
     }
 
     function irPara(posicao, volta = false) {
@@ -593,6 +654,7 @@
 
     function traduzir(erro) {
         const texto = String(erro?.message ?? "");
+        if (/CPF ou CNPJ inválido/i.test(texto)) return "Confira o CPF ou CNPJ informado.";
         if (/Invalid initial catalogue/i.test(texto)) return "Confira os produtos: de 1 a 30, sem nome repetido.";
         if (/Invalid business profile/i.test(texto)) return "Confira o nome do negócio e o que você vende.";
         if (/Confirmed account|confirmed/i.test(texto)) return "Confirme seu e-mail para continuar.";
@@ -604,7 +666,7 @@
     function payload() {
         const nome = limpo(dados.nome);
         if (kind === "consumer") return { name: nome };
-        if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean) };
+        if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean), person_type: dados.tipoPessoa, document: limparDocumento(dados.tipoPessoa, dados.documento) };
         return {
             name: nome, company_name: limpo(dados.empresa), cnpj: digitos(dados.cnpj), whatsapp: digitos(dados.whatsapp),
             site: limpo(dados.site) || null, areas: dados.areas, cep: digitos(dados.cep), address: dados.endereco,
@@ -659,7 +721,9 @@
         ctx = {
             ...opcoes,
             salvar: opcoes.salvar ?? (async (tipo, dadosEnvio) => {
-                const { data, error } = await cliente.rpc("app_onboarding", { p_kind: tipo, p_data: dadosEnvio });
+                const { data, error } = tipo === "vendor"
+                    ? await cliente.rpc("app_vendor_registration", { p_data: dadosEnvio })
+                    : await cliente.rpc("app_onboarding", { p_kind: tipo, p_data: dadosEnvio });
                 if (error) throw error;
                 return data;
             }),
