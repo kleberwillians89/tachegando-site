@@ -248,6 +248,7 @@
             <button type="button" class="btn brand cheio" id="startGps"><svg><use href="#i-play"/></svg>Ficar online</button>
             <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
           </div>
+          <button type="button" class="btn claro cheio" id="vendorPixReceive" hidden><svg><use href="#i-pix"/></svg>Receber via Pix</button>
           <p class="jornada-nota">Durante a rota, a tela fica acesa para o GPS não parar. Não bloqueie o celular.</p>
         </section>
 
@@ -411,6 +412,9 @@
         </div>
         <div class="grupo" id="profileBusiness" hidden>
           <button type="button" class="linha" id="profileEdit"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Editar perfil</span><span class="linha-valor" id="profileEditValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="grupo" id="vendorPixProfile" hidden>
+          <button type="button" class="linha" id="vendorPixEdit"><span class="linha-ico"><svg><use href="#i-pix"/></svg></span><span class="linha-tx">Pix para receber vendas</span><span class="linha-valor" id="vendorPixProfileValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <div class="grupo" id="profileBilling" hidden>
           <button type="button" class="linha" id="profileSub"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx">Assinatura</span><span class="linha-valor" id="profileSubValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
@@ -590,6 +594,24 @@
         <div class="form-acoes" id="userActions"></div>
       </div>
 
+      <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
+        <label for="vendorPixInput">Pix copia e cola do seu banco</label>
+        <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
+        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
+        <p id="vendorPixStatus" role="status"></p>
+        <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
+        <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
+      </form>
+
+      <div class="folha-corpo form-app" data-pane="vendor-pix-receive" hidden>
+        <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
+        <p>Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.</p>
+        <label for="vendorPixOutput">Pix copia e cola</label>
+        <textarea id="vendorPixOutput" rows="3" readonly></textarea>
+        <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
+        <p>O vendedor confere o recebimento no próprio banco.</p>
+      </div>
+
       <form class="folha-corpo form-app" data-pane="perfil-edicao" id="profileForm" hidden novalidate>
         <span class="sr">Editar perfil</span>
         <div class="foto-perfil">
@@ -744,6 +766,8 @@
   <script src="/homologacao/app-tour.js"></script>
   <script src="/homologacao/app-apoio.js"></script>
   <script src="/homologacao/app-painel.js"></script>
+  <script src="/homologacao/qrcode-generator.min.js"></script>
+  <script src="/homologacao/app-vendedor-pix.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>
   <script src="/homologacao/app-motion.js" defer></script>
