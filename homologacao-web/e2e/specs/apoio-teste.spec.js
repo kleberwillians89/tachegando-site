@@ -36,7 +36,9 @@ test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando 
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNegocio")).toHaveValue("Pão do Zé");
     await p.click("#onbContinuar");
-    await expect(p.locator(".onb-sobre")).toHaveText("Passo 3 de 3");
+    await expect(p.locator("#onbDocumento")).toHaveValue("52998224725");
+    await p.click("#onbContinuar");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 4 de 4");
     await expect(p.locator("input[value=\"Bolo de fubá\"]")).toBeVisible();
     await p.click("#onbContinuar");
     await expect(p.locator("#tabbar")).toBeVisible();
