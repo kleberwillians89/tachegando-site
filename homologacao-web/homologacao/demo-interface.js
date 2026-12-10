@@ -21,6 +21,7 @@
     let stopLocation;
     let stopAvisos;
     let stopAssinatura;
+    let stopVendorPix;
     const searchingCopy = "Assim que um deles entrar na rota, aparece no mapa.";
     let unwatchPerfil;
     let markers = [];
@@ -289,6 +290,7 @@
         applyIdentity();
         unwatchPerfil = perfil.watch(() => { applyIdentity(); });
         if (isVendor) { const ajudaOff = window.TCApoio?.ligarAjuda({ client: accountClient, demo: !accountClient, ler: browserPosition }); stopAjuda = ajudaOff; }
+        if (isVendor) stopVendorPix = window.TCVendedorPix.connect({ client: accountClient, userId: session.user.id });
         el("sellerControls").hidden = !isVendor;
         el("buyerControls").hidden = isVendor;
         setJourney("off");
@@ -807,6 +809,8 @@
         stopAvisos = undefined;
         stopAssinatura?.();
         stopAssinatura = undefined;
+        stopVendorPix?.();
+        stopVendorPix = undefined;
         unwatchPerfil?.();
         unwatchPerfil = undefined;
         disconnectCatalog?.();
