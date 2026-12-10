@@ -1,7 +1,7 @@
 (() => {
     const fallback = window.tachegandoMap;
     const settings = window.tachegandoGoogleMaps;
-    if (!settings?.key || !settings.mapId) return;
+    if (location.hostname !== 'app.tachegandoapp.com.br' || !settings?.key || !settings.mapId) return;
 
     const instances = new WeakMap();
     const point = ([lat, lng]) => ({ lat, lng });
@@ -15,6 +15,7 @@
             window.gm_authFailure = () => {
                 clearTimeout(timeout);
                 reject(Error('Google Maps recusou a credencial'));
+                window.dispatchEvent(new Event('tc:google-maps-auth-failure'));
             };
             window.tachegandoGoogleReady = () => {
                 clearTimeout(timeout);
@@ -143,11 +144,16 @@
         element.setAttribute('aria-label', 'Mapa Tá Chegando');
         const state = {};
         instances.set(element, state);
-        loadGoogle().then(api => {
-            if (instances.get(element) !== state) return;
-            state.adapter = googleAdapter(api, element, onMapClick, onVendorClick);
-        }).catch(() => {
-            if (instances.get(element) !== state) return;
+        function replay() {
+            if (state.data !== undefined) state.adapter.update(state.data);
+            if (state.position) state.adapter.focus(state.position);
+        }
+
+        function useFallback() {
+            if (instances.get(element) !== state || state.usingFallback) return;
+            state.usingFallback = true;
+            state.stopWatching();
+            state.adapter?.release();
             element.replaceChildren();
             fallback.mount(element, onMapClick, onVendorClick);
             state.adapter = {
@@ -155,11 +161,16 @@
                 focus: position => fallback.focus(element, position),
                 release: () => fallback.release(element)
             };
-        }).then(() => {
-            if (instances.get(element) !== state) return;
-            if (state.data !== undefined) state.adapter.update(state.data);
-            if (state.position) state.adapter.focus(state.position);
-        });
+            replay();
+        }
+
+        state.stopWatching = () => window.removeEventListener('tc:google-maps-auth-failure', useFallback);
+        window.addEventListener('tc:google-maps-auth-failure', useFallback);
+        loadGoogle().then(api => {
+            if (instances.get(element) !== state || state.usingFallback) return;
+            state.adapter = googleAdapter(api, element, onMapClick, onVendorClick);
+            replay();
+        }).catch(useFallback);
     }
 
     window.tachegandoMap = {
@@ -177,7 +188,9 @@
             state.adapter?.focus(position);
         },
         release(element) {
-            instances.get(element)?.adapter?.release();
+            const state = instances.get(element);
+            state?.stopWatching();
+            state?.adapter?.release();
             instances.delete(element);
         }
     };
