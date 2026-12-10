@@ -1,4 +1,8 @@
 set -eu
+# Os links do site abrem o app no domínio autorizado para o Google Maps.
+for page in novo/*.html; do
+  sed -i 's#href="/app/#href="https://app.tachegandoapp.com.br/app/#g' "$page"
+done
 # /homologacao: versão de teste, com os perfis de teste (vendedor, cliente e Super Admin).
 # O modo de teste é local ao navegador e não usa dados reais.
 mkdir -p novo/homologacao && cp homologacao-web/homologacao/* novo/homologacao/ && cp homologacao-web/carregamento.css novo/
