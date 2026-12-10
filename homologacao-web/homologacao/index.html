@@ -13,7 +13,7 @@
   <link rel="manifest" href="/homologacao/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <meta name="tachegando-map-tiles" content="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com data: blob:">
   <meta name="robots" content="noindex, nofollow">
   <title>Tá Chegando · Teste</title>
   <link rel="icon" href="/favicon.svg">
@@ -719,6 +719,8 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script src="/homologacao/app-shell.js"></script>
   <script src="/homologacao/tachegando-map.js"></script>
+  <script src="/homologacao/google-maps-config.js"></script>
+  <script src="/homologacao/tachegando-google-map.js"></script>
   <script src="/homologacao/demo-dados.js"></script>
   <script src="/homologacao/demo-acesso.js"></script>
   <script src="/homologacao/demo-catalogo-dados.js"></script>
