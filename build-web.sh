@@ -17,3 +17,16 @@ rm -f novo/app/design-system.html
 BUILD="${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}"
 BUILD="$(printf %s "$BUILD" | cut -c1-12)"
 sed -i "s#__BUILD__#$BUILD#" novo/homologacao/sw.js novo/app/sw.js
+
+# Credenciais públicas do mapa web, restritas por domínio no Google Cloud.
+node -e '
+  const fs = require("node:fs");
+  const config = {
+    key: process.env.GOOGLE_MAPS_BROWSER_KEY || "",
+    mapId: process.env.GOOGLE_MAPS_MAP_ID || ""
+  };
+  for (const root of ["novo/app", "novo/homologacao"]) {
+    fs.writeFileSync(root + "/google-maps-config.js",
+      "window.tachegandoGoogleMaps = " + JSON.stringify(config) + ";\n");
+  }
+'
