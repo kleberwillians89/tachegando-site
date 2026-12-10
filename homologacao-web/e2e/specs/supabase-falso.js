@@ -77,6 +77,13 @@ module.exports = function instalar() {
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
         // Cadastro dentro do app: o "Concluir" grava o perfil escolhido (mesmo contrato do banco).
         app_support_areas: async () => ok(estado.areas ?? [{ slug: "contabilidade", label: "Contabilidade" }, { slug: "oficina-mecanica", label: "Oficina mecânica" }]),
+        app_vendor_registration: async a => {
+            const d = a.p_data ?? {};
+            if (estado.falhaOnboarding) return erro(estado.falhaOnboarding, "22023");
+            if (!d.products?.length) return erro("Invalid initial catalogue", "22023");
+            estado.role = "vendor"; estado.me.vendorId = "v-novo"; estado.me.name = d.name; estado.me.business = d.business_name; estado.onboarding = "done";
+            return ok({ role: estado.role });
+        },
         app_onboarding: async a => {
             const d = a.p_data ?? {};
             if (estado.falhaOnboarding) return erro(estado.falhaOnboarding, "22023");

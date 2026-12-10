@@ -412,12 +412,12 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .form-app { display: grid; gap: 14px; }
 .campo { display: grid; gap: 6px; font: var(--t-footnote); font-weight: 800; color: var(--c-ink); }
 .campo small { color: var(--c-text-2); font-weight: 600; }
-.campo input {
+.campo input, .campo select {
   width: 100%; min-width: 0; height: 50px; padding: 0 14px; border-radius: var(--r-md); border: 0; background: var(--c-surface);
   box-shadow: inset 0 0 0 1.5px var(--c-border); font: var(--t-body); color: var(--c-text);
 }
 .campo input::placeholder { color: var(--c-text-3); }
-.campo input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--c-focus); }
+.campo input:focus, .campo select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--c-focus); }
 .campos-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .form-acoes { display: grid; gap: var(--s-2); margin-top: var(--s-1); }
 .fotos { display: flex; flex-wrap: wrap; gap: var(--s-2); }

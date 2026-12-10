@@ -100,10 +100,13 @@ test("voltar refaz a escolha e o nome digitado fica", async ({ context }) => {
     await expect(p.locator("#onbNome")).toHaveValue("Marcelo");
 });
 
-test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async ({ context }) => {
+for (const [tipo, documento, normalizado] of [
+    ["pf", "529.982.247-25", "52998224725"],
+    ["pj", "11.222.333/0001-81", "11222333000181"],
+]) test(`vender: cadastro ${tipo.toUpperCase()} com negócio e produtos`, async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await p.getByRole("button", { name: /Quero vender/ }).click();
-    await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 3");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 4");
     await p.fill("#onbNome", "Zé da Silva");
     await p.click("#onbContinuar");
     // negócio: tudo obrigatório, menos o telefone
@@ -115,6 +118,12 @@ test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async
     await p.getByRole("radio", { name: "Pães" }).click();
     await p.fill("#onbTelefone", "11988887777");
     await expect(p.locator("#onbTelefone")).toHaveValue("(11) 98888-7777");
+    await p.click("#onbContinuar");
+    await p.selectOption("#onbTipoPessoa", tipo);
+    await p.fill("#onbDocumento", "000");
+    await p.click("#onbContinuar");
+    await expect(p.locator("#onbDocumentoErro")).toBeVisible();
+    await p.fill("#onbDocumento", documento);
     await p.click("#onbContinuar");
     // produtos
     await expect(p.getByRole("heading", { name: "O que você vende?" })).toBeVisible();
@@ -129,9 +138,8 @@ test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async
     await p.click("#onbContinuar");
     await expect(p.locator(".tab[data-tab=mapa]")).toHaveAttribute("aria-current", "page");
     await expect(p.locator(".tab[data-tab=produtos]")).toBeVisible(); // abas do vendedor
-    const gravou = (await p.chamadas()).find(x => x.name === "app_onboarding");
-    expect(gravou.args.p_kind).toBe("vendor");
-    expect(gravou.args.p_data).toEqual({ name: "Zé da Silva", business_name: "Pão do Zé", category: "Pães", phone: "(11) 98888-7777", products: ["Pão francês", "Pão de queijo"] });
+    const gravou = (await p.chamadas()).find(x => x.name === "app_vendor_registration");
+    expect(gravou.args.p_data).toEqual({ name: "Zé da Silva", business_name: "Pão do Zé", category: "Pães", phone: "(11) 98888-7777", products: ["Pão francês", "Pão de queijo"], person_type: tipo, document: normalizado });
     expect(p.erros).toEqual([]);
 });
 
@@ -154,7 +162,7 @@ test("o rascunho fica: recarregar volta para a mesma etapa", async ({ context })
     await p.fill("#onbNegocio", "Pão do Zé");
     await p.reload();
     await expect(p.locator("#onbNegocio")).toBeVisible();
-    await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 3");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 4");
 });
 
 test("erro do servidor aparece em português e dá para tentar de novo", async ({ context }) => {
