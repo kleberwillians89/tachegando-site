@@ -24,7 +24,7 @@ test("Pix de demonstração: valida, salva, mostra o QR e remove", async ({ cont
     await page.locator("#vendorPixReceive").click();
     await expect(page.locator("#vendorPixQr")).toHaveAttribute("src", /^data:image\/gif;base64,/);
     await expect(page.locator("#vendorPixOutput")).toHaveValue(pixTeste);
-    await page.keyboard.press("Escape");
+    await page.locator("#sheet").getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(page.locator("#sheet")).toBeHidden();
     await expect(page.locator("#vendorPixOutput")).toHaveValue("");
     await abrirPix(page);
@@ -43,13 +43,13 @@ test("Pix de conta real: lê o servidor antes de exibir e recusa um código desa
     await abrirPix(page);
     await expect(page.locator("#vendorPixSample")).toBeHidden();
     await expect(page.locator("#vendorPixInput")).toHaveValue(pixTeste);
-    await page.keyboard.press("Escape");
+    await page.locator("#sheet").getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(page.locator("#sheet")).toBeHidden();
     await aba(page, "mapa");
     await page.evaluate(code => { window.__falso.pix = code; }, outroPix);
     await page.locator("#vendorPixReceive").click();
     await expect(page.locator("#vendorPixOutput")).toHaveValue(outroPix);
-    await page.keyboard.press("Escape");
+    await page.locator("#sheet").getByRole("button", { name: "Fechar", exact: true }).click();
     await expect(page.locator("#sheet")).toBeHidden();
     await page.evaluate(() => { window.__falso.pixIndisponivel = true; });
     await page.locator("#vendorPixReceive").click();

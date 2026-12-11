@@ -117,6 +117,7 @@
                 input.value = code ?? '';
                 status.textContent = '';
                 disableEditor(false);
+                if (document.activeElement === el('vendorPixEdit')) input.focus({ preventScroll: true });
             } catch {
                 if (active && editing) status.textContent = 'Não foi possível consultar seu Pix. Feche e tente de novo.';
             }
