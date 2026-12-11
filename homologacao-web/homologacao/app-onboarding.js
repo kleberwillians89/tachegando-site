@@ -24,7 +24,7 @@
         consumer: { icone: "i-mapa", cor: "ink", titulo: "Quero comprar",
             texto: "Veja quem está vendendo perto de você e peça pra passar aí. É de graça." },
         support: { icone: "i-predio", cor: "grafite", titulo: "Rede de Apoio",
-            texto: "Para empresas com CNPJ e endereço fixo (escritório, oficina, loja) que querem ajudar quem vende na rua. Não é para quem vende. A equipe confere antes de liberar." },
+            texto: "Para profissionais e empresas com CPF ou CNPJ e endereço fixo (escritório, oficina, loja) que querem ajudar quem vende na rua. Não é para quem vende. A equipe confere antes de liberar." },
     };
     const PARAM_PERFIL = { vender: "vendor", comprar: "consumer", apoio: "support" };
 
@@ -311,22 +311,42 @@
     });
 
     // Rede de Apoio
+    function camposDocumentoApoio() {
+        const tipo = h("select", { id: "onbTipoApoio" },
+            h("option", { value: "pf" }, "Pessoa física (CPF)"),
+            h("option", { value: "pj" }, "Pessoa jurídica (CNPJ)"));
+        dados.tipoApoio ??= "pj";
+        tipo.value = dados.tipoApoio;
+        const cpf = campo({ id: "onbCpfResponsavel", rotulo: "CPF", chave: "cpfResponsavel",
+            extra: { inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00" } });
+        const cnpj = campo({ id: "onbCnpj", rotulo: "CNPJ", chave: "cnpj", mascara: mascaraCnpj,
+            extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } });
+        function mostrar() {
+            cpf.hidden = tipo.value !== "pf";
+            cnpj.hidden = tipo.value !== "pj";
+        }
+        tipo.addEventListener("change", () => {
+            dados.tipoApoio = tipo.value;
+            limparErros();
+            mostrar();
+        });
+        mostrar();
+        return [h("label", { class: "campo", for: "onbTipoApoio" }, "Como você vai se cadastrar?", tipo), cpf, cnpj];
+    }
+
     const passoEmpresa = () => ({
-        id: "empresa", titulo: "Sobre a sua empresa", lede: "A equipe usa esses dados para conferir que a empresa existe.",
+        id: "empresa", titulo: "Sobre sua atividade", lede: "A equipe usa esses dados para verificar seu cadastro.",
         montar: () => [
-            campo({ id: "onbEmpresa", rotulo: "Nome da empresa", chave: "empresa", extra: { maxlength: 100, autocomplete: "organization", placeholder: "Ex.: Silva Contabilidade" } }),
-            campo({ id: "onbCnpj", rotulo: "CNPJ da empresa", chave: "cnpj", mascara: mascaraCnpj, extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } }),
-            campo({ id: "onbCpfResponsavel", rotulo: "CPF do responsável", chave: "cpfResponsavel",
-                dica: "Usado para conferir o cadastro da empresa.",
-                extra: { inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00" } }),
-            campo({ id: "onbWhats", rotulo: "WhatsApp da empresa", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
+            campo({ id: "onbEmpresa", rotulo: "Nome do negócio ou nome profissional", chave: "empresa", extra: { maxlength: 100, autocomplete: "organization", placeholder: "Ex.: Silva Contabilidade" } }),
+            ...camposDocumentoApoio(),
+            campo({ id: "onbWhats", rotulo: "WhatsApp de contato", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
             campo({ id: "onbSite", rotulo: "Site ou rede social (opcional)", chave: "site", dica: "Ajuda a equipe a conferir.", extra: { maxlength: 200, inputmode: "url", autocapitalize: "none", placeholder: "Ex.: www.suaempresa.com.br" } }),
             campo({ id: "onbNome", rotulo: "Seu nome", chave: "nome", dica: "Quem a equipe pode chamar para conferir.", extra: { autocomplete: "name", maxlength: 60 } }),
         ],
         validar: () => {
-            if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Falta o nome da empresa." };
-            if (!(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
-            if (!documentoValido("pf", dados.cpfResponsavel)) return { id: "onbCpfResponsavel", texto: "Confira o CPF do responsável." };
+            if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Informe o nome do negócio ou o nome profissional." };
+            if (dados.tipoApoio === "pj" && !(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
+            if (dados.tipoApoio === "pf" && !documentoValido("pf", dados.cpfResponsavel)) return { id: "onbCpfResponsavel", texto: "Confira o CPF do responsável." };
             if (!telefoneOk(dados.whatsapp)) return { id: "onbWhats", texto: "Falta o WhatsApp, com DDD." };
             if (limpo(dados.nome).length < 2) return { id: "onbNome", texto: "Escreva o seu nome." };
             return null;
@@ -334,7 +354,7 @@
     });
 
     const passoAreas = () => ({
-        id: "areas", titulo: "Com o que você trabalha?", lede: "Escolha a área principal da sua empresa.",
+        id: "areas", titulo: "Com o que você trabalha?", lede: "Escolha sua principal área de atuação.",
         montar: () => {
             const caixa = h("div", { class: "onb-chips", id: "onbAreas", role: "radiogroup", "aria-label": "Área de atuação" }, h("p", { class: "onb-nota", text: "Carregando…" }));
             (async () => {
@@ -357,7 +377,7 @@
     });
 
     const passoEndereco = () => ({
-        id: "endereco", titulo: "Onde fica a empresa?", lede: "É daqui que a gente mede a distância até o vendedor.",
+        id: "endereco", titulo: "Onde você atende?", lede: "É daqui que a gente mede a distância até o vendedor.",
         montar: () => {
             const nota = h("p", { class: "onb-nota", id: "onbPinNota", role: "status" });
             const caixaMapa = h("div", { class: "onb-mapa", id: "onbMapa" });
@@ -401,7 +421,7 @@
                     for (const botao of el("onbRaios").children) botao.setAttribute("aria-checked", String(botao === evento.currentTarget));
                 }, "radio")));
             const painel = h("div", { class: "onb-raios", id: "onbRaiosPainel", hidden: dados.alcance !== "km" },
-                h("p", { class: "onb-raios-tit", text: "Até quantos km da empresa?" }), raios);
+                h("p", { class: "onb-raios-tit", text: "Até quantos km do seu endereço?" }), raios);
             const marcar = id => {
                 for (const outro of el("onbAlcance").querySelectorAll(".onb-opcao")) outro.setAttribute("aria-checked", String(outro.dataset.alcance === id));
                 el("onbAlcance").querySelector(".onb-opcao-km").classList.toggle("aberto", id === "km");
@@ -432,15 +452,15 @@
     });
 
     const passoRevisao = () => ({
-        id: "revisao", titulo: "Tudo certo?", lede: "Confira antes de enviar. A equipe vai verificar sua empresa e avisa você.", rotulo: "Enviar para verificação",
+        id: "revisao", titulo: "Tudo certo?", lede: "Confira antes de enviar. A equipe vai verificar seu cadastro e avisar você.", rotulo: "Enviar para verificação",
         montar: () => {
             const alcance = ALCANCES.find(item => item.id === dados.alcance);
             const nomes = (areasCache ?? []).filter(area => dados.areas.includes(area.slug)).map(area => area.label);
             const linha = (rotulo, valor, passo) => h("div", {}, h("dt", { text: rotulo }), h("dd", { text: valor }),
                 h("button", { type: "button", onclick: () => irPara(passo) }, "Editar"));
             return [h("dl", { class: "onb-resumo" },
-                linha("Empresa", limpo(dados.empresa), 0),
-                linha("CNPJ", mascaraCnpj(dados.cnpj), 0),
+                linha("Nome profissional ou negócio", limpo(dados.empresa), 0),
+                dados.tipoApoio === "pf" ? linha("CPF", "Final " + digitos(dados.cpfResponsavel).slice(-2), 0) : linha("CNPJ", mascaraCnpj(dados.cnpj), 0),
                 linha("WhatsApp", dados.whatsapp, 0),
                 linha("Área", nomes.join(", ") || "—", 1),
                 linha("Endereço", dados.endereco + ", " + limpo(dados.cidade) + "/" + dados.uf, 2),
@@ -590,9 +610,9 @@
         trocarTela(h("div", { class: "onb-passo" },
             h("span", { class: "onb-selo" }, icone("i-predio")),
             h("h1", { text: "Você vende na rua?" }),
-            h("p", { class: "onb-lede", text: "A Rede de Apoio é só para empresas com endereço fixo, que ajudam quem vende. Se você vende andando pela rua, o seu lugar é em “Quero vender”." })));
+            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que ajudam quem vende. Se você vende andando pela rua, o seu lugar é em “Quero vender”." })));
         el("onbRodape").hidden = false;
-        el("onbContinuar").textContent = "Sou uma empresa, continuar";
+        el("onbContinuar").textContent = "Continuar para o cadastro";
         el("onbContinuar").onclick = () => comecar("support");
         el("onbSecundario").hidden = false;
         el("onbSecundario").textContent = "Voltar";
@@ -610,7 +630,7 @@
         passos = FLUXOS[id]();
         dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}), ...(ctx.preencher?.[id] ?? {}) };
         irPara(id === "vendor" && !dados.documento ? Math.min(posicao, 2)
-            : id === "support" && !dados.cpfResponsavel ? 0 : posicao);
+            : id === "support" && dados.tipoApoio === "pf" && !dados.cpfResponsavel ? 0 : posicao);
     }
 
     function irPara(posicao, volta = false) {
@@ -659,7 +679,7 @@
 
     function traduzir(erro) {
         const texto = String(erro?.message ?? "");
-        if (/CPF do responsável inválido/i.test(texto)) return "Confira o CPF do responsável.";
+        if (/CPF do responsável inválido/i.test(texto)) return "Confira o CPF informado.";
         if (/CPF ou CNPJ inválido/i.test(texto)) return "Confira o CPF ou CNPJ informado.";
         if (/Invalid initial catalogue/i.test(texto)) return "Confira os produtos: de 1 a 30, sem nome repetido.";
         if (/Invalid business profile/i.test(texto)) return "Confira o nome do negócio e o que você vende.";
@@ -674,7 +694,7 @@
         if (kind === "consumer") return { name: nome };
         if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean), person_type: dados.tipoPessoa, document: limparDocumento(dados.tipoPessoa, dados.documento) };
         return {
-            name: nome, company_name: limpo(dados.empresa), cnpj: digitos(dados.cnpj), responsible_cpf: digitos(dados.cpfResponsavel), whatsapp: digitos(dados.whatsapp),
+            name: nome, company_name: limpo(dados.empresa), cnpj: dados.tipoApoio === "pj" ? digitos(dados.cnpj) : null, responsible_cpf: dados.tipoApoio === "pf" ? digitos(dados.cpfResponsavel) : null, whatsapp: digitos(dados.whatsapp),
             site: limpo(dados.site) || null, areas: dados.areas, cep: digitos(dados.cep), address: dados.endereco,
             city: limpo(dados.cidade), uf: dados.uf, lat: dados.lat, lng: dados.lng,
             scope: dados.alcance, radius_km: dados.alcance === "km" ? dados.raio : null,
