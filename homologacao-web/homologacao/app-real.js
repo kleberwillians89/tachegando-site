@@ -220,7 +220,7 @@
         };
 
         // ---------- catálogo ----------
-        const extras = new Map(); // id -> { cents, stock } (preço e estoque não aparecem na tela, mas são mantidos)
+        const extras = new Map(); // preserva os campos de catálogo que o formulário não alterar
 
         function blobToDataUrl(blob) {
             return new Promise((resolve, reject) => {
@@ -254,7 +254,7 @@
                 const list = await pilot("products", role === "vendor" ? {} : { vendor: forVendorId });
                 return list.map(item => {
                     extras.set(item.id, { cents: Number(item.cents) || 0, stock: Number(item.stock) || 0 });
-                    return { id: item.id, name: item.name, photos: item.photos ?? [], revision: item.revision ?? 0 };
+                    return { id: item.id, name: item.name, cents: Number(item.cents) || 0, photos: item.photos ?? [], revision: item.revision ?? 0 };
                 });
             },
             async saveProduct(_token, input) {
@@ -263,10 +263,10 @@
                 if (!Array.isArray(input.photos) || input.photos.length > photoLimit) throw Error("Escolha até 5 fotos por produto.");
                 const dataUrls = await Promise.all(input.photos.map(toDataUrl));
                 const extra = extras.get(input.id) ?? { cents: 0, stock: 0 };
-                const body = { name, cents: extra.cents, stock: extra.stock, photos: dataUrls };
+                const body = { name, cents: input.cents ?? extra.cents, stock: extra.stock, photos: dataUrls };
                 if (input.id) { body.id = input.id; body.revision = input.revision ?? 0; }
                 const saved = await pilot("product_save", body);
-                return { id: saved.id, name, photos: dataUrls, revision: (input.revision ?? 0) + 1 };
+                return { id: saved.id, name, cents: body.cents, photos: dataUrls, revision: (input.revision ?? 0) + 1 };
             },
             async removeProduct(_token, id, revision) {
                 await pilot("product_remove", { id, revision: revision ?? 0 });

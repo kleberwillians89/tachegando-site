@@ -264,7 +264,11 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         motionAvailable = true;
         stopCredentials = window.TCCredenciais.start(accountClient, session.user);
-        if (isVendor) stopSales = window.TCVendas.start(accountClient, session.user.id);
+        if (isVendor) {
+            const seller = session;
+            const catalog = backend?.catalogo ?? api;
+            stopSales = window.TCVendas.start(accountClient, seller.user.id, () => catalog.listProducts(seller.access_token));
+        }
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });

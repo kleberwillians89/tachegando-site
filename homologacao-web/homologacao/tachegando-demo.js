@@ -25,8 +25,8 @@
         return saved.name ? { ...account, name: saved.name } : account;
     }
     const products = [
-        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: ["/homologacao/foto-pao-frances.webp"], revision: 1 },
-        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: ["/homologacao/foto-pao-de-queijo.webp"], revision: 1 },
+        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", cents: 150, photos: ["/homologacao/foto-pao-frances.webp"], revision: 1 },
+        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", cents: 450, photos: ["/homologacao/foto-pao-de-queijo.webp"], revision: 1 },
     ];
     const seller = {
         id: vendorId, name: "Pães do Bairro", description: "Vendedor de homologação",

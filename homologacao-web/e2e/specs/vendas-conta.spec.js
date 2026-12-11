@@ -12,20 +12,39 @@ test.beforeEach(async ({ context }) => {
     }));
 });
 
-test("vendedor registra venda real e vê quantidade e faturamento nos dois períodos", async ({ context }) => {
+test("preço do catálogo calcula as vendas e o ajuste justificado preserva o faturamento bruto", async ({ context }) => {
     const page = await abrirReal(context, real("vendor"));
+    await aba(page, "produtos");
+    await page.click("#productNew");
+    await page.fill("#productName", "Bolo");
+    await page.fill("#productPrice", "25,00");
+    await page.click("#productSave");
+    await expect(page.locator("#sellerProducts")).toContainText(/R\$\s*25,00/);
     await aba(page, "vendas");
     await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*0,00/);
     await page.click("#saleNew");
-    await page.fill("#saleAmount", "18,50");
-    await page.getByRole("button", { name: "Salvar venda" }).click();
-    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*18,50/);
-    await expect(page.locator("#salesWeekTotal")).toHaveText(/R\$\s*18,50/);
+    await page.locator("#saleProduct").selectOption({ label: "Bolo · R$\u00a025,00" });
+    await page.fill("#saleQuantity", "4");
+    await expect(page.locator("#saleTotal")).toContainText(/R\$\s*100,00/);
+    await page.getByRole("button", { name: "Concluir venda" }).click();
+    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*100,00/);
+    await expect(page.locator("#salesWeekTotal")).toHaveText(/R\$\s*100,00/);
     await expect(page.locator("#salesDayCount")).toHaveText("1 venda");
     await expect(page.locator("#salesWeekCount")).toHaveText("1 venda");
-    await expect(page.locator("#salesRecent li")).toHaveCount(1);
-    const launch = (await page.chamadas()).find(call => call.name === "app_vendor_sales" && call.args.p_sale_id);
-    expect(launch.args.p_amount_cents).toBe(1850);
+    await expect(page.locator("#salesRecent li")).toContainText("4 × Bolo");
+    const launch = (await page.chamadas()).find(call => call.name === "app_vendor_sales" && call.args.p_action === "sell");
+    expect(launch.args.p_data).toMatchObject({ product: "p-1", quantity: 4, unit_cents: 2500 });
+    await page.click("#saleAdjust");
+    await expect(page.locator("#saleAdjustmentAmount")).toHaveValue("100,00");
+    await page.fill("#saleAdjustmentAmount", "80,00");
+    await page.getByRole("button", { name: "Salvar ajuste" }).click();
+    await expect(page.locator("#saleAdjustmentForm")).toBeVisible();
+    await page.fill("#saleAdjustmentNote", "Almoço");
+    await page.getByRole("button", { name: "Salvar ajuste" }).click();
+    await expect(page.locator("#salesDayBalance")).toContainText(/R\$\s*80,00/);
+    await expect(page.locator("#salesWeekBalance")).toContainText(/R\$\s*80,00/);
+    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*100,00/);
+    await expect(page.locator("#salesAdjustments li")).toContainText(/Almoço.*-R\$\s*20,00/);
     expect(page.erros).toEqual([]);
 });
 
@@ -66,8 +85,9 @@ test("vendedor pausa o sonar ao abrir o registro de venda, mesmo com GPS em movi
     await vendor.click("#saleOnRoute");
     await expect(vendor.locator("#saleForm")).toBeVisible();
     await expect(buyer.locator(".tachegando-map-marker.em-movimento")).toHaveCount(0);
-    await vendor.fill("#saleAmount", "22,50");
-    await vendor.getByRole("button", { name: "Salvar venda" }).click();
+    await vendor.locator("#saleProduct").selectOption("33f21ad6-a609-42bf-a69d-22d09ee5fb94");
+    await vendor.fill("#saleQuantity", "5");
+    await vendor.getByRole("button", { name: "Concluir venda" }).click();
     await aba(vendor, "vendas");
     await expect(vendor.locator("#salesDayTotal")).toHaveText(/R\$\s*22,50/);
 });

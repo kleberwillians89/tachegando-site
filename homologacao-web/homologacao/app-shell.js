@@ -509,7 +509,7 @@
                 requestAnimationFrame(() => root.classList.add("aberta"));
             }
             requestAnimationFrame(() => {
-                const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] button`);
+                const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] select, [data-pane="${name}"] button:not([hidden])`);
                 (["vendor", "confirm", "user", "photo"].includes(name) ? panel : first || panel).focus({ preventScroll: true });
             });
             document.dispatchEvent(new CustomEvent("app:sheetopen", { detail: { pane: name } }));
@@ -549,7 +549,7 @@
         root.addEventListener("keydown", event => {
             if (event.key === "Escape") { event.preventDefault(); close(); return; }
             if (event.key !== "Tab") return;
-            const items = [...panel.querySelectorAll("button, input, a[href], [tabindex='0']")]
+            const items = [...panel.querySelectorAll("button, input, select, textarea, a[href], [tabindex='0']")]
                 .filter(node => !node.disabled && node.offsetParent !== null);
             if (!items.length) return;
             const first = items[0];

@@ -334,23 +334,26 @@
       <!-- Produtos (vendedor) -->
       <section class="tela tela-lista" data-view="produtos" id="produtos" aria-labelledby="productsTitle" hidden>
         <h2 class="tela-titulo sr" id="productsTitle">Seus produtos</h2>
-        <p class="tela-sub">O que o cliente vê na sua ficha: nome e fotos.</p>
+        <p class="tela-sub">Cadastre seus produtos com preço para calcular o faturamento das vendas.</p>
         <p id="productStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="sellerProducts"></div>
         <button type="button" class="fab" id="productNew" aria-label="Adicionar produto"><svg><use href="#i-mais"/></svg><span>Produto</span></button>
       </section>
 
       <section class="tela tela-lista" data-view="vendas" aria-label="Vendas" hidden>
-        <p class="tela-sub">Acompanhe o total recebido nas vendas que você registrou.</p>
+        <p class="tela-sub">Faturamento calculado pelo preço dos produtos vendidos.</p>
         <div class="vendas-resumo" id="salesSummary" hidden>
-          <div class="grupo vendas-card"><h2>Hoje</h2><b id="salesDayTotal"></b><span id="salesDayCount"></span></div>
-          <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span></div>
+          <div class="grupo vendas-card"><h2>Hoje</h2><b id="salesDayTotal"></b><span id="salesDayCount"></span><span id="salesDayBalance"></span></div>
+          <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span><span id="salesWeekBalance"></span></div>
         </div>
         <button type="button" class="btn brand cheio" id="saleNew" disabled><svg><use href="#i-mais"/></svg>Registrar venda</button>
+        <button type="button" class="btn claro cheio" id="saleAdjust" disabled><svg><use href="#i-lapis"/></svg>Ajustar saldo de hoje</button>
         <p class="tela-sub" id="salesStatus" role="status"></p>
         <button type="button" class="btn claro" id="salesRetry" hidden>Tentar novamente</button>
         <h2 class="secao-titulo" id="salesRecentTitle" hidden>Últimas vendas</h2>
         <ul class="grupo vendas-lista" id="salesRecent" aria-labelledby="salesRecentTitle" hidden></ul>
+        <h2 class="secao-titulo" id="salesAdjustmentsTitle" hidden>Ajustes de hoje</h2>
+        <ul class="grupo vendas-lista" id="salesAdjustments" aria-labelledby="salesAdjustmentsTitle" hidden></ul>
       </section>
 
       <!-- Minha empresa (Rede de Apoio) -->
@@ -619,9 +622,20 @@
       </div>
 
       <form class="folha-corpo form-app" data-pane="vendor-sale" id="saleForm" hidden>
-        <label class="campo" for="saleAmount"><span>Valor recebido (R$)</span><input id="saleAmount" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="0,00" required></label>
+        <label class="campo" for="saleProduct"><span>Produto vendido</span><select id="saleProduct" required></select></label>
+        <label class="campo" for="saleQuantity"><span>Quantidade</span><input id="saleQuantity" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></label>
+        <p class="tela-sub" id="saleTotal" role="status"></p>
         <p id="saleError" role="alert" hidden></p>
-        <button type="submit" class="btn brand cheio">Salvar venda</button>
+        <button type="button" class="btn claro cheio" id="saleGoProducts" hidden>Ir para Produtos</button>
+        <button type="submit" class="btn brand cheio">Concluir venda</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="vendor-sale-adjustment" id="saleAdjustmentForm" hidden>
+        <p class="tela-sub" id="saleAdjustmentGross"></p>
+        <label class="campo" for="saleAdjustmentAmount"><span>Novo saldo do dia (R$)</span><input id="saleAdjustmentAmount" inputmode="decimal" maxlength="20" autocomplete="off" required></label>
+        <label class="campo" for="saleAdjustmentNote"><span>Justificativa</span><textarea id="saleAdjustmentNote" rows="2" maxlength="240" placeholder="Ex.: Almoço" required></textarea></label>
+        <p id="saleAdjustmentError" role="alert" hidden></p>
+        <button type="submit" class="btn brand cheio">Salvar ajuste</button>
       </form>
 
       <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>
@@ -691,6 +705,7 @@
       <form class="folha-corpo form-app" data-pane="product" id="productForm" hidden novalidate>
         <span id="productFormTitle" class="sr">Novo produto</span>
         <label class="campo" for="productName"><span>Nome do produto</span><input id="productName" maxlength="120" required placeholder="Ex.: Pão de queijo"></label>
+        <label class="campo" for="productPrice"><span>Preço unitário (R$)</span><input id="productPrice" inputmode="decimal" maxlength="15" placeholder="0,00"></label>
         <div class="campo">
           <span>Fotos <small>(opcional, até 5)</small></span>
           <div id="productThumbs" class="fotos"></div>
@@ -795,6 +810,7 @@
   <script src="/homologacao/demo-conversas.js"></script>
   <script src="/homologacao/tachegando-demo.js"></script>
   <script src="/homologacao/demo-chat.js"></script>
+  <script src="/homologacao/app-moeda.js"></script>
   <script src="/homologacao/demo-catalogo.js"></script>
   <script src="/homologacao/demo-admin.js"></script>
   <script src="/js/config-real.js"></script>

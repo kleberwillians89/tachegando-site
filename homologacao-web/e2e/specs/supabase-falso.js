@@ -77,11 +77,23 @@ module.exports = function instalar() {
         app_vendor_sales: async a => {
             if (estado.role !== "vendor") return erro("Acesso restrito ao vendedor.", "42501");
             const vendas = estado.vendas ??= [];
-            if (a.p_sale_id && !vendas.some(item => item.id === a.p_sale_id)) {
-                vendas.unshift({ id: a.p_sale_id, at: agora(), cents: a.p_amount_cents });
+            const ajustes = estado.ajustes ??= [];
+            const args = a.p_data;
+            if (a.p_action === "sell" && !vendas.some(item => item.id === args.id)) {
+                const produto = estado.products.find(item => item.id === args.product);
+                if (!produto || produto.cents !== args.unit_cents) return erro("Preço mudou.", "TC001");
+                vendas.unshift({ id: args.id, at: agora(), cents: produto.cents * args.quantity, product: produto.name, quantity: args.quantity });
             }
-            const sum = { count: vendas.length, cents: vendas.reduce((total, item) => total + item.cents, 0) };
-            return ok({ day: sum, week: sum, recent: vendas });
+            const cents = vendas.reduce((total, item) => total + item.cents, 0);
+            const today = "2026-12-11";
+            let balance = cents + ajustes.reduce((total, item) => total + item.delta, 0);
+            if (a.p_action === "adjust" && !ajustes.some(item => item.id === args.id)) {
+                if (args.day !== today || args.previous_balance !== balance) return erro("O saldo mudou.", "TC002");
+                ajustes.unshift({ id: args.id, at: agora(), delta: args.balance - balance, reason: args.reason });
+                balance = args.balance;
+            }
+            const sum = { count: vendas.length, cents, balance };
+            return ok({ today, day: sum, week: sum, recent: vendas, adjustments: ajustes });
         },
         app_get_map_avatar: async () => ok(null),
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
