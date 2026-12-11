@@ -62,6 +62,17 @@ test("teste grátis: nada fixo sobre o mapa; cartão no Perfil abre a mini LP do
     expect(v.erros).toEqual([]);
 });
 
+test("Pix perto do vencimento: aviso abre a regularização simulada", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await sim(v, "pixVencendo");
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "true");
+    await expect(v.locator("#profileAccountRenewal")).toHaveText(/Vence em \d{2}\/\d{2}\/\d{4} · Faltam 2 dias/);
+    await aba(v, "mapa");
+    await v.locator("#topBell").click();
+    await v.getByRole("button", { name: /Simular regularização/ }).click();
+    await expect(v.locator("#sheet [data-pane=pagamento]")).toBeVisible();
+});
+
 test("pagar com Pix pela mini LP libera a assinatura e aparece no histórico", async ({ context }) => {
     const v = await abrir(context, "vendor");
     await sim(v, "atraso1");
@@ -136,6 +147,8 @@ test("atraso: faixa laranja, aviso final em vermelho e bloqueio que deixa entrar
     await aba(v, "perfil");
     await expect(v.locator("#acessoPausado")).toBeHidden();
     await expect(v.locator("#profileSubValue")).toHaveText("Pausada");
+    await expect(v.locator("#profileAccountStatus")).toHaveText("Pausada");
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "false");
     // Ficar online fica travado mesmo por atalho.
     await v.evaluate(() => document.getElementById("startGps").click());
     await expect(v.locator("#sellerControls")).toHaveAttribute("data-state", "off");

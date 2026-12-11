@@ -13,6 +13,26 @@
     };
     const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
     const metodoNome = sub => sub.method === "card" && sub.card ? sub.card.brand + " final " + sub.card.last4 : sub.method === "pix" ? "Pix" : "Nenhuma ainda";
+    const dataConta = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo",
+    });
+
+    function paintAccount(sub, st) {
+        const status = el("profileAccountStatus");
+        status.dataset.active = String(!st.bloqueado);
+        status.textContent = st.bloqueado ? "Pausada" : "Ativa";
+        const renewal = el("profileAccountRenewal");
+        if (!Number.isFinite(st.venceEm) || st.venceEm <= 0) {
+            renewal.textContent = "Sem vencimento informado";
+            return;
+        }
+        const date = dataConta.format(st.venceEm);
+        const prefix = sub.paidUntil
+            ? (st.cancelando || st.code === "cancelado" ? "Fim do acesso em " : st.atraso ? "Venceu em " : "Vence em ")
+            : (st.atraso ? "Teste encerrado em " : "Teste até ");
+        const days = st.dias > 0 ? " · " + (st.dias === 1 ? "Falta 1 dia" : "Faltam " + st.dias + " dias") : "";
+        renewal.textContent = prefix + date + days;
+    }
 
     // `realApi`: assinatura de conta real (só existe quando a cobrança está ligada no servidor). Sem ela, o teste usa o simulador.
     function start(session, realApi) {
@@ -49,14 +69,22 @@
             const dia = A.dia(st.venceEm || 0);
             const list = [];
             const tomDe = id => /^(atrasado|ultimo|bloqueado|cancelado|recusado)/.test(id) ? "danger" : /^(acabando|vencendo)/.test(id) ? "warning" : /^pago/.test(id) ? "success" : "info";
-            const push = (id, icon, title, body, at = Date.now()) => list.push({ id: "bill-" + id, tom: tomDe(id), icon, title, text: body, at, go: "perfil" });
+            const regularizar = realApi
+                ? { label: "Falar com o suporte pelo WhatsApp", href: el("assinaturaSuporte").href }
+                : { label: "Simular regularização", open: () => openPagamento() };
+            const push = (id, icon, title, body, at = Date.now(), action) => list.push({
+                id: "bill-" + id, tom: tomDe(id), icon, title, text: body, at, go: "perfil", action,
+            });
+            if (sub.paidUntil && !st.cancelando && st.dias > 0 && st.dias <= A.AVISO_VENCIMENTO_DIAS) {
+                push("vencendo-" + st.venceEm, "i-relogio", "Sua mensalidade vence em " + plural(st.dias, "dia", "dias"),
+                    "Vencimento em " + dataConta.format(st.venceEm) + ".", undefined, regularizar);
+            }
             switch (st.code) {
                 case "teste": push("teste-" + dia, "i-relogio", "Teste grátis até " + dia, "Depois, R$ 49,90 por mês, sem comissão por venda."); break;
                 case "teste_acabando": push("acabando-" + st.dias, "i-relogio", st.dias <= 1 ? "Seu teste termina hoje" : "Seu teste termina em " + st.dias + " dias", "Assine para continuar aparecendo no mapa."); break;
-                case "vencendo": push("vencendo-" + st.dias, "i-pix", "Sua cobrança vence em " + plural(st.dias, "dia", "dias"), "Gere o Pix no seu perfil e pague a tempo."); break;
-                case "atrasado": push("atrasado-" + dia, "i-alerta", "Pagamento pendente", "Regularize para evitar que o acesso seja pausado.", Math.min(Date.now(), st.venceEm)); break;
-                case "ultimo_aviso": push("ultimo-" + dia, "i-alerta", "Em até " + st.horasParaBloquear + "h você perde o acesso", "Pague agora para continuar usando o app.", Date.now()); break;
-                case "bloqueado": push("bloqueado-" + dia, "i-cadeado", "Acesso pausado", "Pague a assinatura para voltar ao mapa.", st.venceEm + A.BLOQUEIO_HORAS * 3_600_000); break;
+                case "atrasado": push("atrasado-" + st.venceEm, "i-alerta", "Pagamento pendente", "Regularize sua mensalidade para continuar usando o app.", st.venceEm, regularizar); break;
+                case "ultimo_aviso": push("ultimo-" + st.venceEm, "i-alerta", "Em até " + st.horasParaBloquear + "h você perde o acesso", "Regularize sua mensalidade para continuar usando o app.", undefined, regularizar); break;
+                case "bloqueado": push("bloqueado-" + st.venceEm, "i-cadeado", "Acesso pausado", "Regularize sua mensalidade para voltar ao mapa.", st.venceEm + A.BLOQUEIO_HORAS * 3_600_000, regularizar); break;
                 case "cancelado": push("cancelado-" + dia, "i-cadeado", "Assinatura cancelada", "Assine de novo quando quiser voltar.", st.venceEm); break;
             }
             const last = sub.payments[0];
@@ -93,6 +121,7 @@
             st = A.estado(sub);
             current = st;
             document.body.dataset.assinatura = st.code;
+            paintAccount(sub, st);
             const valor = {
                 teste: "Teste · " + plural(st.dias ?? 0, "dia", "dias"), teste_acabando: "Teste · " + plural(st.dias ?? 0, "dia", "dias"),
                 ativo: st.cancelando ? "Cancelada" : "Em dia", vencendo: "Vence em " + plural(st.dias ?? 0, "dia", "dias"),
@@ -110,7 +139,7 @@
             repaint();
             // Avisos do sino (mesmo formato dos avisos do app).
             const list = avisos();
-            const signature = JSON.stringify(list.map(item => item.id));
+            const signature = JSON.stringify(list.map(item => [item.id, item.title, item.text]));
             if (signature !== lastAviso) { lastAviso = signature; document.dispatchEvent(new CustomEvent("tc:avisos-extra", { detail: list })); }
             // O bloqueio entrou agora: os módulos de rota e conversa param.
             if (before !== st.code) document.dispatchEvent(new CustomEvent("tc:assinatura", { detail: { code: st.code, bloqueado: st.bloqueado } }));

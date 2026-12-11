@@ -73,6 +73,30 @@ module.exports = function instalar() {
         },
         tc_web_peer_photo: async () => ok(null),
         app_get_map_markers: async () => ok(estado.markers),
+        app_get_map_markers_with_motion: async () => ok(estado.markers),
+        app_vendor_sales: async a => {
+            if (estado.role !== "vendor") return erro("Acesso restrito ao vendedor.", "42501");
+            const vendas = estado.vendas ??= [];
+            const ajustes = estado.ajustes ??= [];
+            const args = a.p_data;
+            if (a.p_action === "sell" && !vendas.some(item => item.id === args.id)) {
+                const produto = estado.products.find(item => item.id === args.product);
+                if (!produto || produto.cents !== args.unit_cents) return erro("Preço mudou.", "TC001");
+                vendas.unshift({ id: args.id, at: agora(), cents: produto.cents * args.quantity, product: produto.name, quantity: args.quantity });
+            }
+            const cents = vendas.reduce((total, item) => total + item.cents, 0);
+            const today = "2026-12-11";
+            if (a.p_action === "withdraw" && !ajustes.some(item => item.id === args.id)) {
+                if (args.day !== today) return erro("O dia mudou.", "TC002");
+                if (!Number.isInteger(args.amount_cents) || args.amount_cents <= 0 || !args.reason?.trim()) {
+                    return erro("Valor ou motivo da retirada inválido.", "22023");
+                }
+                ajustes.unshift({ id: args.id, at: agora(), delta: -args.amount_cents, reason: args.reason });
+            }
+            const balance = cents + ajustes.reduce((total, item) => total + item.delta, 0);
+            const sum = { count: vendas.length, cents, balance };
+            return ok({ today, day: sum, week: sum, recent: vendas, adjustments: ajustes });
+        },
         app_get_map_avatar: async () => ok(null),
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
         // Cadastro dentro do app: o "Concluir" grava o perfil escolhido (mesmo contrato do banco).
@@ -139,6 +163,12 @@ module.exports = function instalar() {
                 return { data: { user: { id: estado.me.id } }, error: null };
             },
             signUp: async args => { log.push({ name: "signUp", args: JSON.parse(JSON.stringify(args)) }); return { data: { user: { id: "u-novo" }, session: null }, error: null }; },
+            updateUser: async (args, options) => {
+                log.push({ name: "updateUser", email: args.email, passwordProvided: Boolean(args.password), nonceProvided: Boolean(args.nonce), redirect: options?.emailRedirectTo });
+                if (args.password && estado.exigirCodigo && !args.nonce) return erro("Confirme a troca de senha.", "reauthentication_needed");
+                return ok({ user: { id: estado.me.id, email: estado.me.email ?? "real@exemplo.com" } });
+            },
+            reauthenticate: async () => { log.push({ name: "reauthenticate" }); return ok(null); },
             resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
             resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
             setSession: async () => ({ error: null }),

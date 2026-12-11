@@ -25,8 +25,8 @@
         return saved.name ? { ...account, name: saved.name } : account;
     }
     const products = [
-        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", photos: ["/homologacao/foto-pao-frances.webp"], revision: 1 },
-        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", photos: ["/homologacao/foto-pao-de-queijo.webp"], revision: 1 },
+        { id: "a24c805b-7a02-488e-9e91-47dea9e1a228", name: "Pão francês", cents: 150, photos: ["/homologacao/foto-pao-frances.webp"], revision: 1 },
+        { id: "33f21ad6-a609-42bf-a69d-22d09ee5fb94", name: "Pão de queijo", cents: 450, photos: ["/homologacao/foto-pao-de-queijo.webp"], revision: 1 },
     ];
     const seller = {
         id: vendorId, name: "Pães do Bairro", description: "Vendedor de homologação",
@@ -154,7 +154,7 @@
             return json([{
                 vendor_id: vendorId, name: saved.name || seller.name, latitude: current.latitude, longitude: current.longitude,
                 transport: "bicycle", has_photo: true, avatar_revision: saved.photo ? saved.photo.length : 0,
-                traveled: current.traveled,
+                traveled: current.traveled, moving: current.motionUntil > Date.now(),
             }, ...extras]);
         }
 
@@ -178,6 +178,10 @@
             active = { ...active, latitude, longitude, traveled, seenAt: Date.now() };
             sharePosition();
             return json(traveled);
+        } else if (name === "app_set_map_motion") {
+            if (active?.id !== id || ownedSessionId !== id) return deny("Sessão encerrada.");
+            active = { ...active, motionUntil: body.p_moving === true ? Date.now() + 12_000 : 0 };
+            sharePosition();
         } else if (name === "app_end_map_session") {
             if (ownedSessionId === id) endPosition(id);
         } else {
@@ -215,6 +219,7 @@
             switch (name) {
                 case "app_begin_map_session":
                 case "app_publish_map_position":
+                case "app_set_map_motion":
                 case "app_end_map_session":
                 case "app_get_map_markers":
                     return await mapRpc(name, await readBody(), account);
