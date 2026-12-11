@@ -958,7 +958,7 @@
         consumer: { nome: "Cliente de Teste" },
         vendor: { nome: "Zé da Padaria", tipoPessoa: "pf", documento: "52998224725", negocio: "Pão do Zé", categoria: "Pães", telefone: "(11) 91234-5678", produtos: ["Pão francês", "Pão de queijo", "Bolo de fubá"] },
         support: {
-            nome: "Ana Lima", empresa: "Contábil Exemplo", cnpj: "11.222.333/0001-81", whatsapp: "(11) 99999-0000", site: "contabilexemplo.com.br",
+            nome: "Ana Lima", cpfResponsavel: "529.982.247-25", empresa: "Contábil Exemplo", cnpj: "11.222.333/0001-81", whatsapp: "(11) 99999-0000", site: "contabilexemplo.com.br",
             areas: ["contabilidade"], cep: "01310-100", rua: "Avenida Paulista", numero: "1000", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP",
             endereco: "Avenida Paulista, 1000 - Bela Vista", lat: -23.5614, lng: -46.6559, pinOk: true, alcance: "brasil",
         },
