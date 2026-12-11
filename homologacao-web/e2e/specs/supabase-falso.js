@@ -56,6 +56,13 @@ module.exports = function instalar() {
 
     const rpcs = {
         tc_web_pilot: a => pilot(a.p_action, a.p_data),
+        app_vendor_pix: async ({ p_action, p_code }) => {
+            if (estado.role !== "vendor") return erro("Acesso restrito ao vendedor.", "42501");
+            if (estado.pixIndisponivel) return erro("Sem conexão.");
+            if (p_action === "save") estado.pix = p_code;
+            if (p_action === "remove") estado.pix = null;
+            return ok(estado.pix ?? null);
+        },
         tc_web_inbox: async () => ok(estado.convs.map(c => ({
             id: c.id, updated: c.messages.at(-1)?.at ?? agora(), vendorId: c.vendorId, peerId: c.peerId, name: c.name,
             hasPhoto: false, avatarRevision: null, unread: c.unread,
