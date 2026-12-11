@@ -412,8 +412,9 @@
                 ver.append(h("b", "", e.company_name), h("p", "", (e.cnpj ? "CNPJ " + cnpjFmt(e.cnpj) : "CPF cadastrado") + " · " + (e.responsible || e.email || "")), h("p", "", nomeAreas(e) + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
                 if (e.site) ver.append(h("p", "", e.site));
                 ver.addEventListener("click", () => abrirEmpresa(e));
-                const acao = h("span", e.status === "pending" ? "btn brand sm" : "btn claro sm", e.status === "pending" ? "Ver cadastro e decidir" : "Ver cadastro");
-                acao.setAttribute("aria-hidden", "true");
+                const acao = h("button", e.status === "pending" ? "btn brand sm" : "btn claro sm", e.status === "pending" ? "Ver cadastro e decidir" : "Ver cadastro");
+                acao.type = "button";
+                acao.addEventListener("click", () => abrirEmpresa(e));
                 c.append(ver, acao);
                 return c;
             });
