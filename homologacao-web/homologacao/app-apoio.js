@@ -23,6 +23,7 @@
         return {
             status: () => rpc("app_support_status"),
             accepting: on => rpc("app_support_accepting", { p_on: on }),
+            visit: on => rpc("app_support_visit", { p_on: on ?? null }),
             nearby: (area, p) => rpc("app_support_nearby", { p_area: area, p_lat: p.lat ?? null, p_lng: p.lng ?? null, p_city: p.city ?? null, p_uf: p.uf ?? null }),
             areas: () => rpc("app_support_areas"),
             adminList: () => rpc("app_admin_support", { p_action: "list", p_data: {} }),
@@ -34,7 +35,7 @@
         { slug: "seguros", label: "Seguros" }, { slug: "planos-de-saude", label: "Planos de saúde" }, { slug: "oficina-mecanica", label: "Oficina mecânica" },
     ];
     const memoria = {
-        status: "approved", accepting: true, company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "11999990000",
+        status: "approved", accepting: true, visit_enabled: false, company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "11999990000",
         site: "contabilexemplo.com.br", areas: ["contabilidade"], address: "Avenida Paulista, 1000 - Bela Vista", city: "São Paulo", uf: "SP",
         scope: "brasil", radius_km: null, review_note: null, created_at: Date.now() - 2 * 864e5,
     };
@@ -46,9 +47,10 @@
         return {
             status: async () => ({ ...memoria }),
             accepting: async on => { memoria.accepting = on; return { ...memoria }; },
+            visit: async on => { if (on !== undefined) memoria.visit_enabled = on; return memoria.visit_enabled; },
             nearby: async area => [
                 { id: "d1", company_name: "Contábil Exemplo", whatsapp: "11999990000", slug: "contabilidade", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
-                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1 },
+                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1, visit: { address: "Avenida Paulista, 1000", lat: -23.565, lng: -46.652 } },
             ].filter(x => x.slug === area),
             areas: async () => AREAS_DEMO,
             adminList: async () => fila,
@@ -173,6 +175,7 @@
         let ativo = true;
         let nomes = [];
         let comoAberto = null;
+        let visita;
         const pintar = e => {
             if (!ativo) return;
             if (comoAberto === null) {
@@ -206,6 +209,28 @@
             const cartaoChave = n("section", "apoio-chave-cartao", chave,
                 n("p", "apoio-chave-nota", "Desligue nas férias ou quando estiver com muito trabalho. Ligue de novo quando quiser."));
 
+            const receber = n("button", "apoio-chave",
+                n("span", "apoio-chave-tx", n("b", "", "Atendo no meu endereço"),
+                    n("span", "", visita ? "O endereço aparece no botão Como chegar." : "O endereço fica oculto na lista de ajuda.")),
+                n("span", "apoio-trilho", n("span", "apoio-bolinha")));
+            receber.type = "button";
+            receber.setAttribute("role", "switch");
+            receber.setAttribute("aria-checked", String(Boolean(visita)));
+            receber.dataset.on = visita ? "1" : "0";
+            receber.addEventListener("click", async () => {
+                receber.disabled = true;
+                try {
+                    visita = await api.visit(!visita);
+                    pintar(e);
+                    sh().toast(visita ? "Atendimento presencial ativado." : "Endereço ocultado da lista de ajuda.");
+                } catch {
+                    sh().toast("Não foi possível alterar o atendimento presencial.", true);
+                    receber.disabled = false;
+                }
+            });
+            const cartaoReceber = visita === undefined ? null : n("section", "apoio-chave-cartao", receber,
+                n("p", "apoio-chave-nota", "Ative se quiser mostrar aos vendedores o endereço cadastrado e como chegar."));
+
             // Prévia: igual ao cartão que o vendedor vê no botão Ajuda.
             const previaBotao = n("span", "btn brand cheio apoio-previa-btn", ic("i-chat"), "Chamar no WhatsApp");
             previaBotao.setAttribute("aria-hidden", "true");
@@ -215,6 +240,7 @@
                     n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", nomes.join(" · ")))),
                 n("p", "apoio-previa-dist", ic("i-pino"), e.scope === "brasil" ? "Atende o Brasil todo" : e.scope === "estado" ? "Atende o estado todo" : e.scope === "cidade" ? "Atende a cidade toda" : "a 1,2 km do vendedor"),
                 previaBotao,
+                visita ? n("span", "btn claro cheio apoio-previa-btn", ic("i-pino"), "Como chegar") : null,
                 ligado ? null : n("span", "apoio-previa-faixa", "Fora da lista agora"));
 
             // Dados da empresa.
@@ -246,6 +272,7 @@
             sec.replaceChildren(
                 heroi,
                 cartaoChave,
+                cartaoReceber,
                 n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
                 como);
         };
@@ -253,6 +280,7 @@
             try {
                 const e = await api.status();
                 nomes = await rotulos(api, e?.areas);
+                visita = await api.visit().catch(() => undefined);
                 pintar(e);
             } catch { if (ativo) sec.replaceChildren(erro(h("p", "aviso", "Não deu pra carregar agora."))); }
         })();
@@ -287,7 +315,7 @@
                 b.addEventListener("click", () => buscar(a));
                 grade.append(b);
             }
-            corpo.replaceChildren(h("p", "tela-sub", "Escolha uma área. A gente mostra as empresas mais perto de você."), grade);
+            corpo.replaceChildren(h("p", "tela-sub", "Escolha uma área. A gente mostra quem atende onde você está."), grade);
         };
         const buscar = async area => {
             sh().sheet.open("apoio", area.label);
@@ -305,9 +333,19 @@
                 a.href = zap(e.whatsapp, "Oi! Vi vocês no Tá Chegando e preciso de ajuda com " + area.label.toLowerCase() + ".");
                 a.target = "_blank"; a.rel = "noopener";
                 c.append(h("b", "", e.company_name), h("p", "", (e.areas ?? []).join(", ")), h("p", "tela-sub", dist(e)), a);
+                const visit = e.visit;
+                if (Number.isFinite(visit?.lat) && Math.abs(visit.lat) <= 90 &&
+                    Number.isFinite(visit?.lng) && Math.abs(visit.lng) <= 180) {
+                    const maps = new URL("https://www.google.com/maps/dir/");
+                    maps.searchParams.set("api", "1");
+                    maps.searchParams.set("destination", visit.lat + "," + visit.lng);
+                    const rota = h("a", "btn claro cheio", "Como chegar");
+                    rota.href = maps.href; rota.target = "_blank"; rota.rel = "noopener noreferrer";
+                    c.append(h("p", "tela-sub", [visit.address, e.city, e.uf].filter(Boolean).join(", ")), rota);
+                }
                 return c;
             });
-            corpo.replaceChildren(h("h3", "secao-titulo", "Mais perto de você"), ...itens, voltar);
+            corpo.replaceChildren(h("h3", "secao-titulo", "Quem pode ajudar"), ...itens, voltar);
         };
         botao.addEventListener("click", abrir);
         return () => { botao.hidden = true; botao.removeEventListener("click", abrir); };
