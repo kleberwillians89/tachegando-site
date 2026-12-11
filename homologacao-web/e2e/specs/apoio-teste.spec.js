@@ -50,7 +50,7 @@ test("cadastro de teste preenchido: Rede de Apoio chega na revisão e vai para '
     await p.goto("/homologacao/");
     await p.click("#demoCadastro");
     await p.getByRole("button", { name: /Rede de Apoio/ }).click();
-    await p.getByRole("button", { name: /Sou uma empresa/ }).click();
+    await p.getByRole("button", { name: /Continuar para o cadastro/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Ana Lima");
     for (let i = 0; i < 8 && !(await p.locator("#apoioStatus").isVisible()); i++) {
         await p.click("#onbContinuar");
@@ -77,7 +77,12 @@ test("cadastro de teste: aceita qualquer CNPJ de 14 números e avança do passo 
     await p.goto("/homologacao/");
     await p.click("#demoCadastro");
     await p.getByRole("button", { name: /Rede de Apoio/ }).click();
-    await p.getByRole("button", { name: /Sou uma empresa/ }).click();
+    await p.getByRole("button", { name: /Continuar para o cadastro/ }).click();
+    await p.locator("#onbTipoApoio").selectOption("pf");
+    await expect(p.locator("#onbCnpj")).toBeHidden();
+    await expect(p.locator("#onbCpfResponsavel")).toBeVisible();
+    await p.locator("#onbTipoApoio").selectOption("pj");
+    await expect(p.locator("#onbCpfResponsavel")).toBeHidden();
     await p.fill("#onbCnpj", "12345678000199");
     await p.click("#onbContinuar");
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 5");
