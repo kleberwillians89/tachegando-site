@@ -214,6 +214,7 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .jornada-tempo:empty { display: none; }
 .jornada-acoes { display: grid; grid-template-columns: 1fr; gap: var(--s-2); margin-top: 14px; }
 .jornada[data-state="off"] #stopGps, .jornada:not([data-state="off"]) #startGps { display: none; }
+#sellerRouteHistory { margin-top: 8px; }
 .jornada-nota { margin-top: 10px !important; font: var(--t-footnote); color: var(--c-text-2); }
 .jornada[data-state="live"] .jornada-nota { display: none; }
 
