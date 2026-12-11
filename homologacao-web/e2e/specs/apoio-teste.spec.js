@@ -31,7 +31,7 @@ test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando 
     const p = await abrir(context, "vendor").then(async x => { await x.close(); return context.newPage(); });
     await p.goto("/homologacao/");
     await p.click("#demoCadastro");
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Zé da Padaria");
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNegocio")).toHaveValue("Pão do Zé");
