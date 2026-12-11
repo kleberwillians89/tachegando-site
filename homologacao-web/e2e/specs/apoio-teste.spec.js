@@ -6,6 +6,10 @@ test("perfil de teste Rede de Apoio: Minha empresa e a chave de novos clientes",
     await expect(p.locator(".tab")).toHaveCount(2);
     const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
+    const visita = p.getByRole("switch", { name: /atendo no meu endereço/i });
+    await expect(visita).toHaveAttribute("aria-checked", "false");
+    await visita.click();
+    await expect(visita).toHaveAttribute("aria-checked", "true");
     await chave.click();
     await expect(p.getByRole("switch", { name: /aceitando novos clientes/i })).toHaveAttribute("aria-checked", "false");
     expect(p.erros ?? []).toEqual([]);
@@ -16,6 +20,10 @@ test("perfil de teste do vendedor tem o botão Ajuda com empresas de exemplo", a
     await p.click("#topAjuda");
     await p.getByRole("button", { name: "Contabilidade" }).click();
     await expect(p.getByRole("link", { name: "Chamar no WhatsApp" })).toHaveCount(1);
+    await expect(p.getByRole("link", { name: "Como chegar" })).toHaveCount(0);
+    await p.getByRole("button", { name: "Escolher outra área" }).click();
+    await p.getByRole("button", { name: "Oficina mecânica" }).click();
+    await expect(p.getByRole("link", { name: "Como chegar" })).toHaveAttribute("href", /www\.google\.com\/maps\/dir\/\?api=1&destination=/);
 });
 
 test("perfil de teste do admin vê a fila da Rede de Apoio e aprova", async ({ context }) => {
