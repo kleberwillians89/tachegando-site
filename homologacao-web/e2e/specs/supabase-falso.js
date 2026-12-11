@@ -171,7 +171,24 @@ module.exports = function instalar() {
             reauthenticate: async () => { log.push({ name: "reauthenticate" }); return ok(null); },
             resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
             resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
-            setSession: async () => ({ error: null }),
+            signInWithOAuth: async args => {
+                log.push({ name: "signInWithOAuth", args });
+                if (!estado.google) return erro("O provedor está desligado.");
+                const callback = new URL(args.options.redirectTo);
+                callback.searchParams.set("code", "google-code-test");
+                return ok({ url: callback.href });
+            },
+            exchangeCodeForSession: async code => {
+                log.push({ name: "exchangeCodeForSession", args: { code } });
+                if (!estado.google || code !== "google-code-test") return erro("Código inválido.");
+                return ok({ session: { access_token: "google-access-test", refresh_token: "google-refresh-test" } });
+            },
+            setSession: async args => {
+                if (estado.google && args.access_token === "google-access-test" && args.refresh_token === "google-refresh-test") {
+                    estado.semSessao = false;
+                }
+                return { error: null };
+            },
             signOut: async () => { estado.semSessao = true; return { error: null }; },
         },
         rpc: async (name, args) => {

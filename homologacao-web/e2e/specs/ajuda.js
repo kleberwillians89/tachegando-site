@@ -28,6 +28,7 @@ async function abrirReal(context, estado, espera = "#tabbar") {
     await page.route(/tile|openstreetmap|cartocdn/, route => route.abort());
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>
         route.fulfill({ contentType: "application/javascript", body: "window.supabase = { createClient: () => window.__fakeClient() };" }));
+    await page.route("**/auth/v1/settings", route => route.fulfill({ json: { external: { google: estado.google === true } } }));
     await page.goto("/app/");
     await page.locator(espera).waitFor();
     page.erros = erros;

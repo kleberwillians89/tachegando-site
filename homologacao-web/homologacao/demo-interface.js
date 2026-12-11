@@ -356,6 +356,7 @@
     function revealLogin() {
         el("login").hidden = false;
         endBoot();
+        window.TCEntrar?.prepararGoogle();
     }
 
     async function signIn(request) {

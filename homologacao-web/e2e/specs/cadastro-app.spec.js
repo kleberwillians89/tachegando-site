@@ -21,6 +21,16 @@ test("sem sessão: a tela de entrada é do app, não do site", async ({ context 
     expect(p.erros).toEqual([]);
 });
 
+test("Google ativo habilita o botão e o retorno abre a escolha do perfil", async ({ context }) => {
+    const p = await abrirReal(context, semSessao({ google: true }), "#acessoForm");
+    await expect(p.locator("#acessoGoogle")).toBeEnabled();
+    await expect(p.locator("#acessoGoogleEmBreve")).toBeHidden();
+    await p.click("#acessoGoogle");
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible();
+    expect((await p.chamadas()).find(x => x.name === "exchangeCodeForSession")?.args.code).toBe("google-code-test");
+    expect(p.erros).toEqual([]);
+});
+
 test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await p.fill("#acessoEmail", "novo@exemplo.com");
