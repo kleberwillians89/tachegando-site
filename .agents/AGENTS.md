@@ -1,0 +1,34 @@
+# Tá Chegando: guia para quem (ou qual IA) mexe neste repositório
+
+## Regras que valem sempre
+- **Cobrança / Mercado Pago: sempre peça confirmação ao dono antes de qualquer passo que toque nisso.** Isso vale quando o assunto aparecer na conversa e quando formos conectar de verdade. Detalhes na seção "Assinatura" abaixo.
+- **Banco (Supabase do Tá Chegando, projeto `vhnkezwjknwpddqhlnfk`):** mostre o SQL e espere o ok explícito antes de aplicar. Nunca mexa no projeto da Lution.
+- `novo/` (`novo/app`, `novo/homologacao`, `novo/carregamento.css`) é saída do `bash build-web.sh`. Nunca commitar.
+- **Cadastro e login ficam dentro do app** (`app-entrar.js`, `app-onboarding.js`, `app-tour.js`, `app-apoio.js`); `/cadastro` e `/entrar` do site só redirecionam para `/app/`. A migração `20261210000000_cadastro_no_app.sql` (Rede de Apoio e `app_onboarding`) só se aplica com o ok do dono.
+- Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
+- Falar com o dono em português.
+
+## Painel dos sócios (Super Admin, tablet e computador)
+- Telas de dados (`app-painel.js`): Visão geral, Crescimento, Uso da rede, Mapa e categorias. Perfil de teste mostra dados de exemplo; conta real lê `app_admin_metrics` e `app_admin_heat` (`app-real.js`, `admin.metrics()`).
+- Migração `20261210010000_painel_socios.sql` **aplicada** em 09/12/2026: tabelas `private.tc_web_events`, `tc_web_daily_active`, `tc_web_heat` (minutos por quadra de ~500 m, sem usuário), gatilhos de registro, `app_track` (lista fechada de eventos) e as duas funções de leitura (só Super Admin). O histórico começa na aplicação; o passado só tem cadastros.
+- O app registra etapas do cadastro, instalação e busca de apoio com `window.TCTrack` (`app-entrar.js`). Funis do cadastro: `app_admin_funnels` (migração `20261210020000_painel_funis.sql`, aplicada), vendedor em 3 passos (conta, cadastro concluído, primeiro dia ao vivo) e cliente em 2.
+- Abas do Super Admin: Visão geral, Crescimento, Uso, Mapa, **Receita**, Usuários (6 no celular, com nomes curtos; os mesmos no tablet e no computador). Receita (`telaReceita` em `app-painel.js`) é só leitura: perfil de teste mostra as assinaturas simuladas (`demo-admin.js` chama `TCPainel.definirReceita`); conta real mostra "A cobrança ainda não está ligada" enquanto `billing_live` for `false`. Não toca em Mercado Pago nem no banco.
+- Perfil do Super Admin: janela (modal) no computador/tablet; no celular abre pelo avatar do topo como tela com Voltar. Detalhe de usuário/apoio lê `app_admin_user` (migração `20261210030000_admin_detalhe_usuario.sql`, aplicada). Cores de aviso seguem o contexto via `data-tom` (success/warning/danger/info), não só o tomate da marca. No computador o carregamento usa o esqueleto `.boot-painel`.
+- Layout: modo painel liga a partir de 768 px (menu só com ícones até 1099 px). A splash só aparece abaixo de 768 px (celular).
+
+## Testes
+`cd homologacao-web/e2e && PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off` (servidor local: `python3 -m http.server 4173 --directory novo`). Rode `bash build-web.sh` antes.
+
+## Assinatura do vendedor (R$ 49,90/mês, 15 dias grátis)
+Estado atual:
+- **Perfis de teste (`/homologacao`):** tudo simulado no navegador (`app-assinatura.js`, função `mock`).
+- **Contas reais:** o cartão do plano **só aparece quando o interruptor do servidor está ligado** (`private.tc_web_config`, chave `billing_live`, padrão `false`; já criado no banco, migração `20261209020000_assinatura_leitura.sql`). Desligado, o app não mostra nada e ninguém é bloqueado. O app descobre isso por `app_get_billing()` (`app-real.js`, função `billing`; se vier `{live:false}` ou der erro, não mostra nada).
+- Ligado, o app mostra o teste grátis, os dias e o histórico lidos do servidor. **Pagar, trocar cartão e cancelar ainda respondem "o pagamento ainda está sendo ligado"**: isso é o Mercado Pago, que ainda não foi conectado (funções em `supabase/functions/mp-assinatura` e `mp-webhook`).
+- Bloqueio por falta de pagamento no servidor (`tc_web_assert_billing`, régua de 48h/72h) existe só no rascunho `supabase/rascunhos/20261209000000_assinaturas.sql`. Não aplicado.
+
+Para ligar a cobrança de verdade, **peça confirmação ao dono e só então faça, nesta ordem**:
+1. Mercado Pago conectado e testado (credenciais, Pix, cartão, webhook).
+2. Aplicar o rascunho de bloqueio e ligar a trava em `tc_web_pilot` (com o ok).
+3. Vendedores atuais ganham 15 dias a partir do lançamento (o app já inicia o teste na primeira leitura depois que liga).
+4. `update private.tc_web_config set value = 'true'::jsonb where key = 'billing_live';`
+5. Trocar os métodos `soon` de `billing()` em `app-real.js` pelas chamadas reais ao Mercado Pago.

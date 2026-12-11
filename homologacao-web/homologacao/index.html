@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#BB4938" id="themeColor">
+  <meta name="color-scheme" content="light dark">
+  <meta name="application-name" content="Tá Chegando">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tá Chegando">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/homologacao/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <meta name="tachegando-map-tiles" content="https://tile.openstreetmap.org/{z}/{x}/{y}.png">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://vhnkezwjknwpddqhlnfk.supabase.co https://viacep.com.br https://nominatim.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com data: blob:">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tá Chegando · Teste</title>
+  <link rel="icon" href="/favicon.svg">
+  <script src="/homologacao/app-tema.js"></script>
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/carregamento.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="/homologacao/ds-tokens.css">
+  <link rel="stylesheet" href="/homologacao/app-shell.css">
+  <link rel="stylesheet" href="/homologacao/app-onboarding.css">
+  <link rel="stylesheet" href="/homologacao/instalar-app.css">
+</head>
+<body class="app" data-demo-access=enabled>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+    <symbol id="i-rota" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2Z"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/></symbol>
+    <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9m5 5 3.9 3.9m0-12.8-3.9 3.9m-5 5-3.9 3.9"/></symbol>
+    <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-caixa" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+    <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-usuarios" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-tendencia" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-atividade" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></symbol>
+    <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
+    <symbol id="i-documento" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></symbol>
+    <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z"/></symbol>
+    <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M12 16.5 9 9M14 6h2.5L18.5 16.5"/></symbol>
+    <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9h16l-1.5-5h-13L4 9Z"/><path d="M5 9v11h14V9M10 20v-6h4v6"/></symbol>
+    <symbol id="i-pino" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15L19 12 7 4.5Z"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-cartao" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+    <symbol id="i-pix" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h3v3m3 0v3h-3m-3 0v-3"/></symbol>
+    <symbol id="i-presente" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8c-1-3-4-4.5-5-3s1 3 5 3Zm0 0c1-3 4-4.5 5-3s-1 3-5 3Z"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-olho-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 4.1-5M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-predio" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M2 21h20M8 8h2M8 12h2M8 16h2"/></symbol>
+    <symbol id="i-boia" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></symbol>
+    <symbol id="i-email" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  </svg>
+
+  <!-- Tela de entrada -->
+  <!-- Carregando: evita piscar a tela de entrada ao recarregar. Spinner por até 3 s; depois, esqueleto do app. -->
+  <div class="boot" id="boot" role="status" aria-live="polite" aria-label="Carregando o Tá Chegando">
+    <div class="boot-splash" aria-hidden="true">
+      <svg class="boot-svg" viewBox="-500 -800 1580 2000" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs><mask id="bsMascara" maskUnits="userSpaceOnUse" x="-500" y="-800" width="1580" height="2000"><path class="bs-mascara" d="M-420 1120 C-420 860 100 950 170 790 S280 640 280 524" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/></mask></defs>
+        <path class="bs-rota" mask="url(#bsMascara)" d="M-420 1120 C-420 860 100 950 170 790 S280 640 280 524" fill="none" stroke="#FFF7EF" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 32" opacity=".85"/>
+        <g class="bs-simbolo" transform="translate(280 334) scale(.72) translate(-280 -334)">
+        <circle class="bs-onda" cx="280" cy="334" r="170" fill="none" stroke="#FFF7EF" stroke-width="10" opacity="0"/>
+        <g class="bs-balcao" fill="#FFF7EF"><path d="M40 0 H520 A40 40 0 0 1 560 40 V160 A40 40 0 0 1 520 200 H446.85 A214 214 0 0 0 113.15 200 H40 A40 40 0 0 1 0 160 V40 A40 40 0 0 1 40 0 Z"/></g>
+        <g class="bs-toldo" fill="#FFF7EF"><path d="M10 -197.33 H550 a40 40 0 0 1 40 40 V-137.33 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0 a103.33 103.33 0 0 1 -206.67 0  V-157.33 a40 40 0 0 1 40 -40 Z"/></g>
+        <g class="bs-pin" fill="#FFF7EF"><path d="M150.11 443.68 A170 170 0 1 1 409.89 443.68 L280 597.50 Z M174.00 334 a106.0 106.0 0 1 0 212.00 0 a106.0 106.0 0 1 0 -212.00 0 Z" fill-rule="evenodd" stroke="#FFF7EF" stroke-width="20" stroke-linejoin="round"/><circle class="bs-ponto" cx="280" cy="334" r="50"/></g>
+        </g>
+      </svg>
+    </div>
+    <div class="boot-esqueleto" aria-hidden="true">
+      <div class="boot-topo"><span class="esq redondo"></span><span class="boot-topo-tx"><span class="esq linha-p"></span><span class="esq linha-m"></span></span><span class="esq redondo"></span></div>
+      <div class="boot-corpo"><span class="esq bloco"></span><span class="esq bloco"></span><span class="esq bloco"></span></div>
+      <div class="boot-abas"><span class="esq redondo"></span><span class="esq redondo"></span><span class="esq redondo"></span><span class="esq redondo"></span></div>
+    </div>
+    <div class="boot-painel" aria-hidden="true">
+      <div class="bp-lado">
+        <span class="esq bp-logo"></span>
+        <span class="esq bp-item"></span><span class="esq bp-item"></span><span class="esq bp-item"></span><span class="esq bp-item"></span><span class="esq bp-item"></span>
+        <span class="bp-eu"><span class="esq redondo"></span><span class="esq linha-m"></span></span>
+      </div>
+      <div class="bp-topo"><span class="esq bp-titulo"></span><span class="bp-acoes"><span class="esq bp-pilula"></span><span class="esq bp-botao"></span><span class="esq redondo"></span></span></div>
+      <div class="bp-corpo">
+        <span class="esq bp-intro"></span>
+        <span class="esq bp-resumo"></span>
+        <span class="bp-linha"><span class="esq bp-grafico"></span><span class="esq bp-lateral"></span></span>
+      </div>
+    </div>
+    <span class="sr">Carregando…</span>
+  </div>
+  <script src="/homologacao/app-splash.js"></script>
+
+  <main id="login" class="entrada" hidden>
+    <section class="entrada-hero">
+      <div class="entrada-topo">
+        <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-creme.svg" alt="Tá Chegando" width="196" height="38"></a>
+        <span class="chip-teste no-escuro">Modo teste</span>
+      </div>
+      <h1>Quem vende, <span class="sublinhado">circula</span>.<br>Quem procura, <span class="sublinhado">descobre</span>.</h1>
+    </section>
+    <section class="entrada-folha">
+      <div class="acesso" id="acessoConta" data-modo="entrar">
+        <div class="acesso-cab">
+          <h2 id="acessoTitulo">Que bom te ver de volta</h2>
+          <p id="acessoSub">Entre para continuar.</p>
+        </div>
+        <div class="acesso-google-bloco">
+          <span class="selo acesso-embreve">Em breve</span>
+          <button type="button" class="btn claro cheio acesso-google" id="acessoGoogle" disabled aria-disabled="true"><img src="/img/google-g.png" alt="" width="20" height="20">Continuar com o Google</button>
+        </div>
+        <p class="acesso-ou" aria-hidden="true"><span>ou</span></p>
+        <form class="form-app" id="acessoForm" novalidate>
+          <label class="campo" for="acessoEmail"><span>E-mail</span><input id="acessoEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" maxlength="254"></label>
+          <label class="campo" for="acessoSenha"><span>Senha</span>
+            <span class="senha-campo"><input id="acessoSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="Sua senha"><button type="button" class="senha-olho" id="acessoOlho" aria-label="Mostrar senha" aria-pressed="false"><svg><use href="#i-olho"/></svg></button></span>
+            <small id="acessoDica" hidden>Use pelo menos 8 caracteres.</small>
+          </label>
+          <label class="check" id="acessoTermosLinha" hidden><input type="checkbox" id="acessoTermos"><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a>.</span></label>
+          <p id="acessoMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+          <button type="submit" class="btn brand cheio" id="acessoEnviar">Entrar</button>
+        </form>
+        <button type="button" class="link-btn" id="acessoEsqueci">Esqueci minha senha</button>
+        <p class="acesso-troca"><span id="acessoTrocaTx">Ainda não tem conta?</span> <button type="button" class="link-btn forte" id="acessoTroca">Criar conta</button></p>
+      </div>
+
+      <div class="acesso acesso-confirme" id="acessoConfirme" hidden>
+        <span class="confirme-ico" aria-hidden="true"><svg><use href="#i-email"/></svg></span>
+        <h2>Confira seu e-mail</h2>
+        <p>Enviamos um link para <b id="confirmeEmail"></b>. Toque nele para ativar sua conta e voltar para o app.</p>
+        <p class="acesso-nota">Não achou? Olhe também no spam. Se você já tem conta, é só entrar.</p>
+        <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+        <button type="button" class="btn claro cheio" id="confirmeReenviar">Reenviar e-mail</button>
+        <button type="button" class="link-btn forte" id="confirmeVoltar">Usar outro e-mail</button>
+      </div>
+
+      <div class="teste-bloco" id="testeBloco" hidden>
+        <p class="sobretitulo">Só para teste</p>
+        <div class="perfis-teste" aria-label="Contas de homologação" id="demoProfiles" hidden>
+          <button type="button" class="perfil-teste" data-profile="consumer">
+            <span class="perfil-ico ink"><svg><use href="#i-mapa"/></svg></span>
+            <span class="perfil-tx"><b>Cliente</b><small>Veja quem está vendendo perto e chame no chat</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" data-profile="vendor">
+            <span class="perfil-ico brand"><svg><use href="#i-bike"/></svg></span>
+            <span class="perfil-tx"><b>Vendedor</b><small>Compartilhe a rota, atenda chamados e cuide dos produtos</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" data-profile="support">
+            <span class="perfil-ico ink"><svg><use href="#i-loja"/></svg></span>
+            <span class="perfil-tx"><b>Rede de Apoio</b><small>Empresa que ajuda quem vende: chave de novos clientes e cartão</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+          <button type="button" class="perfil-teste" data-profile="admin">
+            <span class="perfil-ico grafite"><svg><use href="#i-escudo"/></svg></span>
+            <span class="perfil-tx"><b>Super Admin</b><small>Presença, acessos e suspensão de vendedores</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+        </div>
+        <div class="perfis-teste" id="demoOnboarding" hidden>
+          <p class="sobretitulo">Testar o cadastro</p>
+          <button type="button" class="perfil-teste" id="demoCadastro">
+            <span class="perfil-ico brand"><svg><use href="#i-mais"/></svg></span>
+            <span class="perfil-tx"><b>Testar onboarding</b><small>Escolha um perfil e passe pelas etapas, já preenchidas</small></span>
+            <svg class="perfil-seta"><use href="#i-seta"/></svg>
+          </button>
+        </div>
+<a class="btn claro cheio" id="demoEntrarConta" href="/app/">Entrar na conta</a>
+                <p class="entrada-nota">Os dados de teste ficam só neste navegador.</p>
+      </div>
+      <p id="loginError" class="entrada-erro" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <!-- Cadastro dentro do app: escolha do perfil, etapas e status (app-onboarding.js, app-apoio.js) -->
+  <main id="onboarding" class="onb" hidden>
+    <header class="onb-topo">
+      <button type="button" class="icone-btn" id="onbVoltar" aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
+      <div class="onb-prog" id="onbProg" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+      <button type="button" class="link-btn" id="onbSair">Sair</button>
+    </header>
+    <section class="onb-corpo" id="onbCorpo" tabindex="-1"></section>
+    <footer class="onb-rodape" id="onbRodape">
+      <p id="onbErro" class="entrada-erro" role="alert" hidden></p>
+      <button type="button" class="btn brand cheio" id="onbContinuar">Continuar</button>
+      <button type="button" class="btn claro cheio" id="onbSecundario" hidden></button>
+    </footer>
+  </main>
+
+  <!-- App -->
+  <div id="dashboard" class="shell" hidden>
+    <header class="topbar">
+      <div class="topbar-pilula vidro">
+        <button type="button" class="icone-btn topbar-voltar" id="appBack" aria-label="Voltar" hidden><svg><use href="#i-voltar"/></svg></button>
+        <button type="button" class="topbar-avatar" id="topAvatar" aria-label="Abrir meu perfil"><span class="vend-avatar sm" id="topAvatarFace" aria-hidden="true"></span></button>
+        <div class="topbar-tx">
+          <p id="appSub" class="topbar-sub"></p>
+          <h1 id="appTitle">Mapa</h1>
+        </div>
+      </div>
+      <div class="topbar-painel" id="painelAcoes" hidden></div>
+      <button type="button" class="btn claro topbar-ajuda" id="topAjuda" hidden><svg><use href="#i-ajuda"/></svg>Ajuda</button>
+      <button type="button" class="icone-btn topbar-sino vidro" id="topBell" aria-label="Avisos" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
+    </header>
+
+    <div class="telas" id="principal" tabindex="-1">
+      <!-- Mapa (cliente e vendedor) -->
+      <section class="tela tela-mapa" data-view="mapa" id="mapArea" aria-label="Mapa">
+        <div id="map" class="mapa"></div>
+        <div class="mapa-radar" id="mapRadar" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+        <button type="button" class="chip-mapa vidro" id="mapChip" hidden><svg><use href="#i-pino"/></svg><span id="mapChipText"></span></button>
+        <button type="button" class="fab-mira icone-btn vidro" id="mapRecenter" aria-label="Centralizar no mapa"><svg><use href="#i-mira"/></svg></button>
+
+        <section class="cartao-flutuante jornada" id="sellerControls" aria-label="Jornada" data-state="off" hidden>
+          <div class="jornada-topo">
+            <span class="ponto-status" aria-hidden="true"></span>
+            <div class="jornada-tx">
+              <b id="journeyTitle">Você está offline</b>
+              <p id="sellerStatus" role="status">Compartilhamento desligado.</p>
+            </div>
+            <span class="jornada-tempo" id="journeyTime" aria-label="Tempo de rota"></span>
+          </div>
+          <div class="jornada-acoes">
+            <button type="button" class="btn brand cheio" id="startGps"><svg><use href="#i-play"/></svg>Ficar online</button>
+            <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
+          </div>
+          <button type="button" class="btn claro cheio" id="vendorPixReceive" hidden><svg><use href="#i-pix"/></svg>Receber via Pix</button>
+          <button type="button" class="btn claro cheio" id="saleOnRoute" hidden><svg><use href="#i-mais"/></svg>Registrar venda</button>
+          <button type="button" class="btn claro cheio" id="sellerRouteHistory" hidden>Rotas salvas</button>
+          <p class="jornada-nota">Mantenha o app aberto durante a rota. Com a tela bloqueada, o navegador pode pausar o GPS.</p>
+        </section>
+
+        <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
+          <div class="buscando" id="buyerSearching" role="status">
+            <span class="vend-avatar" aria-hidden="true"><svg><use href="#i-buscar"/></svg></span>
+            <div class="vend-tx">
+              <b>Procurando vendedores por perto…</b>
+              <p id="searchingText">Assim que um deles entrar na rota, aparece no mapa.</p>
+            </div>
+          </div>
+          <div class="vend-linha" id="buyerCard">
+            <span class="vend-avatar" id="buyerAvatar" aria-hidden="true"><svg><use href="#i-bike"/></svg></span>
+            <div class="vend-tx">
+              <b id="buyerVendorName">Procurando vendedores</b>
+              <p id="buyerStatus" role="status">Aguardando um vendedor compartilhar a localização.</p>
+            </div>
+            <button type="button" class="icone-btn" id="buyerDetails" aria-label="Ver produtos do vendedor" hidden><svg><use href="#i-seta"/></svg></button>
+          </div>
+          <div class="vend-acoes" id="buyerActions">
+            <button type="button" class="btn brand" id="callVendor" aria-disabled="true"><svg><use href="#i-chat"/></svg>Mensagem</button>
+            <button type="button" class="btn claro" id="vendorChoice" hidden><svg><use href="#i-mira"/></svg>Acompanhar</button>
+          </div>
+        </section>
+
+        <section class="painel-vendedores" id="vendorPanel" data-state="mid" aria-label="Vendedores por perto" hidden>
+          <div class="painel-alca" id="panelHandle" role="button" tabindex="0" aria-label="Expandir ou recolher os vendedores"><span></span></div>
+          <div class="painel-cabeca">
+            <b id="panelCount"></b>
+            <button type="button" class="btn claro sm" id="panelToggle"></button>
+          </div>
+          <div class="painel-carrossel" id="panelCarousel"></div>
+          <div class="painel-lista" id="panelList"></div>
+        </section>
+      </section>
+
+      <!-- Buscar (cliente) -->
+      <section class="tela tela-lista" data-view="buscar" aria-labelledby="buscarTitulo" hidden>
+        <h2 class="tela-titulo sr" id="buscarTitulo">Vendedores por perto</h2>
+        <p class="tela-sub">Quem está perto de você agora.</p>
+        <div class="lista" id="vendorList"></div>
+      </section>
+
+      <!-- Conversas (cliente) -->
+      <section class="tela tela-lista" data-view="conversas" aria-labelledby="conversasTitulo" hidden>
+        <h2 class="tela-titulo sr" id="conversasTitulo">Conversas</h2>
+        <p class="tela-sub">Seus chamados e mensagens com os vendedores.</p>
+        <div class="lista" id="inboxList"></div>
+      </section>
+
+      <!-- Chamados (vendedor) -->
+      <section class="tela tela-lista" data-view="chamados" aria-labelledby="chamadosTitulo" hidden>
+        <h2 class="tela-titulo sr" id="chamadosTitulo">Chamados</h2>
+        <p class="tela-sub">Clientes que pediram para você passar, com o histórico das conversas.</p>
+        <div class="lista" id="callList"></div>
+      </section>
+
+      <!-- Conversa (cliente: aba; vendedor: tela empilhada sobre Chamados) -->
+      <section class="tela tela-chat" data-view="conversa" id="chatPanel" aria-labelledby="chatTitle" hidden>
+        <h2 id="chatTitle" class="sr"></h2><p id="chatPeerStatus" class="sr"></p>
+        <div class="chat-log" id="chatMessages" role="log" aria-label="Mensagens"></div>
+        <div class="chat-rodape">
+          <p id="chatLocationStatus" class="chat-local" role="status" hidden></p>
+          <div class="chat-acoes">
+            <button type="button" class="pilula brand" id="chatOnWay" hidden><svg><use href="#i-bike"/></svg>Tô chegando!</button>
+            <button type="button" class="pilula" id="chatShare" hidden><svg><use href="#i-pino"/></svg>Compartilhar minha localização</button>
+            <button type="button" class="pilula" id="chatStopShare" hidden><svg><use href="#i-parar"/></svg>Parar de compartilhar</button>
+            <button type="button" class="pilula" id="chatViewLocation" hidden><svg><use href="#i-mapa"/></svg>Ver cliente no mapa</button>
+            <button type="button" class="pilula emoji" data-chat-emoji="👋" aria-label="Enviar emoji de aceno">👋</button>
+            <button type="button" class="pilula emoji" data-chat-emoji="👍" aria-label="Enviar emoji de positivo">👍</button>
+            <button type="button" class="pilula emoji" data-chat-emoji="😊" aria-label="Enviar emoji de sorriso">😊</button>
+          </div>
+          <form id="chatForm" class="chat-form">
+            <label for="chatInput" class="sr">Mensagem</label>
+            <input id="chatInput" type="text" maxlength="280" placeholder="Mensagem" autocomplete="off" enterkeyhint="send">
+            <button type="submit" class="enviar" aria-label="Enviar mensagem"><svg><use href="#i-enviar"/></svg></button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Produtos (vendedor) -->
+      <section class="tela tela-lista" data-view="produtos" id="produtos" aria-labelledby="productsTitle" hidden>
+        <h2 class="tela-titulo sr" id="productsTitle">Seus produtos</h2>
+        <p class="tela-sub">Cadastre seus produtos com preço para calcular o faturamento das vendas.</p>
+        <p id="productStatus" class="aviso" role="status" hidden></p>
+        <div class="lista" id="sellerProducts"></div>
+        <button type="button" class="fab" id="productNew" aria-label="Adicionar produto"><svg><use href="#i-mais"/></svg><span>Produto</span></button>
+      </section>
+
+      <section class="tela tela-lista" data-view="vendas" aria-label="Vendas" hidden>
+        <p class="tela-sub">Faturamento calculado pelo preço dos produtos vendidos.</p>
+        <div class="vendas-resumo" id="salesSummary" hidden>
+          <div class="grupo vendas-card"><h2>Hoje</h2><b id="salesDayTotal"></b><span id="salesDayCount"></span><span id="salesDayBalance"></span></div>
+          <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span><span id="salesWeekBalance"></span></div>
+        </div>
+        <button type="button" class="btn brand cheio" id="saleNew" disabled><svg><use href="#i-mais"/></svg>Registrar venda</button>
+        <button type="button" class="btn claro cheio" id="saleAdjust" disabled>Registrar retirada</button>
+        <p class="tela-sub" id="salesStatus" role="status"></p>
+        <button type="button" class="btn claro" id="salesRetry" hidden>Tentar novamente</button>
+        <h2 class="secao-titulo" id="salesRecentTitle" hidden>Últimas vendas</h2>
+        <ul class="grupo vendas-lista" id="salesRecent" aria-labelledby="salesRecentTitle" hidden></ul>
+        <h2 class="secao-titulo" id="salesAdjustmentsTitle" hidden>Retiradas de hoje</h2>
+        <ul class="grupo vendas-lista" id="salesAdjustments" aria-labelledby="salesAdjustmentsTitle" hidden></ul>
+      </section>
+
+      <!-- Minha empresa (Rede de Apoio) -->
+      <section class="tela tela-lista" data-view="empresa" aria-label="Minha empresa" hidden></section>
+
+      <!-- Visão geral (admin) -->
+      <section class="tela tela-lista" data-view="inicio" aria-labelledby="inicioTitulo" hidden>
+        <h2 class="tela-titulo" id="inicioTitulo">Agora na rede</h2>
+        <p class="tela-sub">Atualiza a cada 3 segundos.</p>
+        <div class="kpis" id="adminKpis"></div>
+        <div class="painel" id="painelVisao"></div>
+        <h3 class="secao-titulo">Último acesso</h3>
+        <div class="lista" id="adminRecent"></div>
+      </section>
+
+      <!-- Usuários (admin) -->
+      <section class="tela tela-lista" data-view="usuarios" id="perfis" aria-labelledby="adminTitle" hidden>
+        <h2 class="tela-titulo sr" id="adminTitle">Perfis e acessos</h2>
+        <label class="busca"><svg><use href="#i-buscar"/></svg><span class="sr">Buscar perfil</span>
+          <input id="adminSearch" type="search" placeholder="Buscar por nome ou e-mail" autocomplete="off"></label>
+        <div class="filtros" role="group" aria-label="Filtrar perfis" id="adminFilters">
+          <button type="button" class="filtro" data-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" class="filtro" data-filter="vendor" aria-pressed="false">Vendedores</button>
+          <button type="button" class="filtro" data-filter="consumer" aria-pressed="false">Clientes</button>
+          <button type="button" class="filtro" data-filter="online" aria-pressed="false">Online</button>
+          <button type="button" class="filtro" data-filter="suspended" aria-pressed="false">Suspensos</button>
+          <button type="button" class="filtro" data-filter="atraso" aria-pressed="false">Em atraso</button>
+        </div>
+        <div id="adminApoio"></div>
+        <p id="adminStatus" class="aviso" role="status" hidden></p>
+        <div class="lista" id="adminProfiles"></div>
+      </section>
+
+      <!-- Telas de dados do painel dos sócios (admin, computador) -->
+      <section class="tela tela-lista tela-painel" data-view="crescimento" aria-label="Crescimento" hidden><div class="painel" id="painelCrescimento"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="uso" aria-label="Uso da rede" hidden><div class="painel" id="painelUso"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="rede" aria-label="Mapa e categorias" hidden><div class="painel" id="painelRede"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="receita" aria-label="Receita" hidden><div class="painel" id="painelReceita"></div></section>
+
+      <!-- Acesso pausado por falta de pagamento: cobre as abas do vendedor, menos o Perfil -->
+      <section class="tela tela-bloqueio" id="acessoPausado" aria-labelledby="bloqueioTitulo" hidden>
+        <div class="vazio">
+          <span class="vazio-ico"><svg><use href="#i-cadeado"/></svg></span>
+          <b id="bloqueioTitulo">Seu acesso está pausado</b>
+          <p id="bloqueioTexto"></p>
+          <div class="form-acoes">
+            <button type="button" class="btn brand cheio" id="bloqueioPagar">Pagar agora</button>
+            <a class="btn claro cheio" id="assinaturaSuporte" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20minha%20assinatura%20do%20T%C3%A1%20Chegando." target="_blank" rel="noopener">Falar com o suporte</a>
+            <button type="button" class="btn claro cheio" id="bloqueioPerfil">Ver meu perfil</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Perfil (todos) -->
+      <section class="tela tela-lista" data-view="perfil" aria-label="Meu perfil" hidden>
+        <div class="perfil-modal">
+          <button type="button" class="icone-btn perfil-fechar" id="perfilFechar" aria-label="Fechar perfil"><svg><use href="#i-fechar"/></svg></button>
+          <div class="perfil-col perfil-col-a">
+        <div class="perfil-cabeca">
+          <span class="avatar-grande" id="profileInitials" aria-hidden="true">?</span>
+          <div class="perfil-cabeca-tx">
+            <h2 id="profileName" class="tela-titulo"></h2>
+            <p id="profileEmail"></p>
+            <span class="selo no-marca" id="profileRole"></span>
+          </div>
+        </div>
+        <div class="aviso-assinatura" id="faixaAssinatura" data-tom="info" role="status" hidden>
+          <div class="aviso-assin-topo">
+            <span class="aviso-assin-ico" aria-hidden="true"><svg><use id="faixaIcone" href="#i-presente"/></svg></span>
+            <div class="aviso-assin-tx"><b id="faixaTitulo"></b><span id="faixaTexto"></span></div>
+          </div>
+          <div class="aviso-assin-prog" id="faixaBarra" hidden><small id="faixaDias"></small><div class="aviso-assin-barra" aria-hidden="true"><i id="faixaProgresso"></i></div></div>
+          <button type="button" class="btn cheio" id="faixaBotao">Ver plano</button>
+        </div>
+        <div class="grupo" id="profileBusiness" hidden>
+          <button type="button" class="linha" id="profileEdit"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Editar perfil</span><span class="linha-valor" id="profileEditValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="grupo" id="vendorPixProfile" hidden>
+          <button type="button" class="linha" id="vendorPixEdit"><span class="linha-ico"><svg><use href="#i-pix"/></svg></span><span class="linha-tx">Pix para receber vendas</span><span class="linha-valor" id="vendorPixProfileValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="grupo" id="profileBilling" hidden>
+          <button type="button" class="linha" id="profileSub"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx">Assinatura</span><span class="linha-valor" id="profileSubValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <h3 class="secao-titulo perfil-conta-titulo">Conta</h3>
+        <div class="grupo" id="profileAccount"></div>
+        <div class="grupo" id="profileCredentials" hidden>
+          <button type="button" class="linha" id="profileChangeEmail"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Alterar e-mail</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+          <button type="button" class="linha" id="profileChangePassword"><span class="linha-ico"><svg><use href="#i-cadeado"/></svg></span><span class="linha-tx">Alterar senha</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="grupo perfil-sair">
+          <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
+        </div>
+        </div>
+          <div class="perfil-col perfil-col-b">
+        <h3 class="secao-titulo">Preferências</h3>
+        <div class="grupo">
+          <div class="linha linha-tema"><span class="linha-ico"><svg><use href="#i-lua"/></svg></span><span class="linha-tx" id="themeLabel">Aparência</span></div>
+          <div class="segmentado" role="radiogroup" aria-labelledby="themeLabel" id="themeChoice">
+            <button type="button" role="radio" data-tema="auto" aria-checked="true"><span class="tema-amostra" aria-hidden="true"><i></i><i></i><i></i></span><span class="tema-nome">Dispositivo</span></button>
+            <button type="button" role="radio" data-tema="light" aria-checked="false"><span class="tema-amostra" aria-hidden="true"><i></i><i></i><i></i></span><span class="tema-nome">Claro</span></button>
+            <button type="button" role="radio" data-tema="dark" aria-checked="false"><span class="tema-amostra" aria-hidden="true"><i></i><i></i><i></i></span><span class="tema-nome">Escuro</span></button>
+          </div>
+          <button type="button" class="linha" id="profileLocation"><span class="linha-ico"><svg><use href="#i-pino"/></svg></span><span class="linha-tx">Localização exata</span><span class="linha-valor" id="profileLocationValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
+        <h3 class="secao-titulo">Ajuda e informações</h3>
+        <div class="grupo">
+          <a class="linha" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20o%20app%20T%C3%A1%20Chegando." target="_blank" rel="noopener">
+            <span class="linha-ico"><svg><use href="#i-ajuda"/></svg></span><span class="linha-tx">Falar com o suporte</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
+          <a class="linha" href="/termos"><span class="linha-ico"><svg><use href="#i-documento"/></svg></span><span class="linha-tx">Termos de uso</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
+          <a class="linha" href="/privacidade"><span class="linha-ico"><svg><use href="#i-escudo"/></svg></span><span class="linha-tx">Privacidade</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
+          <a class="linha so-navegador" href="/"><span class="linha-ico"><svg><use href="#i-globo"/></svg></span><span class="linha-tx">Voltar ao site</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
+        </div>
+        <div id="profileSim" hidden>
+          <h3 class="secao-titulo">Simular assinatura (só no teste)</h3>
+          <div class="grupo sim-grade">
+            <button type="button" class="btn claro sm" data-sim="dia1">Dia 1 do teste</button>
+            <button type="button" class="btn claro sm" data-sim="faltam3">Faltam 3 dias</button>
+            <button type="button" class="btn claro sm" data-sim="ultimoDia">Último dia</button>
+            <button type="button" class="btn claro sm" data-sim="atraso1">Atrasado 1 dia</button>
+            <button type="button" class="btn claro sm" data-sim="atraso2">Último aviso</button>
+            <button type="button" class="btn claro sm" data-sim="bloqueado">Bloqueado</button>
+            <button type="button" class="btn claro sm" data-sim="emDia">Em dia (cartão)</button>
+            <button type="button" class="btn claro sm" data-sim="pixVencendo">Pix vencendo</button>
+          </div>
+        </div>
+        <p class="rodape-versao">Tá Chegando · versão de homologação</p>
+      </div>
+        </div>
+      </section>
+    </div>
+
+    <nav class="tabbar" id="tabbar" aria-label="Navegação principal"></nav>
+  </div>
+
+  <!-- Pagamento aprovado: tela cheia, verde, com o selo animado -->
+  <!-- Ajuste de foto: arrastar, pinçar e dar zoom (app-recorte.js) -->
+  <section class="recorte" id="recorteTela" role="dialog" aria-modal="true" aria-labelledby="recorteTitulo" data-forma="redonda" hidden>
+    <div class="recorte-cx">
+      <h2 id="recorteTitulo">Ajustar foto</h2>
+      <p class="recorte-dica">Arraste para enquadrar e use o zoom.</p>
+      <div class="recorte-quadro" id="recorteQuadro" tabindex="0" role="img" aria-label="Foto para enquadrar. Use as setas para mover e + ou - para o zoom.">
+        <img id="recorteImg" alt="" draggable="false">
+        <span class="recorte-mascara" aria-hidden="true"></span>
+      </div>
+      <label class="recorte-zoom" for="recorteZoom"><span>Zoom</span>
+        <input type="range" id="recorteZoom" min="1" max="3" step="0.05" value="1"></label>
+      <div class="form-acoes">
+        <button type="button" class="btn brand cheio" id="recorteUsar">Usar foto</button>
+        <button type="button" class="btn claro cheio" id="recorteCancelar">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pago" id="pagoTela" role="dialog" aria-modal="true" aria-labelledby="pagoTitulo" hidden>
+    <div class="pago-topo">
+      <div class="pago-selo" aria-hidden="true">
+        <span class="pago-onda"></span><span class="pago-onda"></span>
+        <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h2 id="pagoTitulo">Pagamento aprovado</h2>
+      <p class="pago-valor" id="pagoValor">R$ 49,90</p>
+      <p class="pago-sub">Sua assinatura está ativa. Bora vender!</p>
+    </div>
+    <div class="pago-base">
+      <dl class="pago-detalhes">
+        <div><dt>Forma de pagamento</dt><dd id="pagoMetodo"></dd></div>
+        <div><dt>Próxima cobrança</dt><dd id="pagoProxima"></dd></div>
+        <div><dt>Comissão por venda</dt><dd>Nenhuma</dd></div>
+      </dl>
+      <button type="button" class="btn brand cheio" id="pagoOk">Começar a usar</button>
+    </div>
+  </section>
+
+  <!-- Mini LP do plano do vendedor: tela cheia no app -->
+  <section class="lp" id="planoLp" role="dialog" aria-modal="true" aria-labelledby="lpTitulo" hidden>
+    <div class="lp-rolagem">
+      <header class="lp-hero">
+        <button type="button" class="icone-btn lp-fechar" id="lpFechar" aria-label="Fechar"><svg><use href="#i-fechar"/></svg></button>
+        <h2 id="lpTitulo">Venda mais.<br>Pague sempre o mesmo.</h2>
+        <p class="lp-preco"><b id="planoPreco">R$ 49,90</b><span>por mês</span></p>
+        <p class="lp-sub" id="lpSub">15 dias grátis. Sem comissão por venda.</p>
+      </header>
+      <div class="lp-corpo">
+        <h3>O que você leva</h3>
+        <ul class="lp-beneficios">
+          <li><span class="lp-ico"><svg><use href="#i-mapa"/></svg></span><div><b>Apareça para quem está por perto</b><p>Seu pin no mapa mostra que você está chegando, em tempo real.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-chat"/></svg></span><div><b>Receba chamados e converse</b><p>O cliente pede para você passar e a conversa fica guardada.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-caixa"/></svg></span><div><b>Mostre o que você vende</b><p>Produtos com nome e até 5 fotos, sem complicação de preço ou estoque.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-escudo"/></svg></span><div><b>100% de cada venda é seu</b><p>Sem comissão e sem taxa por pedido. Só um valor fixo por mês.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-relogio"/></svg></span><div><b>Cancele quando quiser</b><p>Sem fidelidade. Você usa até o fim do período que já pagou.</p></div></li>
+        </ul>
+        <h3>Taxa fixa ou comissão?</h3>
+        <div class="comparador">
+          <label class="campo" for="planoVendas"><span>Quanto você vende por mês? (R$)</span><input id="planoVendas" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3000"></label>
+          <p class="comparador-txt" id="planoComparacao" role="status">Digite um valor e compare com uma comissão de 20% por venda (exemplo).</p>
+        </div>
+        <h3>Como funciona</h3>
+        <ol class="lp-passos">
+          <li><b>Teste 15 dias grátis</b><p>Use tudo, sem pagar nada.</p></li>
+          <li><b>Assine quando quiser</b><p>Pix ou cartão, em menos de 1 minuto.</p></li>
+          <li><b>Venda sem susto</b><p>O preço não muda, não importa quanto você venda.</p></li>
+        </ol>
+        <h3>Dúvidas</h3>
+        <div class="lp-faq">
+          <details><summary>E se eu esquecer de pagar?</summary><p>A gente avisa. Passados 2 dias, avisamos que o acesso será pausado em até 24 horas. Pagou, libera na hora.</p></details>
+          <details><summary>Como eu pago?</summary><p>Pix, com QR code e copia e cola, ou cartão de crédito. A confirmação do Pix chega sozinha.</p></details>
+          <details><summary>Tem taxa por venda?</summary><p>Não. O valor é fixo: R$ 49,90 por mês, vendendo pouco ou muito.</p></details>
+          <details><summary>Posso cancelar?</summary><p>Pode, quando quiser, direto no seu Perfil. O acesso continua até o fim do período já pago.</p></details>
+        </div>
+        <p class="lp-nota" id="planoNota"></p>
+      </div>
+    </div>
+    <footer class="lp-rodape">
+      <button type="button" class="btn brand cheio" id="planoAssinar">Assinar por R$ 49,90/mês</button>
+      <button type="button" class="btn claro cheio" id="lpAgoraNao">Agora não</button>
+    </footer>
+  </section>
+
+  <!-- Folha inferior (bottom sheet) -->
+  <div class="folha" id="sheet" hidden>
+    <div class="folha-fundo" data-sheet-close></div>
+    <section class="folha-painel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <div class="folha-alca" aria-hidden="true"></div>
+      <div class="folha-cabeca">
+        <h2 id="sheetTitle"></h2>
+        <button type="button" class="icone-btn" data-sheet-close aria-label="Fechar"><svg><use href="#i-fechar"/></svg></button>
+      </div>
+
+      <div class="folha-corpo" data-pane="vendor" hidden>
+        <div class="vend-linha grande">
+          <span class="vend-avatar" id="sheetVendorAvatar" aria-hidden="true"><svg><use href="#i-loja"/></svg></span>
+          <div class="vend-tx"><b id="sheetVendorName"></b><p id="sheetVendorMeta"></p></div>
+        </div>
+        <div class="vend-acoes">
+          <button type="button" class="btn brand" id="sheetCall"><svg><use href="#i-chat"/></svg>Mensagem</button>
+          <button type="button" class="btn claro" id="sheetFollow"><svg><use href="#i-mira"/></svg>Acompanhar</button>
+        </div>
+        <h3 class="secao-titulo">Produtos</h3>
+        <div class="grade-produtos" id="buyerProducts"></div>
+      </div>
+
+      <div class="folha-corpo" data-pane="apoio" id="apoioFolha" hidden></div>
+      <div class="folha-corpo" data-pane="apoioAdmin" id="apoioAdminCorpo" hidden></div>
+      <div class="folha-corpo" data-pane="dadosEmpresa" id="apoioDados" hidden></div>
+
+      <div class="folha-corpo" data-pane="photo" hidden>
+        <div class="galeria" id="photoGallery" tabindex="0" aria-label="Fotos do produto"></div>
+        <div class="galeria-pontos" id="photoDots" aria-hidden="true"></div>
+        <p class="galeria-qtd" id="photoCount" hidden></p>
+        <button type="button" class="btn claro cheio" id="photoBack" hidden>Voltar ao vendedor</button>
+      </div>
+
+      <div class="folha-corpo" data-pane="user" hidden>
+        <div class="usuario-topo" id="userTop"></div>
+        <div class="grupo" id="userFacts"></div>
+        <h3 class="secao-titulo" id="userCadTitulo" hidden>Dados do cadastro</h3>
+        <div class="grupo" id="userCadastro" hidden></div>
+        <h3 class="secao-titulo">Histórico</h3>
+        <ol class="historico" id="userHistory"></ol>
+        <div class="form-acoes" id="userActions"></div>
+      </div>
+
+      <div class="folha-corpo" data-pane="route-history" hidden>
+        <p id="sellerRouteHistoryStatus" role="status"></p>
+        <div id="sellerRouteHistoryList" class="grupo"></div>
+      </div>
+
+      <form class="folha-corpo form-app" data-pane="vendor-sale" id="saleForm" hidden>
+        <label class="campo" for="saleProduct"><span>Produto vendido</span><select id="saleProduct" required></select></label>
+        <label class="campo" for="saleQuantity"><span>Quantidade</span><input id="saleQuantity" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></label>
+        <p class="tela-sub" id="saleTotal" role="status"></p>
+        <p id="saleError" role="alert" hidden></p>
+        <button type="button" class="btn claro cheio" id="saleGoProducts" hidden>Ir para Produtos</button>
+        <button type="submit" class="btn brand cheio">Concluir venda</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="vendor-sale-adjustment" id="saleAdjustmentForm" hidden>
+        <label class="campo" for="saleAdjustmentAmount"><span>Valor retirado (R$)</span><input id="saleAdjustmentAmount" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0,00" required></label>
+        <label class="campo" for="saleAdjustmentNote"><span>Motivo</span><textarea id="saleAdjustmentNote" rows="2" maxlength="240" placeholder="Ex.: Almoço" required></textarea></label>
+        <p id="saleAdjustmentError" role="alert" hidden></p>
+        <button type="submit" class="btn brand cheio">Salvar retirada</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>
+        <label class="campo" for="accountNewEmail"><span>Novo e-mail</span><input id="accountNewEmail" type="email" autocomplete="email" maxlength="254" required></label>
+        <p class="tela-sub">O e-mail de acesso só muda quando a confirmação é concluída.</p>
+        <p id="accountEmailStatus" role="status" hidden></p>
+        <button type="submit" class="btn brand cheio">Solicitar alteração</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="account-password" id="accountPasswordForm" hidden>
+        <label class="campo" for="accountNewPassword"><span>Nova senha</span><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountConfirmPassword"><span>Confirmar nova senha</span><input id="accountConfirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountPasswordCode" hidden><span>Código enviado ao seu e-mail</span><input id="accountPasswordCode" autocomplete="one-time-code" inputmode="numeric" maxlength="12" disabled></label>
+        <p id="accountPasswordStatus" role="status" hidden></p>
+        <button type="submit" class="btn brand cheio">Salvar senha</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
+        <label for="vendorPixInput">Pix copia e cola do seu banco</label>
+        <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
+        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
+        <p id="vendorPixStatus" role="status"></p>
+        <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
+        <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
+      </form>
+
+      <div class="folha-corpo form-app" data-pane="vendor-pix-receive" hidden>
+        <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
+        <p>Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.</p>
+        <label for="vendorPixOutput">Pix copia e cola</label>
+        <textarea id="vendorPixOutput" rows="3" readonly></textarea>
+        <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
+        <p>O vendedor confere o recebimento no próprio banco.</p>
+      </div>
+
+      <form class="folha-corpo form-app" data-pane="perfil-edicao" id="profileForm" hidden novalidate>
+        <span class="sr">Editar perfil</span>
+        <div class="foto-perfil">
+          <div class="foto-perfil-roda">
+            <span class="vend-avatar grande" id="profilePhotoPreview" aria-hidden="true"></span>
+            <label class="foto-perfil-lapis" for="profilePhoto" title="Trocar foto"><svg aria-hidden="true"><use href="#i-lapis"/></svg><span class="sr">Trocar foto</span>
+              <input id="profilePhoto" class="sr" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          </div>
+          <button type="button" class="foto-perfil-remover" id="profilePhotoRemove" hidden>Remover foto</button>
+        </div>
+        <label class="campo" for="profileNameInput"><span>Nome que o cliente vê</span><input id="profileNameInput" maxlength="60" required autocomplete="organization" placeholder="Ex.: Pães do Bairro"></label>
+        <div class="form-acoes">
+          <button type="submit" class="btn brand cheio" id="profileSave">Salvar perfil</button>
+          <button type="button" class="btn claro cheio" id="profileCancel">Cancelar</button>
+        </div>
+      </form>
+
+      <div class="folha-corpo" data-pane="avisos" hidden>
+        <ul class="avisos" id="avisosLista"></ul>
+        <p class="avisos-nota">Avisos de exemplo na versão de teste.</p>
+      </div>
+
+      <div class="folha-corpo" data-pane="localizacao" hidden>
+        <div class="loc-ico" aria-hidden="true"><svg><use href="#i-pino"/></svg></div>
+        <p class="folha-texto" id="locText"></p>
+        <div class="form-acoes">
+          <button type="button" class="btn brand cheio" id="locAllow">Ativar localização exata</button>
+          <button type="button" class="btn claro cheio" id="locSkip">Agora não</button>
+        </div>
+      </div>
+
+      <form class="folha-corpo form-app" data-pane="product" id="productForm" hidden novalidate>
+        <span id="productFormTitle" class="sr">Novo produto</span>
+        <label class="campo" for="productName"><span>Nome do produto</span><input id="productName" maxlength="120" required placeholder="Ex.: Pão de queijo"></label>
+        <label class="campo" for="productPrice"><span>Preço unitário (R$)</span><input id="productPrice" inputmode="decimal" maxlength="15" placeholder="0,00"></label>
+        <div class="campo">
+          <span>Fotos <small>(opcional, até 5)</small></span>
+          <div id="productThumbs" class="fotos"></div>
+          <label class="foto-add" for="productPhotos"><svg><use href="#i-foto"/></svg>Adicionar fotos
+            <input id="productPhotos" class="sr" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+        </div>
+        <div class="form-acoes">
+          <button type="submit" class="btn brand cheio" id="productSave">Salvar produto</button>
+          <button type="button" class="btn claro cheio" id="productCancel">Cancelar</button>
+        </div>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="access" id="accessForm" hidden>
+        <span id="accessTitle" class="sr">Suspender acesso</span>
+        <p class="folha-texto">A suspensão encerra na hora as sessões abertas do vendedor. Ele vê o motivo ao tentar entrar.</p>
+        <label class="campo" for="accessReason"><span>Motivo</span><input id="accessReason" maxlength="160" value="Mensalidade em aberto" required></label>
+        <div class="form-acoes">
+          <button type="submit" class="btn perigo cheio">Confirmar suspensão</button>
+          <button type="button" class="btn claro cheio" id="accessCancel">Cancelar</button>
+        </div>
+      </form>
+
+      <div class="folha-corpo assin-aviso" data-pane="aviso-assinatura" hidden>
+        <div class="vazio">
+          <span class="vazio-ico" id="avisoIco"><svg><use href="#i-alerta"/></svg></span>
+          <b id="avisoTitulo"></b>
+          <p id="avisoTexto"></p>
+        </div>
+        <div class="form-acoes">
+          <button type="button" class="btn brand cheio" id="avisoAcao">Pagar agora</button>
+          <button type="button" class="btn claro cheio" data-sheet-close>Agora não</button>
+        </div>
+      </div>
+
+      <div class="folha-corpo pagamento" data-pane="pagamento" hidden>
+        <div class="segmentado" role="radiogroup" aria-label="Forma de pagamento" id="payMethod">
+          <button type="button" role="radio" data-metodo="pix" aria-checked="true">Pix</button>
+          <button type="button" role="radio" data-metodo="card" aria-checked="false">Cartão</button>
+        </div>
+        <div id="payPix">
+          <p class="folha-texto" id="payPixTexto">Pague pelo app do seu banco. A confirmação chega sozinha, em segundos.</p>
+          <button type="button" class="btn brand cheio" id="payPixGerar"><svg><use href="#i-pix"/></svg>Gerar Pix de R$ 49,90</button>
+          <div class="pix-caixa" id="payPixCaixa" hidden>
+            <div class="pix-qr" id="payPixQr"></div>
+            <label class="campo" for="payPixCodigo"><span>Pix copia e cola</span><input id="payPixCodigo" readonly></label>
+            <button type="button" class="btn claro cheio" id="payPixCopiar">Copiar código</button>
+            <p class="pix-espera" id="payPixEspera" role="status">Aguardando o pagamento…</p>
+            <button type="button" class="btn claro sm teste-sim" id="payPixSimular">Teste: simular Pix pago</button>
+          </div>
+        </div>
+        <form class="form-app" id="payCard" novalidate hidden>
+          <label class="campo" for="cardNumber"><span>Número do cartão</span><input id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></label>
+          <div class="campos-2">
+            <label class="campo" for="cardExpiry"><span>Validade</span><input id="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></label>
+            <label class="campo" for="cardCvv"><span>Código</span><input id="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="CVV" maxlength="4"></label>
+          </div>
+          <label class="campo" for="cardName"><span>Nome no cartão</span><input id="cardName" autocomplete="cc-name" placeholder="Como está no cartão" maxlength="60"></label>
+          <label class="campo" for="cardCpf"><span>CPF do titular</span><input id="cardCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+          <p class="pix-espera" id="cardErro" role="alert" hidden></p>
+          <div class="form-acoes">
+            <button type="submit" class="btn brand cheio" id="cardPagar">Pagar R$ 49,90</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="folha-corpo minha-assinatura" data-pane="assinatura" hidden>
+        <div class="assin-card" id="assinCard">
+          <span class="selo" id="assinSelo"></span>
+          <b id="assinTitulo"></b>
+          <p id="assinTexto"></p>
+        </div>
+        <div class="form-acoes" id="assinAcoes"></div>
+        <h3 class="secao-titulo">Forma de pagamento</h3>
+        <div class="grupo"><div class="linha"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx" id="assinMetodo">Nenhuma ainda</span></div></div>
+        <h3 class="secao-titulo">Pagamentos</h3>
+        <ul class="pagamentos" id="assinHistorico"></ul>
+        <div class="form-acoes"><button type="button" class="btn perigo cheio" id="assinCancelar" hidden>Cancelar assinatura</button></div>
+      </div>
+
+      <div class="folha-corpo" data-pane="confirm" hidden>
+        <p class="folha-texto" id="confirmText"></p>
+        <div class="form-acoes">
+          <button type="button" class="btn perigo cheio" id="confirmOk">Confirmar</button>
+          <button type="button" class="btn claro cheio" id="confirmCancel">Cancelar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script src="/homologacao/app-shell.js"></script>
+  <script src="/homologacao/tachegando-map.js"></script>
+  <script src="/homologacao/google-maps-config.js"></script>
+  <script src="/homologacao/tachegando-google-map.js"></script>
+  <script src="/homologacao/demo-dados.js"></script>
+  <script src="/homologacao/demo-acesso.js"></script>
+  <script src="/homologacao/demo-catalogo-dados.js"></script>
+  <script src="/homologacao/demo-perfil.js"></script>
+  <script src="/homologacao/demo-conversas.js"></script>
+  <script src="/homologacao/tachegando-demo.js"></script>
+  <script src="/homologacao/demo-chat.js"></script>
+  <script src="/homologacao/app-moeda.js"></script>
+  <script src="/homologacao/demo-catalogo.js"></script>
+  <script src="/homologacao/demo-admin.js"></script>
+  <script src="/js/config-real.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+  <script src="/homologacao/app-real.js"></script>
+  <script src="/homologacao/app-localizacao.js"></script>
+  <script src="/homologacao/app-assinatura.js"></script>
+  <script src="/homologacao/app-avisos.js"></script>
+  <script src="/homologacao/app-assinatura-ui.js"></script>
+  <script src="/homologacao/instalar-app.js"></script>
+  <script src="/homologacao/app-recorte.js"></script>
+  <script src="/homologacao/app-entrar.js"></script>
+  <script src="/homologacao/app-onboarding.js"></script>
+  <script src="/homologacao/app-tour.js"></script>
+  <script src="/homologacao/app-apoio.js"></script>
+  <script src="/homologacao/app-painel.js"></script>
+  <script src="/homologacao/qrcode-generator.min.js"></script>
+  <script src="/homologacao/app-vendedor-pix.js"></script>
+  <script src="/homologacao/app-vendas.js"></script>
+  <script src="/homologacao/app-credenciais.js"></script>
+  <script src="/homologacao/demo-interface.js"></script>
+  <script src="/homologacao/motion-mini.js" defer></script>
+  <script src="/homologacao/app-motion.js" defer></script>
+</body>
+</html>

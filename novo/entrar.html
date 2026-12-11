@@ -1,1 +1,13 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/cadastro?modo=entrar"><title>Redirecionando | Tá Chegando</title><a href="/cadastro">Continuar para o cadastro Tá Chegando</a></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Tá Chegando</title><meta name="theme-color" content="#BB4938">
+<noscript><meta http-equiv="refresh" content="0;url=/app/"></noscript>
+<script>
+// Entrar e criar conta agora acontecem dentro do app.
+(function () {
+  var q = new URLSearchParams(location.search), d = "/app/";
+  if (q.get("tipo") === "apoio") d += "?perfil=apoio";
+  else if (q.get("modo") !== "entrar" && !/entrar/.test(location.pathname)) d += "?modo=criar";
+  location.replace(d + location.hash);
+})();
+</script></head><body><p><a href="/app/">Ir para o app</a></p></body></html>
