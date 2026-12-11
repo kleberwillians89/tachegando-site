@@ -7,7 +7,7 @@ test("perfil de teste Rede de Apoio: Minha empresa e a chave de novos clientes",
     const chave = p.getByRole("switch", { name: /aceitando novos clientes/i });
     await expect(chave).toHaveAttribute("aria-checked", "true");
     await chave.click();
-    await expect(p.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(p.getByRole("switch", { name: /aceitando novos clientes/i })).toHaveAttribute("aria-checked", "false");
     expect(p.erros ?? []).toEqual([]);
 });
 
