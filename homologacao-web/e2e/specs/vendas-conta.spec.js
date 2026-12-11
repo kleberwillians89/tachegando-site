@@ -12,7 +12,7 @@ test.beforeEach(async ({ context }) => {
     }));
 });
 
-test("preço do catálogo calcula as vendas e o ajuste justificado preserva o faturamento bruto", async ({ context }) => {
+test("preço do catálogo calcula as vendas e as retiradas com motivo atualizam o saldo", async ({ context }) => {
     const page = await abrirReal(context, real("vendor"));
     await aba(page, "produtos");
     await page.click("#productNew");
@@ -35,16 +35,31 @@ test("preço do catálogo calcula as vendas e o ajuste justificado preserva o fa
     const launch = (await page.chamadas()).find(call => call.name === "app_vendor_sales" && call.args.p_action === "sell");
     expect(launch.args.p_data).toMatchObject({ product: "p-1", quantity: 4, unit_cents: 2500 });
     await page.click("#saleAdjust");
-    await expect(page.locator("#saleAdjustmentAmount")).toHaveValue("100,00");
-    await page.fill("#saleAdjustmentAmount", "80,00");
-    await page.getByRole("button", { name: "Salvar ajuste" }).click();
+    await expect(page.locator("#saleAdjustmentAmount")).toHaveValue("");
+    await page.fill("#saleAdjustmentAmount", "20,00");
+    await page.getByRole("button", { name: "Salvar retirada" }).click();
     await expect(page.locator("#saleAdjustmentForm")).toBeVisible();
     await page.fill("#saleAdjustmentNote", "Almoço");
-    await page.getByRole("button", { name: "Salvar ajuste" }).click();
+    await page.getByRole("button", { name: "Salvar retirada" }).click();
     await expect(page.locator("#salesDayBalance")).toContainText(/R\$\s*80,00/);
     await expect(page.locator("#salesWeekBalance")).toContainText(/R\$\s*80,00/);
     await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*100,00/);
-    await expect(page.locator("#salesAdjustments li")).toContainText(/Almoço.*-R\$\s*20,00/);
+    await expect(page.locator("#salesAdjustments li").first()).toContainText(/Almoço.*-R\$\s*20,00/);
+    await page.click("#saleAdjust");
+    await page.fill("#saleAdjustmentAmount", "-5,00");
+    await page.fill("#saleAdjustmentNote", "Transporte");
+    await page.getByRole("button", { name: "Salvar retirada" }).click();
+    await expect(page.locator("#saleAdjustmentError")).toContainText("Informe um valor positivo");
+    await page.fill("#saleAdjustmentAmount", "5,00");
+    await page.getByRole("button", { name: "Salvar retirada" }).click();
+    await expect(page.locator("#salesDayBalance")).toContainText(/R\$\s*75,00/);
+    await expect(page.locator("#salesWeekBalance")).toContainText(/R\$\s*75,00/);
+    await expect(page.locator("#salesAdjustments li")).toHaveCount(2);
+    const withdrawals = (await page.chamadas()).filter(call => call.name === "app_vendor_sales" && call.args.p_action === "withdraw");
+    expect(withdrawals.map(call => call.args.p_data)).toEqual([
+        { id: expect.any(String), day: expect.any(String), amount_cents: 2000, reason: "Almoço" },
+        { id: expect.any(String), day: expect.any(String), amount_cents: 500, reason: "Transporte" },
+    ]);
     expect(page.erros).toEqual([]);
 });
 

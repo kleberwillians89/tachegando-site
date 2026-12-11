@@ -347,12 +347,12 @@
           <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span><span id="salesWeekBalance"></span></div>
         </div>
         <button type="button" class="btn brand cheio" id="saleNew" disabled><svg><use href="#i-mais"/></svg>Registrar venda</button>
-        <button type="button" class="btn claro cheio" id="saleAdjust" disabled><svg><use href="#i-lapis"/></svg>Ajustar saldo de hoje</button>
+        <button type="button" class="btn claro cheio" id="saleAdjust" disabled>Registrar retirada</button>
         <p class="tela-sub" id="salesStatus" role="status"></p>
         <button type="button" class="btn claro" id="salesRetry" hidden>Tentar novamente</button>
         <h2 class="secao-titulo" id="salesRecentTitle" hidden>Últimas vendas</h2>
         <ul class="grupo vendas-lista" id="salesRecent" aria-labelledby="salesRecentTitle" hidden></ul>
-        <h2 class="secao-titulo" id="salesAdjustmentsTitle" hidden>Ajustes de hoje</h2>
+        <h2 class="secao-titulo" id="salesAdjustmentsTitle" hidden>Retiradas de hoje</h2>
         <ul class="grupo vendas-lista" id="salesAdjustments" aria-labelledby="salesAdjustmentsTitle" hidden></ul>
       </section>
 
@@ -631,11 +631,10 @@
       </form>
 
       <form class="folha-corpo form-app" data-pane="vendor-sale-adjustment" id="saleAdjustmentForm" hidden>
-        <p class="tela-sub" id="saleAdjustmentGross"></p>
-        <label class="campo" for="saleAdjustmentAmount"><span>Novo saldo do dia (R$)</span><input id="saleAdjustmentAmount" inputmode="decimal" maxlength="20" autocomplete="off" required></label>
-        <label class="campo" for="saleAdjustmentNote"><span>Justificativa</span><textarea id="saleAdjustmentNote" rows="2" maxlength="240" placeholder="Ex.: Almoço" required></textarea></label>
+        <label class="campo" for="saleAdjustmentAmount"><span>Valor retirado (R$)</span><input id="saleAdjustmentAmount" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0,00" required></label>
+        <label class="campo" for="saleAdjustmentNote"><span>Motivo</span><textarea id="saleAdjustmentNote" rows="2" maxlength="240" placeholder="Ex.: Almoço" required></textarea></label>
         <p id="saleAdjustmentError" role="alert" hidden></p>
-        <button type="submit" class="btn brand cheio">Salvar ajuste</button>
+        <button type="submit" class="btn brand cheio">Salvar retirada</button>
       </form>
 
       <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>

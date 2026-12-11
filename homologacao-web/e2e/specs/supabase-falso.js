@@ -86,12 +86,14 @@ module.exports = function instalar() {
             }
             const cents = vendas.reduce((total, item) => total + item.cents, 0);
             const today = "2026-12-11";
-            let balance = cents + ajustes.reduce((total, item) => total + item.delta, 0);
-            if (a.p_action === "adjust" && !ajustes.some(item => item.id === args.id)) {
-                if (args.day !== today || args.previous_balance !== balance) return erro("O saldo mudou.", "TC002");
-                ajustes.unshift({ id: args.id, at: agora(), delta: args.balance - balance, reason: args.reason });
-                balance = args.balance;
+            if (a.p_action === "withdraw" && !ajustes.some(item => item.id === args.id)) {
+                if (args.day !== today) return erro("O dia mudou.", "TC002");
+                if (!Number.isInteger(args.amount_cents) || args.amount_cents <= 0 || !args.reason?.trim()) {
+                    return erro("Valor ou motivo da retirada inválido.", "22023");
+                }
+                ajustes.unshift({ id: args.id, at: agora(), delta: -args.amount_cents, reason: args.reason });
             }
+            const balance = cents + ajustes.reduce((total, item) => total + item.delta, 0);
             const sum = { count: vendas.length, cents, balance };
             return ok({ today, day: sum, week: sum, recent: vendas, adjustments: ajustes });
         },

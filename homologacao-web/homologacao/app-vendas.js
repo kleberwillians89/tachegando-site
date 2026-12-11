@@ -1,12 +1,12 @@
 (() => {
     const el = id => document.getElementById(id);
-    const { formatar: money, centavos, entrada } = window.TCMoeda;
+    const { formatar: money, centavos } = window.TCMoeda;
     const timeZone = "America/Sao_Paulo";
     const date = new Intl.DateTimeFormat("pt-BR", { timeZone, dateStyle: "short", timeStyle: "short" });
     const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
     const dayKey = value => day.formatToParts(value).filter(part => part.type !== "literal").map(part => part.value).join("-");
     const limit = 100_000_000;
-    const maxBalance = 99_999_999_999;
+    const maxWithdrawal = 99_999_999_999;
 
     function demoTotals({ sales, adjustments }) {
         const today = dayKey(new Date());
@@ -37,13 +37,14 @@
                 if (!product || product.cents !== args.unit_cents) throw Object.assign(Error("O produto ou preço mudou."), { code: "TC001" });
                 state.sales.unshift({ id: args.id, cents: product.cents * args.quantity, quantity: args.quantity,
                     product: product.name, at: new Date().toISOString() });
-            } else if (action === "adjust" && !state.adjustments.some(row => row.id === args.id)) {
-                const current = demoTotals(state);
-                if (current.today !== args.day || current.day.balance !== args.previous_balance) {
-                    throw Object.assign(Error("O saldo do dia mudou."), { code: "TC002" });
+            } else if (action === "withdraw" && !state.adjustments.some(row => row.id === args.id)) {
+                const now = new Date();
+                const today = dayKey(now);
+                if (today !== args.day) {
+                    throw Object.assign(Error("O dia mudou."), { code: "TC002" });
                 }
-                state.adjustments.unshift({ id: args.id, day: current.today, delta: args.balance - current.day.balance,
-                    reason: args.reason, at: new Date().toISOString() });
+                state.adjustments.unshift({ id: args.id, day: today, delta: -args.amount_cents,
+                    reason: args.reason, at: now.toISOString() });
             }
             return demoTotals(state);
         });
@@ -109,7 +110,7 @@
             for (const [label, period] of [["Day", data.day], ["Week", data.week]]) {
                 el("sales" + label + "Total").textContent = money(period.cents);
                 el("sales" + label + "Count").textContent = period.count + (period.count === 1 ? " venda" : " vendas");
-                el("sales" + label + "Balance").textContent = "Saldo após ajustes " + money(period.balance);
+                el("sales" + label + "Balance").textContent = "Saldo após retiradas " + money(period.balance);
             }
             el("salesSummary").hidden = false;
             list("salesRecent", data.recent.map(item => ({
@@ -187,12 +188,10 @@
             if (!allowed()) return;
             if (!edit) {
                 adjustment.reset();
-                edit = { id: crypto.randomUUID(), day: summary.today, previous_balance: summary.day.balance };
-                amount.value = entrada(summary.day.balance);
-                el("saleAdjustmentGross").textContent = "Faturamento de hoje " + money(summary.day.cents);
+                edit = { id: crypto.randomUUID(), day: summary.today };
                 message("saleAdjustmentError");
             }
-            shell.sheet.open("vendor-sale-adjustment", "Ajustar saldo de hoje");
+            shell.sheet.open("vendor-sale-adjustment", "Registrar retirada");
         }
         function lock(value) {
             busy = value;
@@ -207,6 +206,7 @@
             lock(true);
             ++operation;
             message(statusId);
+            let dayChanged = false;
             try {
                 const data = await request(action, args);
                 if (events.signal.aborted) return;
@@ -221,10 +221,11 @@
                     sale.pending = null;
                     message(statusId, "O preço ou o produto mudou. Confira a lista e confirme novamente.");
                     void loadProducts();
-                } else if (action === "adjust" && error.code === "TC002") {
+                } else if (action === "withdraw" && error.code === "TC002") {
+                    dayChanged = true;
                     edit = null;
                     shell.sheet.close(pane);
-                    shell.toast("O saldo mudou. Confira o resumo e abra o ajuste novamente.", true);
+                    shell.toast("O dia mudou. Abra o formulário para informar a retirada de hoje.", true);
                 } else if (error.code === "22023") {
                     if (action === "sell") sale.pending = null;
                     else edit.pending = null;
@@ -235,7 +236,7 @@
             } finally {
                 if (!events.signal.aborted) {
                     lock(false);
-                    if (action === "adjust" && !edit) void refresh();
+                    if (dayChanged) void refresh();
                 }
             }
         }
@@ -250,19 +251,15 @@
             event.preventDefault();
             if (!edit || !allowed()) return;
             if (!edit.pending) {
-                const balance = centavos(amount.value);
+                const withdrawn = centavos(amount.value);
                 const note = reason.value.trim();
-                if (balance === null || Math.abs(balance) > maxBalance || !note) {
-                    message("saleAdjustmentError", "Informe um saldo válido e escreva uma justificativa.");
+                if (withdrawn === null || withdrawn <= 0 || withdrawn > maxWithdrawal || !note) {
+                    message("saleAdjustmentError", "Informe um valor positivo e o motivo da retirada.");
                     return;
                 }
-                if (balance === edit.previous_balance) {
-                    message("saleAdjustmentError", "Informe um saldo diferente do atual.");
-                    return;
-                }
-                edit.pending = { ...edit, balance, reason: note };
+                edit.pending = { ...edit, amount_cents: withdrawn, reason: note };
             }
-            void write("adjust", edit.pending, "vendor-sale-adjustment", "saleAdjustmentError", "Ajuste salvo.");
+            void write("withdraw", edit.pending, "vendor-sale-adjustment", "saleAdjustmentError", "Retirada registrada.");
         }, options);
         document.addEventListener("app:sheetclose", ({ detail: { pane } }) => {
             if (busy) return;

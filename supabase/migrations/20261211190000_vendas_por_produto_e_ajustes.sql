@@ -34,8 +34,7 @@ declare
   v_product jsonb;
   v_unit integer;
   v_quantity integer;
-  v_balance bigint;
-  v_previous bigint;
+  v_amount bigint;
   v_reason text;
 begin
   select id into v_vendor from public.vendors
@@ -43,7 +42,7 @@ begin
   if v_vendor is null then
     raise exception 'Acesso restrito ao vendedor.' using errcode = '42501';
   end if;
-  if p_action is null or p_action not in ('summary', 'sell', 'adjust') then
+  if p_action is null or p_action not in ('summary', 'sell', 'withdraw') then
     raise exception 'Ação inválida.' using errcode = '22023';
   end if;
 
@@ -52,7 +51,7 @@ begin
     if v_id is null then
       raise exception 'Registro inválido.' using errcode = '22023';
     end if;
-    -- Vendas e ajustes do mesmo vendedor são gravados em sequência.
+    -- Uma segunda tentativa da mesma venda ou retirada conserva o registro original.
     perform pg_advisory_xact_lock(hashtextextended('tc_vendor_sales:' || v_vendor::text, 0));
   end if;
 
@@ -85,30 +84,21 @@ begin
 
     insert into private.tc_vendor_sales(vendor_id, sale_id, cents, sold_at, product_id, product_name, quantity)
       values (v_vendor, v_id, v_unit * v_quantity, v_now, v_product_id, v_product->>'name', v_quantity);
-  elsif p_action = 'adjust' and not exists (
+  elsif p_action = 'withdraw' and not exists (
     select 1 from private.tc_vendor_sales_adjustments where vendor_id = v_vendor and adjustment_id = v_id
   ) then
-    v_balance := (p_data->>'balance')::bigint;
+    v_amount := (p_data->>'amount_cents')::bigint;
     v_reason := btrim(p_data->>'reason');
-    if v_balance is null or v_balance not between -99999999999 and 99999999999
+    if v_amount is null or v_amount not between 1 and 99999999999
       or v_reason is null or char_length(v_reason) not between 1 and 240 then
-      raise exception 'Saldo ou justificativa inválida.' using errcode = '22023';
+      raise exception 'Valor ou motivo da retirada inválido.' using errcode = '22023';
     end if;
-    select coalesce((select sum(cents) from private.tc_vendor_sales
-        where vendor_id = v_vendor and sold_at >= v_today and sold_at <= v_now), 0)
-      + coalesce((select sum(delta_cents) from private.tc_vendor_sales_adjustments
-        where vendor_id = v_vendor and business_day = v_day), 0)
-      into v_previous;
-    if v_day is distinct from (p_data->>'day')::date
-      or v_previous is distinct from (p_data->>'previous_balance')::bigint then
-      raise exception 'O saldo do dia mudou.' using errcode = 'TC002';
-    end if;
-    if v_balance = v_previous then
-      raise exception 'Informe um saldo diferente do atual.' using errcode = '22023';
+    if v_day is distinct from (p_data->>'day')::date then
+      raise exception 'O dia da retirada mudou.' using errcode = 'TC002';
     end if;
 
     insert into private.tc_vendor_sales_adjustments(vendor_id, adjustment_id, business_day, delta_cents, reason, created_at)
-      values (v_vendor, v_id, v_day, v_balance - v_previous, v_reason, v_now);
+      values (v_vendor, v_id, v_day, -v_amount, v_reason, v_now);
   end if;
 
   return (
