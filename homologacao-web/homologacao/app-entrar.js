@@ -14,6 +14,7 @@
 
     let client;
     let googleClient;
+    let googleDisponivel = false;
     let busy = false;
     let modo = "entrar";
     let cooldown = 0;
@@ -48,6 +49,7 @@
     function ocupado(flag) {
         busy = flag;
         for (const id of ["acessoEnviar", "acessoEsqueci", "acessoTroca"]) { if (el(id)) el(id).disabled = flag; }
+        pintarGoogle();
         el("acessoEnviar")?.setAttribute("aria-busy", String(flag));
     }
 
@@ -198,6 +200,24 @@
     }
 
     // ---------- Google ----------
+    function pintarGoogle() {
+        const button = el("acessoGoogle");
+        button.disabled = busy || !googleDisponivel;
+        button.setAttribute("aria-disabled", String(button.disabled));
+        el("acessoGoogleEmBreve").hidden = googleDisponivel;
+    }
+    async function consultarGoogle() {
+        const resposta = await fetch(config.supabaseUrl + "/auth/v1/settings", { headers: { apikey: config.publishableKey }, cache: "no-store" });
+        if (!resposta.ok) throw Error(GOOGLE_ERRO);
+        const ajustes = await resposta.json();
+        googleDisponivel = ajustes.external?.google === true;
+        pintarGoogle();
+        return googleDisponivel;
+    }
+    function prepararGoogle() {
+        if (getClient()) void consultarGoogle().catch(() => {});
+    }
+
     // O verificador PKCE fica num cliente à parte, só neste navegador, para não misturar com os links de e-mail.
     function clienteGoogle() {
         googleClient ??= window.supabase.createClient(config.supabaseUrl, config.publishableKey, {
@@ -209,14 +229,11 @@
         try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); } catch { /* sem armazenamento */ }
     }
     async function entrarComGoogle() {
-        if (busy || !getClient()) return;
+        if (busy || !googleDisponivel || !getClient()) return;
         ocupado(true);
         msg("Abrindo o Google…");
         try {
-            const resposta = await fetch(config.supabaseUrl + "/auth/v1/settings", { headers: { apikey: config.publishableKey }, cache: "no-store" });
-            if (!resposta.ok) throw new Error();
-            const ajustes = await resposta.json();
-            if (ajustes.external?.google !== true) {
+            if (!await consultarGoogle()) {
                 msg("O login com Google ainda não está disponível. Use e-mail e senha.", true);
                 ocupado(false);
                 return;
@@ -321,6 +338,7 @@
     window.TCEntrar = {
         client: getClient,
         consumirLink,
+        prepararGoogle,
         aviso: texto => msg(texto, true),
         reiniciar,
         appUrl: APP_URL,
