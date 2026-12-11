@@ -29,6 +29,8 @@
     let disconnectChat;
     let sellerPosition;
     let sellerTrail = [];
+    let savedRoutePoint;
+    let demoSavedRoute;
     let disconnectCatalog;
     let disconnectAdmin;
     let stopAjuda;
@@ -88,7 +90,7 @@
     }
 
     function drawSeller() {
-        draw(sellerPosition, clientPins, sellerTrail);
+        draw(savedRoutePoint ?? sellerPosition, savedRoutePoint ? [] : clientPins, sellerTrail);
     }
 
     // ---------- identidade (nome e foto do vendedor vêm do perfil editável) ----------
@@ -501,8 +503,10 @@
         if (!ligar) { telaAcesa?.release().catch(() => {}); telaAcesa = null; return; }
         if (telaAcesa || !navigator.wakeLock || document.visibilityState !== "visible") return;
         try {
-            telaAcesa = await navigator.wakeLock.request("screen");
-            telaAcesa.addEventListener("release", () => { telaAcesa = null; });
+            const lock = await navigator.wakeLock.request("screen");
+            if (!movement || telaAcesa) { await lock.release(); return; }
+            telaAcesa = lock;
+            lock.addEventListener("release", () => { if (telaAcesa === lock) telaAcesa = null; });
         } catch { /* sem suporte ou bateria fraca: segue sem */ }
     }
     document.addEventListener("visibilitychange", () => {
@@ -512,6 +516,7 @@
     function setJourney(state) {
         manterTelaAcesa(state === "live");
         el("sellerControls").dataset.state = state;
+        el("sellerRouteHistory").hidden = state !== "off" || (!accountClient && !demoSavedRoute);
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
         window.appShell.setContext("mapa", session?.user.user_metadata.role === "vendor"
@@ -540,19 +545,27 @@
         const previous = movement;
         movement = null;
         clearTimeout(previous?.timer);
+        manterTelaAcesa(false);
         el("startGps").disabled = true;
         el("stopGps").disabled = true;
         el("sellerControls").setAttribute("aria-busy", "false");
         el("sellerStatus").textContent = message;
         if (message !== "Compartilhamento desligado.") window.appShell.toast(message, true);
+        if (!accountClient && previous && sellerTrail.length) {
+            demoSavedRoute = { trail: sellerTrail, ended_at: new Date().toISOString() };
+        }
         sellerPosition = undefined;
-        sellerTrail = [];
         drawSeller();
         try {
             const opened = await previous?.opening;
             if (opened?.ok) {
                 const ended = await rpc("app_end_map_session", { p_session_id: previous.id });
                 if (!ended.ok) throw Error();
+                if (sellerTrail.length && !signingOut && message === "Compartilhamento desligado.") {
+                    savedRoutePoint = sellerTrail[0];
+                    drawSeller();
+                    el("sellerStatus").textContent = "Rota salva. Veja o trajeto em Rotas salvas.";
+                }
             }
         } catch {
             el("sellerStatus").textContent = "GPS parado neste aparelho. Não foi possível confirmar o encerramento no servidor.";
@@ -617,6 +630,9 @@
     async function startMovement() {
         if (movement || signingOut) return;
         if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
+        savedRoutePoint = undefined;
+        sellerTrail = [];
+        drawSeller();
         const active = { id: crypto.randomUUID() };
         movement = active;
         setMovementButtons(true);
@@ -642,6 +658,62 @@
     }
     // Acesso pausado por falta de pagamento: a rota para e o vendedor some do mapa dos clientes.
     document.addEventListener("tc:assinatura", event => { if (event.detail.bloqueado && movement) stopMovement(); });
+    async function openRouteHistory() {
+        const viewer = session;
+        const shell = window.appShell;
+        const list = el("sellerRouteHistoryList");
+        const status = el("sellerRouteHistoryStatus");
+        list.replaceChildren();
+        status.textContent = "Carregando…";
+        shell.sheet.open("route-history", "Rotas salvas");
+        try {
+            const reply = accountClient && await rpc("app_vendor_route_history");
+            if (reply && !reply.ok) throw Error();
+            const routes = reply ? await reply.json() : [demoSavedRoute].filter(Boolean);
+            if (session !== viewer || movement) return;
+            status.textContent = routes.length ? "" : "Nenhuma rota salva ainda.";
+            for (const route of routes) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "linha";
+                const label = document.createElement("span");
+                label.className = "linha-tx";
+                label.textContent = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
+                    .format(new Date(route.ended_at));
+                button.append(label, shell.icon("i-seta"));
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    try {
+                        let data = route.trail;
+                        if (!data) {
+                            const result = await rpc("app_vendor_route_points", { p_session_id: route.session_id });
+                            if (!result.ok) throw Error();
+                            data = await result.json();
+                        }
+                        if (session !== viewer || movement) return;
+                        if (!data.length) throw Error();
+                        shell.sheet.close("route-history");
+                        shell.sheet.afterClose(() => {
+                            if (session !== viewer || movement) return;
+                            sellerTrail = data;
+                            savedRoutePoint = data[0];
+                            drawSeller();
+                            mapAdapter.focus(map, savedRoutePoint);
+                            el("sellerStatus").textContent = "Rota salva de " + label.textContent + ".";
+                        });
+                    } catch {
+                        if (session === viewer) status.textContent = "Não foi possível abrir a rota. Tente novamente.";
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+                list.append(button);
+            }
+        } catch {
+            if (session === viewer) status.textContent = "Não foi possível carregar as rotas. Tente novamente.";
+        }
+    }
+    el("sellerRouteHistory").addEventListener("click", openRouteHistory);
     el("startGps").addEventListener("click", () => startMovement());
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", () => followVendor());
@@ -842,6 +914,9 @@
         panelCount = 0;
         panelSignature = "";
         clientPosition = undefined;
+        sellerTrail = [];
+        savedRoutePoint = undefined;
+        demoSavedRoute = undefined;
         clientPins = [];
         markers = [];
         markersLoaded = false;
