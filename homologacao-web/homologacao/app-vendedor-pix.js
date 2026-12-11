@@ -4,6 +4,15 @@
     const decoder = new TextDecoder('utf-8', { fatal: true });
     if (window.qrcode) window.qrcode.stringToBytes = text => Array.from(encoder.encode(text));
 
+    function checksum(bytes) {
+        let crc = 0xffff;
+        for (const byte of bytes) {
+            crc ^= byte << 8;
+            for (let bit = 0; bit < 8; bit++) crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
     function campos(bytes) {
         const fields = new Map();
         for (let i = 0; i < bytes.length;) {
@@ -22,12 +31,9 @@
         const bytes = encoder.encode(code);
         if (bytes.length < 40 || bytes.length > 512 || !/^[^\u0000-\u001f\u007f]+$/.test(code) ||
             !code.startsWith('000201') || !/6304[0-9a-f]{4}$/i.test(code)) throw Error('Cole o Pix copia e cola completo do seu banco.');
-        let crc = 0xffff;
-        for (const byte of bytes.subarray(0, -4)) {
-            crc ^= byte << 8;
-            for (let bit = 0; bit < 8; bit++) crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+        if (checksum(bytes.subarray(0, -4)) !== code.slice(-4).toUpperCase()) {
+            throw Error('Código Pix inválido. Copie novamente no app do seu banco.');
         }
-        if (crc !== parseInt(code.slice(-4), 16)) throw Error('Código Pix inválido. Copie novamente no app do seu banco.');
         const fields = campos(bytes);
         const read = id => decoder.decode(fields.get(id));
         const accounts = [...fields].filter(([id]) => Number(id) >= 26 && Number(id) <= 51);
@@ -39,6 +45,14 @@
         if (fields.has('54')) throw Error('Gere o código no banco sem definir um valor.');
     }
 
+    function samplePix() {
+        const field = (id, value) => id + String(value.length).padStart(2, '0') + value;
+        const account = field('00', 'br.gov.bcb.pix') + field('01', 'teste@example.invalid');
+        const code = '000201' + field('26', account) + '5204000053039865802BR'
+            + field('59', 'VENDEDOR TESTE') + field('60', 'SAO PAULO') + '62070503***6304';
+        return code + checksum(encoder.encode(code));
+    }
+
     function connect({ client, userId }) {
         const profile = el('vendorPixProfile');
         const receive = el('vendorPixReceive');
@@ -48,14 +62,17 @@
         const status = el('vendorPixStatus');
         const remove = el('vendorPixRemove');
         const save = el('vendorPixSave');
+        const sample = el('vendorPixSample');
         const qrImage = el('vendorPixQr');
         const copyButton = el('vendorPixCopy');
         const storageKey = 'tc:vendor-pix:' + userId;
         const events = new AbortController();
         const sheet = window.appShell.sheet;
         let code;
+        let reading;
         let busy = false;
         let active = true;
+        let editing = false;
 
         async function request(action, value) {
             if (client) {
@@ -74,52 +91,72 @@
             el('vendorPixProfileValue').textContent = code ? 'Configurado' : 'Configurar';
         }
 
-        async function edit() {
-            input.value = code ?? '';
-            input.disabled = save.disabled = code === undefined;
-            status.textContent = code === undefined ? 'Carregando…' : '';
-            sheet.open('vendor-pix-edit', 'Pix para receber vendas');
-            if (code !== undefined) return;
-            try {
-                const stored = await request('read');
+        function refresh() {
+            reading ??= request('read').then(stored => {
                 if (!active) return;
                 code = stored;
+                render();
+            }).finally(() => { reading = undefined; });
+            return reading;
+        }
+
+        function disableEditor(disabled) {
+            input.disabled = save.disabled = remove.disabled = sample.disabled = disabled;
+        }
+
+        async function edit() {
+            if (busy) return;
+            editing = true;
+            input.value = code ?? '';
+            disableEditor(true);
+            status.textContent = 'Carregando…';
+            sheet.open('vendor-pix-edit', 'Pix para receber vendas');
+            try {
+                await refresh();
+                if (!active || !editing) return;
                 input.value = code ?? '';
                 status.textContent = '';
-                render();
+                disableEditor(false);
             } catch {
-                if (active) status.textContent = 'Não foi possível consultar seu Pix. Feche e tente de novo.';
-            } finally {
-                if (active && code !== undefined) input.disabled = save.disabled = false;
+                if (active && editing) status.textContent = 'Não foi possível consultar seu Pix. Feche e tente de novo.';
             }
         }
 
         async function change(action) {
-            if (busy) return;
-            busy = true;
-            save.disabled = remove.disabled = true;
+            if (busy || reading || input.disabled) return;
             status.textContent = '';
             const value = input.value.trim();
+            if (action === 'save') {
+                try { validar(value); }
+                catch (error) { status.textContent = error.message; return; }
+            }
+            busy = true;
+            disableEditor(true);
             try {
-                if (action === 'save') validar(value);
                 const stored = await request(action, value);
                 if (!active) return;
                 code = stored;
-                input.value = code ?? '';
                 render();
                 window.appShell.toast(code ? 'Pix salvo.' : 'Pix removido.');
                 sheet.close('vendor-pix-edit');
-            } catch (error) {
-                if (active) status.textContent = error instanceof Error && action === 'save' && !error.code
-                    ? error.message : 'Não foi possível atualizar seu Pix. Tente novamente.';
+            } catch {
+                if (active && editing) status.textContent = 'Não foi possível atualizar seu Pix. Tente novamente.';
             } finally {
-                if (active) save.disabled = remove.disabled = busy = false;
+                busy = false;
+                if (active && editing) disableEditor(false);
             }
         }
 
-        function show() {
-            if (!code) return;
+        async function show() {
+            if (busy || !code) return;
+            busy = receive.disabled = true;
             try {
+                await refresh();
+                if (!active) return;
+                if (!code) {
+                    window.appShell.toast('Configure o Pix no Perfil para receber vendas.');
+                    return;
+                }
                 validar(code);
                 const qr = window.qrcode(0, 'M');
                 qr.addData(code, 'Byte');
@@ -128,11 +165,31 @@
                 output.value = code;
                 sheet.open('vendor-pix-receive', 'Receber via Pix');
             } catch {
-                window.appShell.toast('Não foi possível exibir o QR Code. Confira o Pix no Perfil.');
+                if (active) window.appShell.toast('Não foi possível exibir o QR Code. Confira o Pix no Perfil.');
+            } finally {
+                busy = false;
+                if (active) receive.disabled = false;
             }
         }
 
+        function clearPayment() {
+            output.value = '';
+            qrImage.removeAttribute('src');
+        }
+
         const options = { signal: events.signal };
+        const demo = !client;
+        sample.hidden = !demo;
+        el('vendorPixHint').textContent = demo
+            ? 'Use o código fictício para testar sem fazer um pagamento.'
+            : 'Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.';
+        el('vendorPixReceiveHint').textContent = demo
+            ? 'QR Code de demonstração. Use apenas para conferir como ele aparece.'
+            : 'Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.';
+        sample.addEventListener('click', () => {
+            input.value = samplePix();
+            input.focus();
+        }, options);
         profile.hidden = false;
         render();
         el('vendorPixEdit').addEventListener('click', edit, options);
@@ -140,25 +197,36 @@
         form.addEventListener('submit', event => { event.preventDefault(); void change('save'); }, options);
         remove.addEventListener('click', () => change('remove'), options);
         copyButton.addEventListener('click', async () => {
+            const value = output.value;
+            if (!value) return;
             try {
-                await navigator.clipboard.writeText(output.value);
-                window.appShell.toast('Código Pix copiado.');
+                await navigator.clipboard.writeText(value);
+                if (active && output.value === value) window.appShell.toast('Código Pix copiado.');
             } catch {
+                if (!active || output.value !== value) return;
                 output.select();
-                window.appShell.toast('Selecione e copie o código Pix.');
+                window.appShell.toast('O código foi selecionado para você copiar.');
             }
         }, options);
-        void request('read').then(stored => {
-            if (active && code === undefined && !busy) { code = stored; render(); }
-        }).catch(() => {});
+        document.addEventListener('app:sheetclose', event => {
+            if (event.detail.pane === 'vendor-pix-receive') clearPayment();
+            if (event.detail.pane === 'vendor-pix-edit') {
+                editing = false;
+                input.value = status.textContent = '';
+            }
+        }, options);
+        void refresh().catch(() => {});
 
         return () => {
             active = false;
             events.abort();
             profile.hidden = receive.hidden = true;
-            input.value = output.value = status.textContent = '';
-            input.disabled = save.disabled = remove.disabled = false;
-            qrImage.removeAttribute('src');
+            sheet.close('vendor-pix-edit');
+            sheet.close('vendor-pix-receive');
+            input.value = status.textContent = '';
+            disableEditor(false);
+            receive.disabled = false;
+            clearPayment();
         };
     }
 

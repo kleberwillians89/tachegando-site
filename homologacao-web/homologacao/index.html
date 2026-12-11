@@ -596,16 +596,17 @@
 
       <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
         <label for="vendorPixInput">Pix copia e cola do seu banco</label>
-        <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
-        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
+        <p id="vendorPixHint">Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
+        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" autocomplete="off" aria-describedby="vendorPixHint" required></textarea>
         <p id="vendorPixStatus" role="status"></p>
         <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
         <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
+        <button type="button" class="btn claro cheio" id="vendorPixSample" hidden>Usar código de teste</button>
       </form>
 
       <div class="folha-corpo form-app" data-pane="vendor-pix-receive" hidden>
         <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
-        <p>Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.</p>
+        <p id="vendorPixReceiveHint">Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.</p>
         <label for="vendorPixOutput">Pix copia e cola</label>
         <textarea id="vendorPixOutput" rows="3" readonly></textarea>
         <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
