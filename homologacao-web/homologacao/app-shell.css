@@ -187,6 +187,22 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 }
 .tachegando-map-marker svg { width: 18px; height: 18px; stroke-width: 2.3; }
 .tachegando-map-marker.cliente { background: var(--tc-petroleo-500); }
+.tachegando-map-marker.google-pin { position: relative; }
+.tachegando-map-marker.em-movimento { overflow: visible; }
+.tachegando-map-marker.em-movimento::before,
+.tachegando-map-marker.em-movimento::after {
+  content: ""; position: absolute; inset: -3px; border: 2px solid #7c3aed;
+  border-radius: 50%; pointer-events: none; animation: sonar-vendedor 1.8s ease-out infinite;
+}
+.tachegando-map-marker.em-movimento::after { animation-delay: -0.9s; }
+@keyframes sonar-vendedor {
+  from { transform: scale(1); opacity: 0.85; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tachegando-map-marker.em-movimento::before { animation: none; inset: -7px; }
+  .tachegando-map-marker.em-movimento::after { display: none; }
+}
 .fab-mira {
   position: absolute; z-index: 20; right: calc(var(--s-3) + var(--sa-r)); top: calc(var(--top-space) + 30px);
   width: 46px; height: 46px; border-radius: 50%; background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -390,6 +406,9 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .linha.perigo { color: var(--c-danger-text); }
 .linha.perigo .linha-ico { background: var(--c-danger-soft); color: var(--c-danger-text); }
 .linha-valor { color: var(--c-text-2); font: var(--t-callout); }
+#profileAccountStatus { display: inline-flex; align-items: center; gap: 6px; }
+#profileAccountStatus[data-active="true"]::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c-success); }
+#profileAccountRenewal { max-width: 64%; text-align: right; overflow-wrap: anywhere; }
 .rodape-versao { text-align: center; color: var(--c-text-3); font: var(--t-footnote); margin-top: var(--s-6) !important; }
 @media (display-mode: standalone) { .so-navegador { display: none !important; } }
 
@@ -713,6 +732,12 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .vend-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tachegando-map-marker.com-foto { padding: 0; overflow: hidden; background: var(--c-surface); }
 .tachegando-map-marker.com-foto img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.tachegando-map-marker.com-foto.em-movimento { overflow: visible; }
+.vendas-resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.vendas-card { display: grid; gap: var(--s-1); padding: var(--s-3); margin: 0; }
+.vendas-card h2, .vendas-card span { margin: 0; color: var(--c-text-2); font: var(--t-caption); }
+.vendas-card b { font-size: clamp(1rem, 4vw, 1.35rem); overflow-wrap: anywhere; }
+.vendas-lista { padding: 0; list-style: none; }
 .foto-btn { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: inherit; flex: none; position: relative; }
 .foto-btn .produto-thumb { display: block; }
 .produto-card .foto-btn { width: 100%; border-radius: 0; }
@@ -852,7 +877,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 
 /* Avisos (sino) */
 .avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.aviso-linha { width: 100%; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 0; border-radius: var(--r-lg); background: var(--c-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.aviso-linha { width: 100%; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 0; border-radius: var(--r-lg); background: var(--c-surface-2); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .aviso-linha[data-nova="true"] { background: var(--tom-soft, var(--c-surface-2)); }
 .aviso-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c-surface); color: var(--tom-text, var(--c-ink)); }
 .aviso-linha[data-nova="true"] .aviso-ico { background: var(--tom); color: var(--tom-on); }
@@ -860,6 +885,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .aviso-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .aviso-tx b { font: var(--t-callout); font-weight: 700; color: var(--c-ink); }
 .aviso-tx small { font: var(--t-footnote); color: var(--c-text-2); }
+.aviso-acao { margin-top: var(--s-1); font: var(--t-callout); font-weight: 700; color: var(--c-ink); text-decoration: underline; }
 .aviso-meta { display: grid; justify-items: end; gap: 6px; flex: none; font: var(--t-footnote); color: var(--c-text-2); }
 .aviso-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--tom, var(--c-ink-fill)); }
 .avisos-nota { margin-top: var(--s-3); font: var(--t-footnote); color: var(--c-text-2); text-align: center; }
@@ -1274,7 +1300,6 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 :root[data-desk] #profileAccount .linha-ico { display: none; }
 :root[data-desk] #profileAccount .linha-tx { color: var(--c-text-2); }
 :root[data-desk] #profileAccount .linha-valor { margin-left: auto; color: var(--c-ink); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
-:root[data-desk] #profileAccount .linha:nth-child(2) .linha-valor::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-success); }
 /* ajuda */
 :root[data-desk] .perfil-col-b > .secao-titulo:nth-of-type(2) { order: 9; }
 :root[data-desk] .perfil-col-b > .grupo:nth-of-type(2) { order: 10; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-1); padding-bottom: var(--s-4); }

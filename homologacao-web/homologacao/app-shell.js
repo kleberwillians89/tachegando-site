@@ -14,8 +14,8 @@
         vendor: {
             label: "Vendedor",
             home: "mapa",
-            tabs: [["mapa", "Rota", "i-rota"], ["chamados", "Chamados", "i-sino"], ["produtos", "Produtos", "i-caixa"], ["perfil", "Perfil", "i-usuario"]],
-            titles: { mapa: "Sua rota", chamados: "Chamados", produtos: "Produtos", conversa: "Conversa", perfil: "Perfil" },
+            tabs: [["mapa", "Rota", "i-rota"], ["chamados", "Chamados", "i-sino"], ["produtos", "Produtos", "i-caixa"], ["vendas", "Vendas", "i-grafico"], ["perfil", "Perfil", "i-usuario"]],
+            titles: { mapa: "Sua rota", chamados: "Chamados", produtos: "Produtos", vendas: "Vendas", conversa: "Conversa", perfil: "Perfil" },
             parents: { conversa: "chamados" },
             inbox: "chamados",
         },
@@ -431,10 +431,11 @@
     function renderAccount(info) {
         const rows = [
             ["i-usuario", "Tipo de conta", ROLES[role].label],
-            ["i-check", "Situação", "Ativa"],
+            ["i-check", "Situação", "Ativa", "profileAccountStatus"],
             ["i-cadeado", "Dados", info.demo ? "Teste neste navegador" : "Conta Tá Chegando"],
         ];
-        el("profileAccount").replaceChildren(...rows.map(([ic, label, value]) => {
+        if (role === "vendor") rows.push(["i-relogio", "Mensalidade", "Sem vencimento informado", "profileAccountRenewal"]);
+        el("profileAccount").replaceChildren(...rows.map(([ic, label, value, id]) => {
             const row = document.createElement("div");
             row.className = "linha";
             const box = document.createElement("span");
@@ -446,6 +447,8 @@
             const val = document.createElement("span");
             val.className = "linha-valor";
             val.textContent = value;
+            if (id) val.id = id;
+            if (id === "profileAccountStatus") val.dataset.active = "true";
             row.append(box, text, val);
             return row;
         }));
@@ -509,6 +512,7 @@
                 const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] button`);
                 (["vendor", "confirm", "user", "photo"].includes(name) ? panel : first || panel).focus({ preventScroll: true });
             });
+            document.dispatchEvent(new CustomEvent("app:sheetopen", { detail: { pane: name } }));
         }
 
         function close(name) {

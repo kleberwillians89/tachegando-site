@@ -154,7 +154,7 @@
             return json([{
                 vendor_id: vendorId, name: saved.name || seller.name, latitude: current.latitude, longitude: current.longitude,
                 transport: "bicycle", has_photo: true, avatar_revision: saved.photo ? saved.photo.length : 0,
-                traveled: current.traveled,
+                traveled: current.traveled, moving: current.motionUntil > Date.now(),
             }, ...extras]);
         }
 
@@ -178,6 +178,10 @@
             active = { ...active, latitude, longitude, traveled, seenAt: Date.now() };
             sharePosition();
             return json(traveled);
+        } else if (name === "app_set_map_motion") {
+            if (active?.id !== id || ownedSessionId !== id) return deny("Sessão encerrada.");
+            active = { ...active, motionUntil: body.p_moving === true ? Date.now() + 12_000 : 0 };
+            sharePosition();
         } else if (name === "app_end_map_session") {
             if (ownedSessionId === id) endPosition(id);
         } else {
@@ -215,6 +219,7 @@
             switch (name) {
                 case "app_begin_map_session":
                 case "app_publish_map_position":
+                case "app_set_map_motion":
                 case "app_end_map_session":
                 case "app_get_map_markers":
                     return await mapRpc(name, await readBody(), account);

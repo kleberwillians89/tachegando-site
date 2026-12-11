@@ -22,6 +22,11 @@
     let stopAvisos;
     let stopAssinatura;
     let stopVendorPix;
+    let stopSales;
+    let stopCredentials;
+    let motionAvailable = true;
+    let markersRequest = 0;
+    let markersApplied = 0;
     const searchingCopy = "Assim que um deles entrar na rota, aparece no mapa.";
     let unwatchPerfil;
     let markers = [];
@@ -86,7 +91,7 @@
 
         const args = name === "app_get_map_markers" ? { p_vendor_id: null } : body;
         const { data, error } = await accountClient.rpc(name, args);
-        return { ok: !error, json: async () => data };
+        return { ok: !error, missing: error?.code === "PGRST202", json: async () => data };
     }
 
     function drawSeller() {
@@ -257,6 +262,9 @@
         el("dashboard").hidden = false;
         endBoot();
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
+        motionAvailable = true;
+        stopCredentials = window.TCCredenciais.start(accountClient, session.user);
+        if (isVendor) stopSales = window.TCVendas.start(accountClient, session.user.id);
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
@@ -270,7 +278,7 @@
             window.TCTour?.botaoRever(details.role, tourId);
             window.TCTour?.iniciarSePendente(details.role, tourId);
         }
-        stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
+        stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos, session.user.id);
         // Assinatura do vendedor. Perfis de teste: pagamento simulado. Contas reais: só aparece quando a cobrança está ligada
         // no servidor (billing_live, que se liga junto com o Mercado Pago); até lá backend.billing() devolve null e nada é mostrado.
         if (isVendor && !backend) stopAssinatura = window.TCAssinaturaUi?.start(session);
@@ -450,16 +458,25 @@
 
     async function refreshMarkers() {
         const viewer = session;
-        const result = await rpc("app_get_map_markers").catch(() => ({ ok: false }));
-        if (viewer !== session) return;
+        const request = ++markersRequest;
+        const read = name => rpc(name).catch(() => ({ ok: false }));
+        let result;
+        if (accountClient && motionAvailable) {
+            result = await read("app_get_map_markers_with_motion");
+            if (viewer !== session) return;
+            if (result.missing) motionAvailable = false;
+        }
+        if (!result?.ok) result = await read("app_get_map_markers");
+        if (viewer !== session || request < markersApplied) return;
         const points = result.ok ? await result.json() : [];
         if (viewer !== session) return;
         const known = new Set(markers.map(marker => marker.id));
         const photos = await Promise.all(points.map(loadAvatar));
-        if (viewer !== session) return;
+        if (viewer !== session || request < markersApplied) return;
+        markersApplied = request;
         markers = points.map((point, index) => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
-            symbol: "#i-bike", avatar: photos[index], traveled: point.traveled,
+            symbol: "#i-bike", avatar: photos[index], traveled: point.traveled, moving: point.moving === true,
         }));
         // Mais perto primeiro quando a posição do cliente é conhecida.
         if (clientPosition) markers.sort((a, b) => metersBetween(clientPosition, a.location) - metersBetween(clientPosition, b.location));
@@ -511,12 +528,56 @@
     }
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible" && el("sellerControls").dataset.state === "live") manterTelaAcesa(true);
+        if (document.visibilityState === "hidden") resetMapMotion();
     });
+
+    const salePanes = new Set(["vendor-sale", "vendor-pix-receive"]);
+    function resetMapMotion() {
+        const active = movement;
+        if (!active) return;
+        active.sample = null;
+        active.segment = null;
+        active.motionEpoch++;
+        publishMapMotion(active, false);
+    }
+    document.addEventListener("app:sheetopen", ({ detail }) => {
+        if (salePanes.has(detail.pane)) resetMapMotion();
+    });
+
+    function publishMapMotion(active, moving) {
+        if (!motionAvailable || (!moving && !active.lastMotion)) return;
+        active.lastMotion = moving;
+        const epoch = active.motionEpoch;
+        active.motionWrite = (active.motionWrite || Promise.resolve()).then(async () => {
+            if (movement !== active || (moving && epoch !== active.motionEpoch) || !motionAvailable) return;
+            const reply = await rpc("app_set_map_motion", { p_session_id: active.id, p_moving: moving });
+            if (movement === active && reply.missing) motionAvailable = false;
+        }).catch(() => {});
+    }
+
+    function detectMovement(active, sample) {
+        if (salePanes.has(shellApi().sheet.current) || document.visibilityState !== "visible") return false;
+        const previous = active.sample;
+        active.sample = sample;
+        if (!previous || sample.at - previous.at > 15_000 || sample.at <= previous.at || Math.max(sample.accuracy, previous.accuracy) > 40) {
+            active.segment = null;
+            return false;
+        }
+        const distance = metersBetween(previous.position, sample.position);
+        const speed = distance / ((sample.at - previous.at) / 1000);
+        const threshold = Math.max(4, Math.min(16, Math.max(sample.accuracy, previous.accuracy) * 0.6));
+        const segment = sample.position.map((value, index) => value - previous.position[index]);
+        const prior = active.segment;
+        const confirmed = distance >= threshold && speed >= 0.6 && speed <= 25 && sample.speed !== 0;
+        active.segment = confirmed ? segment : null;
+        return confirmed && (sample.speed >= 0.6 || Boolean(prior && (prior[0] * segment[0] + prior[1] * segment[1] > 0)));
+    }
 
     function setJourney(state) {
         manterTelaAcesa(state === "live");
         el("sellerControls").dataset.state = state;
         el("sellerRouteHistory").hidden = state !== "off" || (!accountClient && !demoSavedRoute);
+        el("saleOnRoute").hidden = state !== "live";
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
         window.appShell.setContext("mapa", session?.user.user_metadata.role === "vendor"
@@ -574,14 +635,16 @@
         }
     }
 
-    function browserPosition() {
+    function browserFix() {
         return new Promise((resolve, reject) => {
             if (!navigator.geolocation) {
                 reject(Error("O navegador não disponibilizou o GPS."));
                 return;
             }
             navigator.geolocation.getCurrentPosition(
-                ({ coords }) => resolve([coords.latitude, coords.longitude]),
+                ({ coords, timestamp }) => resolve({
+                    position: [coords.latitude, coords.longitude], accuracy: coords.accuracy, speed: coords.speed, at: timestamp,
+                }),
                 error => reject(Error(error.code === 1
                     ? "Localização bloqueada. Permita o acesso nas configurações deste site e toque em Iniciar GPS novamente."
                     : "Localização indisponível. Verifique o GPS e tente novamente.")),
@@ -589,13 +652,16 @@
             );
         });
     }
+    const browserPosition = () => browserFix().then(fix => fix.position);
 
     async function publishPosition(active, initialPosition) {
         if (movement !== active) return;
         try {
             if (document.visibilityState === "visible") {
-                const position = initialPosition ?? await browserPosition();
+                const sample = initialPosition ?? await browserFix();
                 if (movement !== active) return;
+                const { position } = sample;
+                const motionEpoch = active.motionEpoch;
                 const [latitude, longitude] = position;
                 const reply = await rpc("app_publish_map_position", {
                     p_session_id: active.id, p_latitude: latitude, p_longitude: longitude,
@@ -604,6 +670,7 @@
                 if (!reply.ok) throw Error("O compartilhamento foi encerrado. Inicie uma nova jornada.");
                 const traveled = await reply.json();
                 if (movement !== active) return;
+                if (motionEpoch === active.motionEpoch) publishMapMotion(active, detectMovement(active, sample));
                 sellerPosition = position;
                 if (accountClient) {
                     const last = sellerTrail.at(-1);
@@ -633,14 +700,14 @@
         savedRoutePoint = undefined;
         sellerTrail = [];
         drawSeller();
-        const active = { id: crypto.randomUUID() };
+        const active = { id: crypto.randomUUID(), motionEpoch: 0 };
         movement = active;
         setMovementButtons(true);
         el("sellerControls").setAttribute("aria-busy", "true");
         setJourney("locating");
         el("sellerStatus").textContent = "Permita o acesso à localização se o navegador pedir.";
         try {
-            const position = await browserPosition();
+            const position = await browserFix();
             if (movement !== active) return;
             active.opening = rpc("app_begin_map_session", { p_session_id: active.id });
             const result = await active.opening;
@@ -883,6 +950,10 @@
         stopAssinatura = undefined;
         stopVendorPix?.();
         stopVendorPix = undefined;
+        stopSales?.();
+        stopSales = undefined;
+        stopCredentials?.();
+        stopCredentials = undefined;
         unwatchPerfil?.();
         unwatchPerfil = undefined;
         disconnectCatalog?.();

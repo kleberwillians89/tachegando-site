@@ -249,6 +249,7 @@
             <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
           </div>
           <button type="button" class="btn claro cheio" id="vendorPixReceive" hidden><svg><use href="#i-pix"/></svg>Receber via Pix</button>
+          <button type="button" class="btn claro cheio" id="saleOnRoute" hidden><svg><use href="#i-mais"/></svg>Registrar venda</button>
           <button type="button" class="btn claro cheio" id="sellerRouteHistory" hidden>Rotas salvas</button>
           <p class="jornada-nota">Mantenha o app aberto durante a rota. Com a tela bloqueada, o navegador pode pausar o GPS.</p>
         </section>
@@ -339,6 +340,19 @@
         <button type="button" class="fab" id="productNew" aria-label="Adicionar produto"><svg><use href="#i-mais"/></svg><span>Produto</span></button>
       </section>
 
+      <section class="tela tela-lista" data-view="vendas" aria-label="Vendas" hidden>
+        <p class="tela-sub">Acompanhe o total recebido nas vendas que você registrou.</p>
+        <div class="vendas-resumo" id="salesSummary" hidden>
+          <div class="grupo vendas-card"><h2>Hoje</h2><b id="salesDayTotal"></b><span id="salesDayCount"></span></div>
+          <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span></div>
+        </div>
+        <button type="button" class="btn brand cheio" id="saleNew" disabled><svg><use href="#i-mais"/></svg>Registrar venda</button>
+        <p class="tela-sub" id="salesStatus" role="status"></p>
+        <button type="button" class="btn claro" id="salesRetry" hidden>Tentar novamente</button>
+        <h2 class="secao-titulo" id="salesRecentTitle" hidden>Últimas vendas</h2>
+        <ul class="grupo vendas-lista" id="salesRecent" aria-labelledby="salesRecentTitle" hidden></ul>
+      </section>
+
       <!-- Minha empresa (Rede de Apoio) -->
       <section class="tela tela-lista" data-view="empresa" aria-label="Minha empresa" hidden></section>
 
@@ -384,7 +398,7 @@
           <p id="bloqueioTexto"></p>
           <div class="form-acoes">
             <button type="button" class="btn brand cheio" id="bloqueioPagar">Pagar agora</button>
-            <a class="btn claro cheio" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20minha%20assinatura%20do%20T%C3%A1%20Chegando." target="_blank" rel="noopener">Falar com o suporte</a>
+            <a class="btn claro cheio" id="assinaturaSuporte" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20minha%20assinatura%20do%20T%C3%A1%20Chegando." target="_blank" rel="noopener">Falar com o suporte</a>
             <button type="button" class="btn claro cheio" id="bloqueioPerfil">Ver meu perfil</button>
           </div>
         </div>
@@ -422,6 +436,10 @@
         </div>
         <h3 class="secao-titulo perfil-conta-titulo">Conta</h3>
         <div class="grupo" id="profileAccount"></div>
+        <div class="grupo" id="profileCredentials" hidden>
+          <button type="button" class="linha" id="profileChangeEmail"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Alterar e-mail</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+          <button type="button" class="linha" id="profileChangePassword"><span class="linha-ico"><svg><use href="#i-cadeado"/></svg></span><span class="linha-tx">Alterar senha</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+        </div>
         <div class="grupo perfil-sair">
           <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
         </div>
@@ -600,6 +618,27 @@
         <div id="sellerRouteHistoryList" class="grupo"></div>
       </div>
 
+      <form class="folha-corpo form-app" data-pane="vendor-sale" id="saleForm" hidden>
+        <label class="campo" for="saleAmount"><span>Valor recebido (R$)</span><input id="saleAmount" inputmode="decimal" maxlength="13" autocomplete="off" placeholder="0,00" required></label>
+        <p id="saleError" role="alert" hidden></p>
+        <button type="submit" class="btn brand cheio">Salvar venda</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>
+        <label class="campo" for="accountNewEmail"><span>Novo e-mail</span><input id="accountNewEmail" type="email" autocomplete="email" maxlength="254" required></label>
+        <p class="tela-sub">O e-mail de acesso só muda quando a confirmação é concluída.</p>
+        <p id="accountEmailStatus" role="status" hidden></p>
+        <button type="submit" class="btn brand cheio">Solicitar alteração</button>
+      </form>
+
+      <form class="folha-corpo form-app" data-pane="account-password" id="accountPasswordForm" hidden>
+        <label class="campo" for="accountNewPassword"><span>Nova senha</span><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountConfirmPassword"><span>Confirmar nova senha</span><input id="accountConfirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountPasswordCode" hidden><span>Código enviado ao seu e-mail</span><input id="accountPasswordCode" autocomplete="one-time-code" inputmode="numeric" maxlength="12" disabled></label>
+        <p id="accountPasswordStatus" role="status" hidden></p>
+        <button type="submit" class="btn brand cheio">Salvar senha</button>
+      </form>
+
       <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
         <label for="vendorPixInput">Pix copia e cola do seu banco</label>
         <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
@@ -774,6 +813,8 @@
   <script src="/homologacao/app-painel.js"></script>
   <script src="/homologacao/qrcode-generator.min.js"></script>
   <script src="/homologacao/app-vendedor-pix.js"></script>
+  <script src="/homologacao/app-vendas.js"></script>
+  <script src="/homologacao/app-credenciais.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>
   <script src="/homologacao/app-motion.js" defer></script>

@@ -73,6 +73,16 @@ module.exports = function instalar() {
         },
         tc_web_peer_photo: async () => ok(null),
         app_get_map_markers: async () => ok(estado.markers),
+        app_get_map_markers_with_motion: async () => ok(estado.markers),
+        app_vendor_sales: async a => {
+            if (estado.role !== "vendor") return erro("Acesso restrito ao vendedor.", "42501");
+            const vendas = estado.vendas ??= [];
+            if (a.p_sale_id && !vendas.some(item => item.id === a.p_sale_id)) {
+                vendas.unshift({ id: a.p_sale_id, at: agora(), cents: a.p_amount_cents });
+            }
+            const sum = { count: vendas.length, cents: vendas.reduce((total, item) => total + item.cents, 0) };
+            return ok({ day: sum, week: sum, recent: vendas });
+        },
         app_get_map_avatar: async () => ok(null),
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
         // Cadastro dentro do app: o "Concluir" grava o perfil escolhido (mesmo contrato do banco).
@@ -139,6 +149,12 @@ module.exports = function instalar() {
                 return { data: { user: { id: estado.me.id } }, error: null };
             },
             signUp: async args => { log.push({ name: "signUp", args: JSON.parse(JSON.stringify(args)) }); return { data: { user: { id: "u-novo" }, session: null }, error: null }; },
+            updateUser: async (args, options) => {
+                log.push({ name: "updateUser", email: args.email, passwordProvided: Boolean(args.password), nonceProvided: Boolean(args.nonce), redirect: options?.emailRedirectTo });
+                if (args.password && estado.exigirCodigo && !args.nonce) return erro("Confirme a troca de senha.", "reauthentication_needed");
+                return ok({ user: { id: estado.me.id, email: estado.me.email ?? "real@exemplo.com" } });
+            },
+            reauthenticate: async () => { log.push({ name: "reauthenticate" }); return ok(null); },
             resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
             resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
             setSession: async () => ({ error: null }),

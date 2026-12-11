@@ -39,7 +39,7 @@
 
     function vendorContent(vendor) {
         const label = document.createElement('span');
-        label.className = 'tachegando-map-marker';
+        label.className = 'tachegando-map-marker google-pin';
         if (vendor.avatar) {
             const image = document.createElement('img');
             image.alt = '';
@@ -115,6 +115,7 @@
                 }
                 entry.pin.position = point(vendor.location);
                 entry.content.classList.toggle('selecionado', Boolean(vendor.selected));
+                entry.content.classList.toggle('em-movimento', vendor.moving === true);
             }
 
             for (const layer of layers) layer.setMap(null);
