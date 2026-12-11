@@ -249,7 +249,8 @@
             <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
           </div>
           <button type="button" class="btn claro cheio" id="vendorPixReceive" hidden><svg><use href="#i-pix"/></svg>Receber via Pix</button>
-          <p class="jornada-nota">Durante a rota, a tela fica acesa para o GPS não parar. Não bloqueie o celular.</p>
+          <button type="button" class="btn claro cheio" id="sellerRouteHistory" hidden>Rotas salvas</button>
+          <p class="jornada-nota">Mantenha o app aberto durante a rota. Com a tela bloqueada, o navegador pode pausar o GPS.</p>
         </section>
 
         <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
@@ -592,6 +593,11 @@
         <h3 class="secao-titulo">Histórico</h3>
         <ol class="historico" id="userHistory"></ol>
         <div class="form-acoes" id="userActions"></div>
+      </div>
+
+      <div class="folha-corpo" data-pane="route-history" hidden>
+        <p id="sellerRouteHistoryStatus" role="status"></p>
+        <div id="sellerRouteHistoryList" class="grupo"></div>
       </div>
 
       <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
