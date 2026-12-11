@@ -19,12 +19,12 @@
         { id: "brasil", titulo: "Brasil todo", texto: "Atendo por telefone ou internet, de qualquer lugar." },
     ];
     const PERFIS = {
-        vendor: { icone: "i-bike", cor: "brand", titulo: "Quero vender",
-            texto: "Você vende andando pela rua, a pé, de bike, moto, carro ou carrinho? Mostre por onde passa e receba pedidos de parada." },
-        consumer: { icone: "i-mapa", cor: "ink", titulo: "Quero comprar",
-            texto: "Veja quem está vendendo perto de você e peça pra passar aí. É de graça." },
+        vendor: { icone: "i-bike", cor: "brand", titulo: "Vendedor",
+            texto: "Eu vendo produtos." },
+        consumer: { icone: "i-mapa", cor: "ink", titulo: "Comprador",
+            texto: "Quero receber um vendedor na minha casa." },
         support: { icone: "i-predio", cor: "grafite", titulo: "Rede de Apoio",
-            texto: "Para profissionais e empresas com CPF ou CNPJ e endereço fixo (escritório, oficina, loja) que querem ajudar quem vende na rua. Não é para quem vende. A equipe confere antes de liberar." },
+            texto: "Quero ajudar os vendedores a crescer." },
     };
     const PARAM_PERFIL = { vender: "vendor", comprar: "consumer", apoio: "support" };
 
@@ -593,8 +593,7 @@
             h("span", { class: "onb-card-tx" }, h("b", { text: perfil.titulo }), h("span", { text: perfil.texto })),
             icone("i-seta")));
         trocarTela(h("div", { class: "onb-passo" },
-            h("h1", {}, "Como você vai usar o ", h("span", { class: "sublinhado", text: "Tá Chegando" }), "?"),
-            h("p", { class: "onb-lede", text: "Escolha o que combina com você." }),
+            h("h1", { text: "Como você quer usar o app?" }),
             h("div", { class: "onb-cards" }, cartoes),
             h("p", { class: "onb-rodape-nota", text: "Dá pra voltar e trocar até concluir." })), volta);
         el("onbRodape").hidden = true;
@@ -610,7 +609,7 @@
         trocarTela(h("div", { class: "onb-passo" },
             h("span", { class: "onb-selo" }, icone("i-predio")),
             h("h1", { text: "Você vende na rua?" }),
-            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que ajudam quem vende. Se você vende andando pela rua, o seu lugar é em “Quero vender”." })));
+            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que ajudam quem vende. Se você vende andando pela rua, escolha “Vendedor”." })));
         el("onbRodape").hidden = false;
         el("onbContinuar").textContent = "Continuar para o cadastro";
         el("onbContinuar").onclick = () => comecar("support");
