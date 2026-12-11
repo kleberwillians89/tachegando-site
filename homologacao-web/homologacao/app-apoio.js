@@ -223,7 +223,7 @@
                 linha("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
                 linha("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
                 linha("i-mira", "Atende", alcance(e)),
-                linha("i-documento", "CNPJ", cnpjFmt(e.cnpj)),
+                linha("i-documento", "Documento", e.cnpj ? cnpjFmt(e.cnpj) : "CPF cadastrado"),
                 e.site ? linha("i-globo", "Site", e.site) : null);
             const mudar = h("a", "link-btn apoio-mudar", "Precisa mudar algum dado? Fale com a gente");
             mudar.href = "https://wa.me/5511919208046?text=" + encodeURIComponent("Oi! Preciso mudar dados da minha empresa no Tá Chegando."); mudar.target = "_blank"; mudar.rel = "noopener";
@@ -352,7 +352,7 @@
                 const grupo = h("div", "grupo apoio-admin-dados");
                 grupo.append(
                     fato("i-usuario", "Responsável", e.responsible), fato("i-email", "E-mail", e.email), fato("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
-                    fato("i-documento", "CNPJ", cnpjFmt(e.cnpj)), fato("i-globo", "Site", e.site),
+                    fato("i-documento", "Documento", e.cnpj ? cnpjFmt(e.cnpj) : "CPF cadastrado"), fato("i-globo", "Site", e.site),
                     fato("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
                     fato("i-mira", "Atende", alcance(e)), fato("i-caixa", "Áreas de atuação", nomeAreas(e)),
                     fato("i-relogio", "Enviada em", e.created_at ? new Date(e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""),
@@ -371,7 +371,7 @@
             const cards = lista.filter(x => x.status === filtro).map(e => {
                 const c = h("article", "cartao");
                 const ver = h("button", "apoio-ver", ""); ver.type = "button"; ver.setAttribute("aria-label", "Ver cadastro de " + e.company_name);
-                ver.append(h("b", "", e.company_name), h("p", "", "CNPJ " + cnpjFmt(e.cnpj) + " · " + (e.responsible || e.email || "")), h("p", "", nomeAreas(e) + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
+                ver.append(h("b", "", e.company_name), h("p", "", (e.cnpj ? "CNPJ " + cnpjFmt(e.cnpj) : "CPF cadastrado") + " · " + (e.responsible || e.email || "")), h("p", "", nomeAreas(e) + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
                 if (e.site) ver.append(h("p", "", e.site));
                 ver.addEventListener("click", () => abrirEmpresa(e));
                 const acao = h("span", e.status === "pending" ? "btn brand sm" : "btn claro sm", e.status === "pending" ? "Ver cadastro e decidir" : "Ver cadastro");

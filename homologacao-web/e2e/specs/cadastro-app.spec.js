@@ -29,7 +29,7 @@ test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async 
     await expect(p.locator("#acessoMsg")).toHaveText("E-mail ou senha não conferem.");
     await p.fill("#acessoSenha", "senha-certa-123");
     await p.click("#acessoEnviar");
-    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible();
     await expect(p.locator(".onb-card")).toHaveCount(3);
     await expect(p.locator("#login")).toBeHidden();
     expect(p.erros).toEqual([]);
@@ -75,7 +75,7 @@ test("esqueci a senha pede o e-mail primeiro e depois envia o link", async ({ co
 test("comprar: nome, localização e direto para o mapa", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await expect(p.locator("#onbRodape")).toBeHidden();
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Comprador/ }).click();
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 2");
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNomeErro")).toHaveText("Escreva seu nome.");
@@ -92,11 +92,11 @@ test("comprar: nome, localização e direto para o mapa", async ({ context }) =>
 
 test("voltar refaz a escolha e o nome digitado fica", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Comprador/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbVoltar");
     await expect(p.locator(".onb-card")).toHaveCount(3);
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Marcelo");
 });
 
@@ -105,7 +105,7 @@ for (const [tipo, documento, normalizado] of [
     ["pj", "11.222.333/0001-81", "11222333000181"],
 ]) test(`vender: cadastro ${tipo.toUpperCase()} com negócio e produtos`, async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 4");
     await p.fill("#onbNome", "Zé da Silva");
     await p.click("#onbContinuar");
@@ -156,7 +156,7 @@ test("cadastro de vendedor começado no site já vem preenchido e pula a escolha
 
 test("o rascunho fica: recarregar volta para a mesma etapa", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await p.fill("#onbNome", "Zé da Silva");
     await p.click("#onbContinuar");
     await p.fill("#onbNegocio", "Pão do Zé");
@@ -167,7 +167,7 @@ test("o rascunho fica: recarregar volta para a mesma etapa", async ({ context })
 
 test("erro do servidor aparece em português e dá para tentar de novo", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ falhaOnboarding: "Essa conta já tem outro perfil." }), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Comprador/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");
@@ -184,7 +184,7 @@ test("sair do cadastro volta para a entrada", async ({ context }) => {
 
 test("tour: aparece depois do cadastro, passa pelas abas, conclui e não volta; dá para rever no Perfil", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Comprador/ }).click();
     await p.fill("#onbNome", "Marcelo Souza");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");
