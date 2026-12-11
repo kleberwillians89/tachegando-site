@@ -88,7 +88,7 @@
         try { return JSON.parse(localStorage.getItem(chaveRascunho())); } catch { return null; }
     }
     function guardar() {
-        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados: { ...dados, documento: undefined } })); } catch { /* sem armazenamento */ }
+        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados: { ...dados, documento: undefined, cpfResponsavel: undefined } })); } catch { /* sem armazenamento */ }
     }
     function limparRascunho() {
         try { localStorage.removeItem(chaveRascunho()); } catch { /* ignora */ }
@@ -315,7 +315,10 @@
         id: "empresa", titulo: "Sobre a sua empresa", lede: "A equipe usa esses dados para conferir que a empresa existe.",
         montar: () => [
             campo({ id: "onbEmpresa", rotulo: "Nome da empresa", chave: "empresa", extra: { maxlength: 100, autocomplete: "organization", placeholder: "Ex.: Silva Contabilidade" } }),
-            campo({ id: "onbCnpj", rotulo: "CNPJ", chave: "cnpj", mascara: mascaraCnpj, extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } }),
+            campo({ id: "onbCnpj", rotulo: "CNPJ da empresa", chave: "cnpj", mascara: mascaraCnpj, extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } }),
+            campo({ id: "onbCpfResponsavel", rotulo: "CPF do responsável", chave: "cpfResponsavel",
+                dica: "Usado para conferir o cadastro da empresa.",
+                extra: { inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00" } }),
             campo({ id: "onbWhats", rotulo: "WhatsApp da empresa", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
             campo({ id: "onbSite", rotulo: "Site ou rede social (opcional)", chave: "site", dica: "Ajuda a equipe a conferir.", extra: { maxlength: 200, inputmode: "url", autocapitalize: "none", placeholder: "Ex.: www.suaempresa.com.br" } }),
             campo({ id: "onbNome", rotulo: "Seu nome", chave: "nome", dica: "Quem a equipe pode chamar para conferir.", extra: { autocomplete: "name", maxlength: 60 } }),
@@ -323,6 +326,7 @@
         validar: () => {
             if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Falta o nome da empresa." };
             if (!(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
+            if (!documentoValido("pf", dados.cpfResponsavel)) return { id: "onbCpfResponsavel", texto: "Confira o CPF do responsável." };
             if (!telefoneOk(dados.whatsapp)) return { id: "onbWhats", texto: "Falta o WhatsApp, com DDD." };
             if (limpo(dados.nome).length < 2) return { id: "onbNome", texto: "Escreva o seu nome." };
             return null;
@@ -605,7 +609,8 @@
         kind = id;
         passos = FLUXOS[id]();
         dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}), ...(ctx.preencher?.[id] ?? {}) };
-        irPara(id === "vendor" && !dados.documento ? Math.min(posicao, 2) : posicao);
+        irPara(id === "vendor" && !dados.documento ? Math.min(posicao, 2)
+            : id === "support" && !dados.cpfResponsavel ? 0 : posicao);
     }
 
     function irPara(posicao, volta = false) {
@@ -654,6 +659,7 @@
 
     function traduzir(erro) {
         const texto = String(erro?.message ?? "");
+        if (/CPF do responsável inválido/i.test(texto)) return "Confira o CPF do responsável.";
         if (/CPF ou CNPJ inválido/i.test(texto)) return "Confira o CPF ou CNPJ informado.";
         if (/Invalid initial catalogue/i.test(texto)) return "Confira os produtos: de 1 a 30, sem nome repetido.";
         if (/Invalid business profile/i.test(texto)) return "Confira o nome do negócio e o que você vende.";
@@ -668,7 +674,7 @@
         if (kind === "consumer") return { name: nome };
         if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean), person_type: dados.tipoPessoa, document: limparDocumento(dados.tipoPessoa, dados.documento) };
         return {
-            name: nome, company_name: limpo(dados.empresa), cnpj: digitos(dados.cnpj), whatsapp: digitos(dados.whatsapp),
+            name: nome, company_name: limpo(dados.empresa), cnpj: digitos(dados.cnpj), responsible_cpf: digitos(dados.cpfResponsavel), whatsapp: digitos(dados.whatsapp),
             site: limpo(dados.site) || null, areas: dados.areas, cep: digitos(dados.cep), address: dados.endereco,
             city: limpo(dados.cidade), uf: dados.uf, lat: dados.lat, lng: dados.lng,
             scope: dados.alcance, radius_km: dados.alcance === "km" ? dados.raio : null,
@@ -721,8 +727,10 @@
         ctx = {
             ...opcoes,
             salvar: opcoes.salvar ?? (async (tipo, dadosEnvio) => {
-                const { data, error } = tipo === "vendor"
-                    ? await cliente.rpc("app_vendor_registration", { p_data: dadosEnvio })
+                const registrations = { vendor: "app_vendor_registration", support: "app_support_registration" };
+                const rpc = registrations[tipo];
+                const { data, error } = rpc
+                    ? await cliente.rpc(rpc, { p_data: dadosEnvio })
                     : await cliente.rpc("app_onboarding", { p_kind: tipo, p_data: dadosEnvio });
                 if (error) throw error;
                 return data;
