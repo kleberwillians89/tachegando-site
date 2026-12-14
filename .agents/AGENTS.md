@@ -17,7 +17,7 @@
 - Layout: modo painel liga a partir de 768 px (menu só com ícones até 1099 px). A splash só aparece abaixo de 768 px (celular).
 
 ## Testes
-`cd homologacao-web/e2e && PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off` (servidor local: `python3 -m http.server 4173 --directory novo`). Rode `bash build-web.sh` antes.
+`cd homologacao-web/e2e && PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off` (servidor local: `python3 -m http.server 4173 --directory novo`). Rode `bash build-web.sh` antes. A suíte roda com 3 trabalhadores (cerca de 2 min); para uma mudança pequena, rode só os arquivos da área (`npx playwright test --trace off specs/arquivo.spec.js`) e deixe a suíte completa para antes de publicar. Não rode `build-web.sh` com a suíte em andamento.
 
 ## Assinatura do vendedor (R$ 49,90/mês, 15 dias grátis)
 Estado atual:
