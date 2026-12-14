@@ -53,6 +53,8 @@
 
     // ---------- telas: entrar / criar / confirme ----------
     function mostrarModo(novo) {
+        el("acessoEscolha").hidden = true;
+        el("acessoConta").hidden = false;
         modo = novo;
         const criar = novo === "criar";
         el("acessoConta").dataset.modo = novo;
@@ -95,11 +97,12 @@
     // Volta a tela de entrada ao estado inicial (depois de sair da conta).
     function reiniciar() {
         el("acessoConfirme").hidden = true;
-        el("acessoConta").hidden = false;
+        el("acessoConta").hidden = true;
+        el("acessoEscolha").hidden = false;
         el("acessoSenha").value = "";
         el("acessoSenha").type = "password";
         pintarOlho();
-        mostrarModo("entrar");
+        msg("");
     }
 
     function pintarOlho() {
@@ -273,6 +276,14 @@
     }
 
     // ---------- ligações ----------
+    el("acessoPrimeiraVez").addEventListener("click", () => {
+        mostrarModo("criar");
+        el("acessoEmail").focus();
+    });
+    el("acessoJaTemConta").addEventListener("click", () => {
+        mostrarModo("entrar");
+        el("acessoEmail").focus();
+    });
     el("acessoForm").addEventListener("submit", enviar);
     el("acessoTroca").addEventListener("click", () => mostrarModo(modo === "entrar" ? "criar" : "entrar"));
     el("acessoEsqueci").addEventListener("click", esqueci);
@@ -321,7 +332,10 @@
     window.TCEntrar = {
         client: getClient,
         consumirLink,
-        aviso: texto => msg(texto, true),
+        aviso: texto => {
+            if (!el("acessoEscolha").hidden) mostrarModo("entrar");
+            msg(texto, true);
+        },
         reiniciar,
         appUrl: APP_URL,
     };
