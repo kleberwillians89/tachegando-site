@@ -121,11 +121,25 @@
         <span class="chip-teste no-escuro">Modo teste</span>
       </div>
       <h1>Quem vende, <span class="sublinhado">circula</span>.<br>Quem procura, <span class="sublinhado">descobre</span>.</h1>
+      <p class="entrada-sub">Veja no mapa quem está vendendo perto de você, ao vivo. Ou venda circulando pelo bairro.</p>
+      <div class="entrada-mapa" aria-hidden="true">
+        <svg class="entrada-ruas" viewBox="0 0 342 240" preserveAspectRatio="none">
+          <g class="rua"><path d="M-10 60 H352"/><path d="M-10 170 H352"/><path d="M70 -10 V250"/><path d="M230 -10 V250"/><path d="M-10 250 L150 -10"/></g>
+          <g class="rua fina"><path d="M-10 115 H352"/><path d="M150 -10 V250"/><path d="M300 -10 V250"/></g>
+          <path class="rota" d="M70 170 C 120 170, 150 120, 150 115 S 200 60, 230 60"/>
+        </svg>
+        <span class="em-voce"><span class="em-pulso"></span><span class="em-ponto"></span></span>
+        <span class="em-rotulo">Você</span>
+        <span class="em-vendedor"><span class="em-ico"><svg><use href="#i-loja"/></svg></span><span class="em-tx"><b>Pães do Bairro</b><small>Tá chegando · 3 min</small></span></span>
+        <span class="em-pin em-pin-a"><svg><use href="#i-bike"/></svg></span>
+        <span class="em-pin em-pin-b"><svg><use href="#i-mapa"/></svg></span>
+      </div>
     </section>
     <section class="entrada-folha">
       <div class="acesso" id="acessoEscolha">
-        <button type="button" class="btn brand cheio" id="acessoPrimeiraVez">Primeira vez? Crie sua conta</button>
-        <button type="button" class="btn claro cheio" id="acessoJaTemConta">Já tem conta? Entre agora</button>
+        <button type="button" class="btn brand cheio" id="acessoPrimeiraVez">Criar conta</button>
+        <button type="button" class="btn claro cheio" id="acessoJaTemConta">Já tenho conta</button>
+        <p class="entrada-termos">Ao continuar, você aceita os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a>.</p>
       </div>
       <div class="acesso" id="acessoConta" data-modo="entrar" hidden>
         <div class="acesso-cab">
