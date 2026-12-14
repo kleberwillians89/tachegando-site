@@ -11,6 +11,7 @@
     const HOUR = 3_600_000;
     const PRECO_CENTAVOS = 4990;
     const TRIAL_DIAS = 15;
+    const AVISO_VENCIMENTO_DIAS = 3;
     const AVISO_FINAL_HORAS = 48;   // 2 dias sem pagar: "em até 24h você perde o acesso"
     const BLOQUEIO_HORAS = 72;      // 3 dias: acesso pausado (entra, mas não usa)
 
@@ -26,14 +27,14 @@
         if (paidUntil > now) {
             const dias = Math.ceil((paidUntil - now) / DAY);
             if (sub.cancelAt) return out("ativo", { cancelando: true, dias, venceEm: paidUntil });
-            if (sub.method === "pix" && dias <= 3) return out("vencendo", { dias, venceEm: paidUntil });
+            if (sub.method === "pix" && dias <= AVISO_VENCIMENTO_DIAS) return out("vencendo", { dias, venceEm: paidUntil });
             return out("ativo", { dias, venceEm: paidUntil });
         }
         if (sub.cancelAt && paidUntil) return out("cancelado", { venceEm: paidUntil });
         const due = paidUntil || sub.trialEndsAt;
         if (now < due) {
             const dias = Math.ceil((due - now) / DAY);
-            return out(dias <= 3 ? "teste_acabando" : "teste", { dias, venceEm: due });
+            return out(dias <= AVISO_VENCIMENTO_DIAS ? "teste_acabando" : "teste", { dias, venceEm: due });
         }
         const horas = (now - due) / HOUR;
         const base = { atraso: true, venceEm: due, horasAtraso: horas, doTeste: !paidUntil };
@@ -207,7 +208,7 @@
     }
 
     window.TCAssinatura = {
-        PRECO_CENTAVOS, TRIAL_DIAS, AVISO_FINAL_HORAS, BLOQUEIO_HORAS, CARTAO_OK, CARTAO_RECUSADO,
+        PRECO_CENTAVOS, TRIAL_DIAS, AVISO_VENCIMENTO_DIAS, AVISO_FINAL_HORAS, BLOQUEIO_HORAS, CARTAO_OK, CARTAO_RECUSADO,
         brl, dia, estado, validarCartao, brandOf, luhn, cpfValido, mock,
         // Admin lê a assinatura de um vendedor (teste) sem abrir canal próprio.
         async ler(vendorId) { return window.tachegandoDemoData.read("assinatura:" + vendorId, null); },

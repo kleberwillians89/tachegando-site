@@ -86,6 +86,7 @@
             if (existing && existing.name === vendor.name && existing.symbol === vendor.symbol && existing.avatar === vendor.avatar) {
                 existing.marker.setLatLng(vendor.location);
                 existing.marker.getElement()?.classList.toggle('selecionado', Boolean(vendor.selected));
+                existing.marker.getElement()?.classList.toggle('em-movimento', vendor.moving === true);
                 continue;
             }
             existing?.marker.remove();
@@ -99,6 +100,7 @@
                 .on('click', () => state.onVendorClick(vendor.id))
                 .addTo(state.map);
             marker.getElement()?.classList.toggle('selecionado', Boolean(vendor.selected));
+            marker.getElement()?.classList.toggle('em-movimento', vendor.moving === true);
             state.vendorMarkers.set(vendor.id, { marker, name: vendor.name, symbol: vendor.symbol, avatar: vendor.avatar });
         }
     }

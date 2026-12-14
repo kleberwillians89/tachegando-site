@@ -135,6 +135,7 @@
             el("productFormTitle").textContent = product ? "Editar produto" : "Novo produto";
             if (product) {
                 el("productName").value = product.name;
+                el("productPrice").value = product.cents > 0 ? window.TCMoeda.entrada(product.cents) : "";
             }
             renderPhotos();
             status();
@@ -165,9 +166,7 @@
             const name = document.createElement("b");
             name.textContent = product.name;
             const info = document.createElement("small");
-            info.textContent = product.photos.length
-                ? product.photos.length + (product.photos.length > 1 ? " fotos" : " foto")
-                : "Sem foto";
+            info.textContent = product.cents > 0 ? window.TCMoeda.formatar(product.cents) : "Sem preço";
             body.append(name, info);
             const actions = document.createElement("div");
             actions.className = "icones";
@@ -274,9 +273,15 @@
                 if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
                 try {
                     const version = editorVersion;
+                    const price = el("productPrice").value.trim();
+                    const cents = price ? window.TCMoeda.centavos(price) : 0;
+                    if (cents === null || (price && cents <= 0) || cents > 100_000_000) {
+                        el("productPrice").focus();
+                        throw Error("Informe um preço entre R$ 0,01 e R$ 1.000.000,00.");
+                    }
                     const input = {
                         id: editing?.id, revision: editing?.revision,
-                        name: el("productName").value, photos: [...photos],
+                        name: el("productName").value, photos: [...photos], cents,
                     };
                     setBusy(true);
                     await api.saveProduct(token, input);

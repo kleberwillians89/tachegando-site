@@ -118,13 +118,43 @@ test("/app sem sessão mostra o login do app e não manda para o site", async ({
 
 const vendedorReal = extra => ({ ...base(), role: "vendor", me: { id: "u-vend", vendorId: "v-1", name: "Thauane", business: "Pães da Thauane" }, markers: [], convs: [], products: [], ...extra });
 
-test("conta real (vendedor): cobrança desligada no servidor, nada de assinatura na tela", async ({ context }) => {
+test("conta real (vendedor): sem cobrança, a conta segue ativa e sem vencimento informado", async ({ context }) => {
     const v = await abrirReal(context, vendedorReal({}));
     await aba(v, "perfil");
     await expect(v.locator("#profileSub")).toBeHidden();
     await expect(v.locator("#faixaAssinatura")).toBeHidden();
     await expect(v.locator("#profileSim")).toBeHidden();
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "true");
+    await expect(v.locator("#profileAccountRenewal")).toHaveText("Sem vencimento informado");
     expect((await v.chamadas()).some(x => x.name === "app_get_billing")).toBe(true);
+    expect(v.erros).toEqual([]);
+});
+
+test("conta real (vendedor): data, avisos e contato para regularizar a mensalidade", async ({ context }) => {
+    const due = Date.now() + 45 * 3_600_000;
+    const dia = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo",
+    }).format(due);
+    const noticeId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    const v = await abrirReal(context, vendedorReal({
+        billing: { live: true, trialEndsAt: Date.now() - 86_400_000, paidUntil: due, method: "card", cancelAt: null, payments: [] },
+        notices: [{ id: noticeId, kind: "call", title: "Novo chamado", text: "Pedido de parada.", go: "chamados", at: new Date().toISOString(), read: false }],
+    }));
+    await aba(v, "perfil");
+    await expect(v.locator("#profileAccountStatus")).toHaveText("Ativa");
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "true");
+    await expect(v.locator("#profileAccountRenewal")).toHaveText("Vence em " + dia + " · Faltam 2 dias");
+    await aba(v, "mapa");
+    await v.locator("#topBell").click();
+    const reminder = v.getByRole("link", { name: /Sua mensalidade vence em 2 dias/ });
+    await expect(reminder).toContainText("Vencimento em " + dia);
+    await expect(reminder).toContainText("Falar com o suporte pelo WhatsApp");
+    await expect(reminder).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+    await v.locator("#sheet").getByRole("button", { name: "Fechar", exact: true }).click();
+    await expect.poll(async () => (await v.chamadas()).filter(x => x.name === "tc_web_notices" && x.args.p_action === "read").at(-1)?.args.p_ids).toEqual([noticeId]);
+    await v.reload();
+    await v.locator("#topBell").click();
+    await expect(reminder).toHaveAttribute("data-nova", "false");
     expect(v.erros).toEqual([]);
 });
 

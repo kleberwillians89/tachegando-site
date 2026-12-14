@@ -1,4 +1,8 @@
 set -eu
+# Os links do site abrem o app no domínio autorizado para o Google Maps.
+for page in novo/*.html; do
+  sed -i 's#href="/app/#href="https://app.tachegandoapp.com.br/app/#g' "$page"
+done
 # /homologacao: versão de teste, com os perfis de teste (vendedor, cliente e Super Admin).
 # O modo de teste é local ao navegador e não usa dados reais.
 mkdir -p novo/homologacao && cp homologacao-web/homologacao/* novo/homologacao/ && cp homologacao-web/carregamento.css novo/
@@ -17,3 +21,16 @@ rm -f novo/app/design-system.html
 BUILD="${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}"
 BUILD="$(printf %s "$BUILD" | cut -c1-12)"
 sed -i "s#__BUILD__#$BUILD#" novo/homologacao/sw.js novo/app/sw.js
+
+# Credenciais públicas do mapa web, restritas por domínio no Google Cloud.
+node -e '
+  const fs = require("node:fs");
+  const config = {
+    key: process.env.GOOGLE_MAPS_BROWSER_KEY || "",
+    mapId: process.env.GOOGLE_MAPS_MAP_ID || ""
+  };
+  for (const root of ["novo/app", "novo/homologacao"]) {
+    fs.writeFileSync(root + "/google-maps-config.js",
+      "window.tachegandoGoogleMaps = " + JSON.stringify(config) + ";\n");
+  }
+'

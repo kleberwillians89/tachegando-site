@@ -19,12 +19,12 @@
         { id: "brasil", titulo: "Brasil todo", texto: "Atendo por telefone ou internet, de qualquer lugar." },
     ];
     const PERFIS = {
-        vendor: { icone: "i-bike", cor: "brand", titulo: "Quero vender",
-            texto: "Você vende andando pela rua, a pé, de bike, moto, carro ou carrinho? Mostre por onde passa e receba pedidos de parada." },
-        consumer: { icone: "i-mapa", cor: "ink", titulo: "Quero comprar",
-            texto: "Veja quem está vendendo perto de você e peça pra passar aí. É de graça." },
+        vendor: { icone: "i-bike", cor: "brand", titulo: "Vendedor",
+            texto: "Eu vendo produtos." },
+        consumer: { icone: "i-mapa", cor: "ink", titulo: "Comprador",
+            texto: "Quero receber um vendedor na minha casa." },
         support: { icone: "i-predio", cor: "grafite", titulo: "Rede de Apoio",
-            texto: "Para empresas com CNPJ e endereço fixo (escritório, oficina, loja) que querem ajudar quem vende na rua. Não é para quem vende. A equipe confere antes de liberar." },
+            texto: "Quero ajudar os vendedores a crescer." },
     };
     const PARAM_PERFIL = { vender: "vendor", comprar: "consumer", apoio: "support" };
 
@@ -88,7 +88,7 @@
         try { return JSON.parse(localStorage.getItem(chaveRascunho())); } catch { return null; }
     }
     function guardar() {
-        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados })); } catch { /* sem armazenamento */ }
+        try { localStorage.setItem(chaveRascunho(), JSON.stringify({ kind, i: indice, dados: { ...dados, documento: undefined, cpfResponsavel: undefined } })); } catch { /* sem armazenamento */ }
     }
     function limparRascunho() {
         try { localStorage.removeItem(chaveRascunho()); } catch { /* ignora */ }
@@ -168,6 +168,67 @@
             navigator.geolocation.getCurrentPosition(() => resolve(), () => resolve(), { timeout: 8000, maximumAge: 60000 });
         });
     }
+
+    const limparDocumento = (tipo, valor) => tipo === "pj"
+        ? String(valor ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+        : digitos(valor);
+
+    function documentoValido(tipo, valor) {
+        const doc = limparDocumento(tipo, valor);
+        const formato = tipo === "pf" ? /^\d{11}$/ : /^[A-Z0-9]{12}\d{2}$/;
+        if (!formato.test(doc) || /^(\d)\1+$/.test(doc)) return false;
+        const base = doc.length - 2;
+        for (const n of [base, base + 1]) {
+            let soma = 0;
+            for (let i = 0; i < n; i++) {
+                const peso = tipo === "pf" ? n + 1 - i : (n - 1 - i) % 8 + 2;
+                soma += (doc.charCodeAt(i) - 48) * peso;
+            }
+            const resto = soma % 11;
+            if (Number(doc[n]) !== (resto < 2 ? 0 : 11 - resto)) return false;
+        }
+        return true;
+    }
+
+    const passoDocumento = () => ({
+        id: "documento", titulo: "Como você vende?",
+        lede: "Escolha pessoa física se você vende usando CPF, ou pessoa jurídica se usa CNPJ.",
+        montar: () => {
+            const opcoes = h("select", { id: "onbTipoPessoa" },
+                h("option", { value: "" }, "Selecione"),
+                h("option", { value: "pf" }, "Pessoa física (CPF)"),
+                h("option", { value: "pj" }, "Pessoa jurídica (CNPJ)"));
+            opcoes.value = dados.tipoPessoa ?? "";
+            const campoDoc = campo({ id: "onbDocumento", rotulo: "CPF", chave: "documento",
+                extra: { maxlength: 22, autocomplete: "off", autocapitalize: "characters" } });
+            const input = campoDoc.querySelector("input");
+            function configurar() {
+                const tipo = opcoes.value;
+                campoDoc.hidden = !tipo;
+                campoDoc.querySelector("span").textContent = tipo === "pj" ? "CNPJ" : "CPF";
+                input.inputMode = tipo === "pj" ? "text" : "numeric";
+            }
+            opcoes.addEventListener("change", () => {
+                dados.tipoPessoa = opcoes.value;
+                dados.documento = input.value = "";
+                limparErros();
+                configurar();
+            });
+            configurar();
+            return [
+                h("label", { class: "campo", for: "onbTipoPessoa" }, "Tipo de pessoa", opcoes,
+                    h("span", { class: "campo-erro", id: "onbTipoPessoaErro", role: "alert", hidden: true })),
+                campoDoc,
+            ];
+        },
+        validar: () => {
+            if (!["pf", "pj"].includes(dados.tipoPessoa)) return { id: "onbTipoPessoa", texto: "Escolha pessoa física ou jurídica." };
+            if (!documentoValido(dados.tipoPessoa, dados.documento)) return {
+                id: "onbDocumento", texto: dados.tipoPessoa === "pj" ? "Confira o CNPJ informado." : "Confira o CPF informado.",
+            };
+            return null;
+        },
+    });
 
     const passoNegocio = () => ({
         id: "negocio", titulo: "Seu negócio", lede: "O nome e o tipo do que você vende. O cliente vê isso no mapa.",
@@ -250,18 +311,42 @@
     });
 
     // Rede de Apoio
+    function camposDocumentoApoio() {
+        const tipo = h("select", { id: "onbTipoApoio" },
+            h("option", { value: "pf" }, "Pessoa física (CPF)"),
+            h("option", { value: "pj" }, "Pessoa jurídica (CNPJ)"));
+        dados.tipoApoio ??= "pj";
+        tipo.value = dados.tipoApoio;
+        const cpf = campo({ id: "onbCpfResponsavel", rotulo: "CPF", chave: "cpfResponsavel",
+            extra: { inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00" } });
+        const cnpj = campo({ id: "onbCnpj", rotulo: "CNPJ", chave: "cnpj", mascara: mascaraCnpj,
+            extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } });
+        function mostrar() {
+            cpf.hidden = tipo.value !== "pf";
+            cnpj.hidden = tipo.value !== "pj";
+        }
+        tipo.addEventListener("change", () => {
+            dados.tipoApoio = tipo.value;
+            limparErros();
+            mostrar();
+        });
+        mostrar();
+        return [h("label", { class: "campo", for: "onbTipoApoio" }, "Como você vai se cadastrar?", tipo), cpf, cnpj];
+    }
+
     const passoEmpresa = () => ({
-        id: "empresa", titulo: "Sobre a sua empresa", lede: "A equipe usa esses dados para conferir que a empresa existe.",
+        id: "empresa", titulo: "Sobre sua atividade", lede: "A equipe usa esses dados para verificar seu cadastro.",
         montar: () => [
-            campo({ id: "onbEmpresa", rotulo: "Nome da empresa", chave: "empresa", extra: { maxlength: 100, autocomplete: "organization", placeholder: "Ex.: Silva Contabilidade" } }),
-            campo({ id: "onbCnpj", rotulo: "CNPJ", chave: "cnpj", mascara: mascaraCnpj, extra: { inputmode: "numeric", autocomplete: "off", placeholder: "00.000.000/0000-00" } }),
-            campo({ id: "onbWhats", rotulo: "WhatsApp da empresa", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
+            campo({ id: "onbEmpresa", rotulo: "Nome do negócio ou nome profissional", chave: "empresa", extra: { maxlength: 100, autocomplete: "organization", placeholder: "Ex.: Silva Contabilidade" } }),
+            ...camposDocumentoApoio(),
+            campo({ id: "onbWhats", rotulo: "WhatsApp de contato", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
             campo({ id: "onbSite", rotulo: "Site ou rede social (opcional)", chave: "site", dica: "Ajuda a equipe a conferir.", extra: { maxlength: 200, inputmode: "url", autocapitalize: "none", placeholder: "Ex.: www.suaempresa.com.br" } }),
             campo({ id: "onbNome", rotulo: "Seu nome", chave: "nome", dica: "Quem a equipe pode chamar para conferir.", extra: { autocomplete: "name", maxlength: 60 } }),
         ],
         validar: () => {
-            if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Falta o nome da empresa." };
-            if (!(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
+            if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Informe o nome do negócio ou o nome profissional." };
+            if (dados.tipoApoio === "pj" && !(ctx.cnpjLivre ? digitos(dados.cnpj).length === 14 : cnpjOk(dados.cnpj))) return { id: "onbCnpj", texto: "Esse CNPJ não bateu. Confira os 14 números." };
+            if (dados.tipoApoio === "pf" && !documentoValido("pf", dados.cpfResponsavel)) return { id: "onbCpfResponsavel", texto: "Confira o CPF do responsável." };
             if (!telefoneOk(dados.whatsapp)) return { id: "onbWhats", texto: "Falta o WhatsApp, com DDD." };
             if (limpo(dados.nome).length < 2) return { id: "onbNome", texto: "Escreva o seu nome." };
             return null;
@@ -269,7 +354,7 @@
     });
 
     const passoAreas = () => ({
-        id: "areas", titulo: "Com o que você trabalha?", lede: "Escolha a área principal da sua empresa.",
+        id: "areas", titulo: "Com o que você trabalha?", lede: "Escolha sua principal área de atuação.",
         montar: () => {
             const caixa = h("div", { class: "onb-chips", id: "onbAreas", role: "radiogroup", "aria-label": "Área de atuação" }, h("p", { class: "onb-nota", text: "Carregando…" }));
             (async () => {
@@ -292,7 +377,7 @@
     });
 
     const passoEndereco = () => ({
-        id: "endereco", titulo: "Onde fica a empresa?", lede: "É daqui que a gente mede a distância até o vendedor.",
+        id: "endereco", titulo: "Onde você atende?", lede: "É daqui que a gente mede a distância até o vendedor.",
         montar: () => {
             const nota = h("p", { class: "onb-nota", id: "onbPinNota", role: "status" });
             const caixaMapa = h("div", { class: "onb-mapa", id: "onbMapa" });
@@ -300,8 +385,8 @@
             queueMicrotask(() => {
                 mapaCtx = { caixa: caixaMapa, nota };
                 ligarEndereco();
-                if (dados.pinOk) revelarMapa();
-                else nota.textContent = "Toque em “Usar minha localização” e o mapa aparece pra você confirmar o ponto.";
+                if (dados.pinOk) colocarPino(dados.lat, dados.lng);
+                else nota.textContent = "Digite o CEP para encontrar o endereço no mapa.";
             });
             return [
                 campo({ id: "onbCep", rotulo: "CEP", chave: "cep", mascara: mascaraCep, extra: { inputmode: "numeric", autocomplete: "postal-code", placeholder: "00000-000" } }),
@@ -321,7 +406,7 @@
             if (!limpo(dados.numero)) return { id: "onbNumero", texto: "Falta o número. Se não tem, escreva S/N." };
             if (!/^[A-Z]{2}$/.test(dados.uf ?? "")) return { id: "onbUf", texto: "Use a sigla do estado, tipo SP." };
             if (limpo(dados.cidade).length < 2) return { id: "onbCidade", texto: "Falta a cidade." };
-            if (!dados.pinOk) return { id: "onbMapa", texto: "Toque em “Usar minha localização” e confirme o ponto no mapa." };
+            if (!dados.pinOk) return { id: "onbMapa", texto: "Confira o endereço no mapa ou toque em “Usar minha localização”." };
             return null;
         },
         depois: () => { dados.endereco = limpo(dados.rua) + ", " + limpo(dados.numero) + (dados.bairro ? " - " + dados.bairro : ""); },
@@ -336,7 +421,7 @@
                     for (const botao of el("onbRaios").children) botao.setAttribute("aria-checked", String(botao === evento.currentTarget));
                 }, "radio")));
             const painel = h("div", { class: "onb-raios", id: "onbRaiosPainel", hidden: dados.alcance !== "km" },
-                h("p", { class: "onb-raios-tit", text: "Até quantos km da empresa?" }), raios);
+                h("p", { class: "onb-raios-tit", text: "Até quantos km do seu endereço?" }), raios);
             const marcar = id => {
                 for (const outro of el("onbAlcance").querySelectorAll(".onb-opcao")) outro.setAttribute("aria-checked", String(outro.dataset.alcance === id));
                 el("onbAlcance").querySelector(".onb-opcao-km").classList.toggle("aberto", id === "km");
@@ -367,15 +452,15 @@
     });
 
     const passoRevisao = () => ({
-        id: "revisao", titulo: "Tudo certo?", lede: "Confira antes de enviar. A equipe vai verificar sua empresa e avisa você.", rotulo: "Enviar para verificação",
+        id: "revisao", titulo: "Tudo certo?", lede: "Confira antes de enviar. A equipe vai verificar seu cadastro e avisar você.", rotulo: "Enviar para verificação",
         montar: () => {
             const alcance = ALCANCES.find(item => item.id === dados.alcance);
             const nomes = (areasCache ?? []).filter(area => dados.areas.includes(area.slug)).map(area => area.label);
             const linha = (rotulo, valor, passo) => h("div", {}, h("dt", { text: rotulo }), h("dd", { text: valor }),
                 h("button", { type: "button", onclick: () => irPara(passo) }, "Editar"));
             return [h("dl", { class: "onb-resumo" },
-                linha("Empresa", limpo(dados.empresa), 0),
-                linha("CNPJ", mascaraCnpj(dados.cnpj), 0),
+                linha("Nome profissional ou negócio", limpo(dados.empresa), 0),
+                dados.tipoApoio === "pf" ? linha("CPF", "Final " + digitos(dados.cpfResponsavel).slice(-2), 0) : linha("CNPJ", mascaraCnpj(dados.cnpj), 0),
                 linha("WhatsApp", dados.whatsapp, 0),
                 linha("Área", nomes.join(", ") || "—", 1),
                 linha("Endereço", dados.endereco + ", " + limpo(dados.cidade) + "/" + dados.uf, 2),
@@ -386,54 +471,54 @@
 
     const FLUXOS = {
         consumer: () => [passoNome("Como podemos te chamar?", "Esse nome aparece para os vendedores quando você chamar um."), passoLocalizacao()],
-        vendor: () => [passoNome("Como você se chama?", "Seu nome, pra gente saber com quem fala."), passoNegocio(), passoProdutos()],
+        vendor: () => [passoNome("Como você se chama?", "Seu nome, pra gente saber com quem fala."), passoNegocio(), passoDocumento(), passoProdutos()],
         support: () => [passoEmpresa(), passoAreas(), passoEndereco(), passoAtendimento(), passoRevisao()],
     };
 
     // ---------- mapa do endereço (Rede de Apoio) ----------
-    const CENTRO_PADRAO = [-14.235, -51.925];
-    function pino() {
-        return window.L.divIcon({ className: "onb-pin", html: '<svg viewBox="0 0 24 24"><use href="#i-pino"/></svg>', iconSize: [38, 38], iconAnchor: [19, 36] });
-    }
-    function colocarPino(lat, lng, { zoom = 17, texto = "Ponto confirmado. Se precisar, arraste o pin." } = {}) {
+    let mapaCtx = null;
+    let buscaEndereco = 0;
+
+    function colocarPino(lat, lng, texto = "Ponto confirmado. Toque no mapa se precisar ajustar.") {
         dados.lat = lat;
         dados.lng = lng;
         dados.pinOk = true;
+        revelarMapa();
         if (!mapa) return;
-        mapa.marcador.setOpacity(1);
-        mapa.marcador.setLatLng([lat, lng]);
-        mapa.mapa.setView([lat, lng], zoom);
-        mapa.nota.textContent = texto;
+        const ponto = [lat, lng];
+        mapa.update(mapaCtx.caixa, JSON.stringify({ user: ponto, vendors: [], route: [], locations: [], heatZones: [] }));
+        mapa.focus(mapaCtx.caixa, ponto);
+        mapaCtx.nota.textContent = texto;
     }
-    let mapaCtx = null;
     function revelarMapa() {
-        if (!mapaCtx || mapa) return;
+        if (!mapaCtx?.caixa.isConnected || mapa || !window.tachegandoMap) return;
         mapaCtx.caixa.hidden = false;
-        montarMapa(mapaCtx.caixa, mapaCtx.nota);
-    }
-    function montarMapa(caixa, nota) {
-        if (!window.L || !caixa.isConnected) { nota.textContent = "O mapa não carregou. Use “Usar minha localização”."; return; }
-        const telhas = document.querySelector('meta[name="tachegando-map-tiles"]')?.content;
-        const centro = dados.lat != null ? [dados.lat, dados.lng] : CENTRO_PADRAO;
-        const instancia = window.L.map(caixa, { zoomControl: true, attributionControl: true }).setView(centro, dados.lat != null ? 17 : 4);
-        if (telhas) window.L.tileLayer(telhas, { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(instancia);
-        const marcador = window.L.marker(centro, { draggable: true, icon: pino(), opacity: dados.lat != null ? 1 : 0 }).addTo(instancia);
-        mapa = { mapa: instancia, marcador, nota };
-        nota.textContent = dados.pinOk ? "Ponto confirmado. Se precisar, arraste o pin." : "Preencha o CEP e o número. O pin aparece aqui.";
-        marcador.on("dragend", () => { const p = marcador.getLatLng(); dados.lat = p.lat; dados.lng = p.lng; dados.pinOk = true; nota.textContent = "Ponto confirmado."; });
-        instancia.on("click", evento => colocarPino(evento.latlng.lat, evento.latlng.lng, { zoom: instancia.getZoom() }));
-        requestAnimationFrame(() => instancia.invalidateSize());
+        mapa = window.tachegandoMap;
+        mapa.mount(mapaCtx.caixa, (lat, lng) => {
+            ++buscaEndereco;
+            colocarPino(lat, lng);
+        }, () => {});
     }
     function destruirMapa() {
-        if (mapa) { mapa.mapa.remove(); mapa = null; }
+        ++buscaEndereco;
+        if (mapa && mapaCtx) mapa.release(mapaCtx.caixa);
+        mapa = null;
         mapaCtx = null;
     }
     function usarMinhaLocalizacao() {
         if (!navigator.geolocation) { erroRodape("Este aparelho não informa a localização."); return; }
-        if (mapaCtx) mapaCtx.nota.textContent = "Procurando você…";
+        if (!mapaCtx) return;
+        const busca = ++buscaEndereco;
+        mapaCtx.nota.textContent = "Procurando você…";
         navigator.geolocation.getCurrentPosition(
-            posicao => { revelarMapa(); colocarPino(posicao.coords.latitude, posicao.coords.longitude); },
-            () => { revelarMapa(); if (mapa) mapa.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar o ponto."; },
+            posicao => {
+                if (busca === buscaEndereco) colocarPino(posicao.coords.latitude, posicao.coords.longitude);
+            },
+            () => {
+                if (busca !== buscaEndereco) return;
+                revelarMapa();
+                mapaCtx.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar o ponto.";
+            },
             { enableHighAccuracy: true, timeout: 10000 });
     }
     async function buscar(url) {
@@ -442,40 +527,52 @@
         return resposta.json();
     }
     async function achaCep() {
+        const busca = ++buscaEndereco;
         const cep = digitos(dados.cep);
-        if (cep.length !== 8) return;
-        if (mapa) mapa.nota.textContent = "Procurando o CEP…";
+        dados.pinOk = false;
+        dados.bairro = "";
+        if (cep.length !== 8) { mapaCtx.nota.textContent = "Digite os 8 números do CEP."; return; }
+        mapaCtx.nota.textContent = "Procurando o CEP…";
         try {
             const dadosCep = await buscar("https://viacep.com.br/ws/" + cep + "/json/");
-            if (dadosCep.erro) { if (mapa) mapa.nota.textContent = "Não achamos esse CEP. Preencha o endereço."; return; }
-            const preenche = (id, chave, valor) => { if (valor && el(id)) { el(id).value = valor; dados[chave] = valor; } };
-            preenche("onbRua", "rua", dadosCep.logradouro);
-            preenche("onbCidade", "cidade", dadosCep.localidade);
-            preenche("onbUf", "uf", dadosCep.uf);
+            if (busca !== buscaEndereco) return;
+            if (dadosCep.erro) { mapaCtx.nota.textContent = "Não achamos esse CEP. Preencha o endereço."; return; }
+            for (const [id, chave, valor] of [["onbRua", "rua", dadosCep.logradouro], ["onbCidade", "cidade", dadosCep.localidade], ["onbUf", "uf", dadosCep.uf]]) {
+                el(id).value = dados[chave] = valor || "";
+            }
             dados.bairro = dadosCep.bairro || "";
-            el("onbNumero")?.focus();
             await achaNoMapa();
         } catch {
-            if (mapa) mapa.nota.textContent = "Não deu pra buscar o CEP agora. Preencha o endereço.";
+            if (busca === buscaEndereco) mapaCtx.nota.textContent = "Não deu pra buscar o CEP agora. Preencha o endereço.";
         }
     }
     async function achaNoMapa() {
-        if (!mapa || !limpo(dados.cidade) || !limpo(dados.rua)) return;
-        mapa.nota.textContent = "Procurando no mapa…";
-        const busca = [limpo(dados.rua) + (limpo(dados.numero) ? ", " + limpo(dados.numero) : ""), dados.bairro, limpo(dados.cidade), dados.uf, "Brasil"].filter(Boolean).join(", ");
-        try {
-            const achados = await buscar("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=" + encodeURIComponent(busca));
-            if (!mapa) return;
-            if (achados[0]) {
-                colocarPino(Number(achados[0].lat), Number(achados[0].lon), { texto: "Achamos aqui. Se não for o lugar certo, arraste o pin." });
-            } else mapa.nota.textContent = "Não achamos no mapa. Toque no lugar certo ou use sua localização.";
-        } catch {
-            if (mapa) mapa.nota.textContent = "Não deu pra achar no mapa. Toque no lugar certo ou use sua localização.";
+        const busca = ++buscaEndereco;
+        dados.pinOk = false;
+        if (!limpo(dados.cidade) || !limpo(dados.rua)) {
+            mapaCtx.nota.textContent = "Preencha a rua e a cidade para encontrar o ponto.";
+            return;
         }
+        mapaCtx.nota.textContent = "Procurando no mapa…";
+        const rua = [limpo(dados.rua), limpo(dados.numero)].filter(Boolean).join(", ");
+        const endereco = [rua, limpo(dados.cidade), dados.uf, "Brasil"].filter(Boolean).join(", ");
+        try {
+            const achados = await buscar("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=" + encodeURIComponent(endereco));
+            if (busca !== buscaEndereco) return;
+            if (achados[0]) {
+                colocarPino(Number(achados[0].lat), Number(achados[0].lon), "Endereço encontrado. Confira o ponto e toque no mapa se precisar ajustar.");
+                return;
+            }
+        } catch { /* O ponto ainda pode ser marcado no mapa. */ }
+        if (busca !== buscaEndereco) return;
+        revelarMapa();
+        mapaCtx.nota.textContent = "Não encontramos o endereço no mapa. Marque o ponto ou use sua localização.";
     }
     function ligarEndereco() {
-        el("onbCep")?.addEventListener("input", () => { if (digitos(el("onbCep").value).length === 8) achaCep(); });
-        el("onbNumero")?.addEventListener("change", achaNoMapa);
+        el("onbCep").addEventListener("input", achaCep);
+        for (const id of ["onbRua", "onbNumero", "onbUf", "onbCidade"]) {
+            el(id).addEventListener("change", achaNoMapa);
+        }
     }
 
     // ---------- navegação ----------
@@ -508,8 +605,7 @@
             h("span", { class: "onb-card-tx" }, h("b", { text: perfil.titulo }), h("span", { text: perfil.texto })),
             icone("i-seta")));
         trocarTela(h("div", { class: "onb-passo" },
-            h("h1", {}, "Como você vai usar o ", h("span", { class: "sublinhado", text: "Tá Chegando" }), "?"),
-            h("p", { class: "onb-lede", text: "Escolha o que combina com você." }),
+            h("h1", { text: "Como você quer usar o app?" }),
             h("div", { class: "onb-cards" }, cartoes),
             h("p", { class: "onb-rodape-nota", text: "Dá pra voltar e trocar até concluir." })), volta);
         el("onbRodape").hidden = true;
@@ -525,9 +621,9 @@
         trocarTela(h("div", { class: "onb-passo" },
             h("span", { class: "onb-selo" }, icone("i-predio")),
             h("h1", { text: "Você vende na rua?" }),
-            h("p", { class: "onb-lede", text: "A Rede de Apoio é só para empresas com endereço fixo, que ajudam quem vende. Se você vende andando pela rua, o seu lugar é em “Quero vender”." })));
+            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que ajudam quem vende. Se você vende andando pela rua, escolha “Vendedor”." })));
         el("onbRodape").hidden = false;
-        el("onbContinuar").textContent = "Sou uma empresa, continuar";
+        el("onbContinuar").textContent = "Continuar para o cadastro";
         el("onbContinuar").onclick = () => comecar("support");
         el("onbSecundario").hidden = false;
         el("onbSecundario").textContent = "Voltar";
@@ -544,7 +640,8 @@
         kind = id;
         passos = FLUXOS[id]();
         dados = { areas: [], produtos: [], ...sugestoes(), ...(nomeAtual ? { nome: nomeAtual } : {}), ...(rascunho?.kind === id ? rascunho.dados : {}), ...(ctx.preencher?.[id] ?? {}) };
-        irPara(posicao);
+        irPara(id === "vendor" && !dados.documento ? Math.min(posicao, 2)
+            : id === "support" && dados.tipoApoio === "pf" && !dados.cpfResponsavel ? 0 : posicao);
     }
 
     function irPara(posicao, volta = false) {
@@ -593,6 +690,8 @@
 
     function traduzir(erro) {
         const texto = String(erro?.message ?? "");
+        if (/CPF do responsável inválido/i.test(texto)) return "Confira o CPF informado.";
+        if (/CPF ou CNPJ inválido/i.test(texto)) return "Confira o CPF ou CNPJ informado.";
         if (/Invalid initial catalogue/i.test(texto)) return "Confira os produtos: de 1 a 30, sem nome repetido.";
         if (/Invalid business profile/i.test(texto)) return "Confira o nome do negócio e o que você vende.";
         if (/Confirmed account|confirmed/i.test(texto)) return "Confirme seu e-mail para continuar.";
@@ -604,9 +703,9 @@
     function payload() {
         const nome = limpo(dados.nome);
         if (kind === "consumer") return { name: nome };
-        if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean) };
+        if (kind === "vendor") return { name: nome, business_name: limpo(dados.negocio), category: dados.categoria, phone: limpo(dados.telefone) || null, products: dados.produtos.map(limpo).filter(Boolean), person_type: dados.tipoPessoa, document: limparDocumento(dados.tipoPessoa, dados.documento) };
         return {
-            name: nome, company_name: limpo(dados.empresa), cnpj: digitos(dados.cnpj), whatsapp: digitos(dados.whatsapp),
+            name: nome, company_name: limpo(dados.empresa), cnpj: dados.tipoApoio === "pj" ? digitos(dados.cnpj) : null, responsible_cpf: dados.tipoApoio === "pf" ? digitos(dados.cpfResponsavel) : null, whatsapp: digitos(dados.whatsapp),
             site: limpo(dados.site) || null, areas: dados.areas, cep: digitos(dados.cep), address: dados.endereco,
             city: limpo(dados.cidade), uf: dados.uf, lat: dados.lat, lng: dados.lng,
             scope: dados.alcance, radius_km: dados.alcance === "km" ? dados.raio : null,
@@ -659,7 +758,11 @@
         ctx = {
             ...opcoes,
             salvar: opcoes.salvar ?? (async (tipo, dadosEnvio) => {
-                const { data, error } = await cliente.rpc("app_onboarding", { p_kind: tipo, p_data: dadosEnvio });
+                const registrations = { vendor: "app_vendor_registration", support: "app_support_registration" };
+                const rpc = registrations[tipo];
+                const { data, error } = rpc
+                    ? await cliente.rpc(rpc, { p_data: dadosEnvio })
+                    : await cliente.rpc("app_onboarding", { p_kind: tipo, p_data: dadosEnvio });
                 if (error) throw error;
                 return data;
             }),

@@ -23,7 +23,7 @@
             }
             const product = {
                 id: input.id || crypto.randomUUID(),
-                name, photos,
+                name, photos, cents: input.cents ?? products[index]?.cents ?? 0,
                 revision: (products[index]?.revision ?? 0) + 1,
             };
             if (index < 0) products.push(product);

@@ -21,6 +21,12 @@
     let stopLocation;
     let stopAvisos;
     let stopAssinatura;
+    let stopVendorPix;
+    let stopSales;
+    let stopCredentials;
+    let motionAvailable = true;
+    let markersRequest = 0;
+    let markersApplied = 0;
     const searchingCopy = "Assim que um deles entrar na rota, aparece no mapa.";
     let unwatchPerfil;
     let markers = [];
@@ -28,6 +34,8 @@
     let disconnectChat;
     let sellerPosition;
     let sellerTrail = [];
+    let savedRoutePoint;
+    let demoSavedRoute;
     let disconnectCatalog;
     let disconnectAdmin;
     let stopAjuda;
@@ -83,11 +91,11 @@
 
         const args = name === "app_get_map_markers" ? { p_vendor_id: null } : body;
         const { data, error } = await accountClient.rpc(name, args);
-        return { ok: !error, json: async () => data };
+        return { ok: !error, missing: error?.code === "PGRST202", json: async () => data };
     }
 
     function drawSeller() {
-        draw(sellerPosition, clientPins, sellerTrail);
+        draw(savedRoutePoint ?? sellerPosition, savedRoutePoint ? [] : clientPins, sellerTrail);
     }
 
     // ---------- identidade (nome e foto do vendedor vêm do perfil editável) ----------
@@ -254,6 +262,13 @@
         el("dashboard").hidden = false;
         endBoot();
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
+        motionAvailable = true;
+        stopCredentials = window.TCCredenciais.start(accountClient, session.user);
+        if (isVendor) {
+            const seller = session;
+            const catalog = backend?.catalogo ?? api;
+            stopSales = window.TCVendas.start(accountClient, seller.user.id, () => catalog.listProducts(seller.access_token));
+        }
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
@@ -267,7 +282,7 @@
             window.TCTour?.botaoRever(details.role, tourId);
             window.TCTour?.iniciarSePendente(details.role, tourId);
         }
-        stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos);
+        stopAvisos = window.TCAvisos?.start(details.role, backend?.avisos, session.user.id);
         // Assinatura do vendedor. Perfis de teste: pagamento simulado. Contas reais: só aparece quando a cobrança está ligada
         // no servidor (billing_live, que se liga junto com o Mercado Pago); até lá backend.billing() devolve null e nada é mostrado.
         if (isVendor && !backend) stopAssinatura = window.TCAssinaturaUi?.start(session);
@@ -289,6 +304,7 @@
         applyIdentity();
         unwatchPerfil = perfil.watch(() => { applyIdentity(); });
         if (isVendor) { const ajudaOff = window.TCApoio?.ligarAjuda({ client: accountClient, demo: !accountClient, ler: browserPosition }); stopAjuda = ajudaOff; }
+        if (isVendor) stopVendorPix = window.TCVendedorPix.connect({ client: accountClient, userId: session.user.id });
         el("sellerControls").hidden = !isVendor;
         el("buyerControls").hidden = isVendor;
         setJourney("off");
@@ -446,16 +462,25 @@
 
     async function refreshMarkers() {
         const viewer = session;
-        const result = await rpc("app_get_map_markers").catch(() => ({ ok: false }));
-        if (viewer !== session) return;
+        const request = ++markersRequest;
+        const read = name => rpc(name).catch(() => ({ ok: false }));
+        let result;
+        if (accountClient && motionAvailable) {
+            result = await read("app_get_map_markers_with_motion");
+            if (viewer !== session) return;
+            if (result.missing) motionAvailable = false;
+        }
+        if (!result?.ok) result = await read("app_get_map_markers");
+        if (viewer !== session || request < markersApplied) return;
         const points = result.ok ? await result.json() : [];
         if (viewer !== session) return;
         const known = new Set(markers.map(marker => marker.id));
         const photos = await Promise.all(points.map(loadAvatar));
-        if (viewer !== session) return;
+        if (viewer !== session || request < markersApplied) return;
+        markersApplied = request;
         markers = points.map((point, index) => ({
             id: point.vendor_id, name: point.name, location: [point.latitude, point.longitude],
-            symbol: "#i-bike", avatar: photos[index], traveled: point.traveled,
+            symbol: "#i-bike", avatar: photos[index], traveled: point.traveled, moving: point.moving === true,
         }));
         // Mais perto primeiro quando a posição do cliente é conhecida.
         if (clientPosition) markers.sort((a, b) => metersBetween(clientPosition, a.location) - metersBetween(clientPosition, b.location));
@@ -499,17 +524,64 @@
         if (!ligar) { telaAcesa?.release().catch(() => {}); telaAcesa = null; return; }
         if (telaAcesa || !navigator.wakeLock || document.visibilityState !== "visible") return;
         try {
-            telaAcesa = await navigator.wakeLock.request("screen");
-            telaAcesa.addEventListener("release", () => { telaAcesa = null; });
+            const lock = await navigator.wakeLock.request("screen");
+            if (!movement || telaAcesa) { await lock.release(); return; }
+            telaAcesa = lock;
+            lock.addEventListener("release", () => { if (telaAcesa === lock) telaAcesa = null; });
         } catch { /* sem suporte ou bateria fraca: segue sem */ }
     }
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible" && el("sellerControls").dataset.state === "live") manterTelaAcesa(true);
+        if (document.visibilityState === "hidden") resetMapMotion();
     });
+
+    const salePanes = new Set(["vendor-sale", "vendor-pix-receive"]);
+    function resetMapMotion() {
+        const active = movement;
+        if (!active) return;
+        active.sample = null;
+        active.segment = null;
+        active.motionEpoch++;
+        publishMapMotion(active, false);
+    }
+    document.addEventListener("app:sheetopen", ({ detail }) => {
+        if (salePanes.has(detail.pane)) resetMapMotion();
+    });
+
+    function publishMapMotion(active, moving) {
+        if (!motionAvailable || (!moving && !active.lastMotion)) return;
+        active.lastMotion = moving;
+        const epoch = active.motionEpoch;
+        active.motionWrite = (active.motionWrite || Promise.resolve()).then(async () => {
+            if (movement !== active || (moving && epoch !== active.motionEpoch) || !motionAvailable) return;
+            const reply = await rpc("app_set_map_motion", { p_session_id: active.id, p_moving: moving });
+            if (movement === active && reply.missing) motionAvailable = false;
+        }).catch(() => {});
+    }
+
+    function detectMovement(active, sample) {
+        if (salePanes.has(shellApi().sheet.current) || document.visibilityState !== "visible") return false;
+        const previous = active.sample;
+        active.sample = sample;
+        if (!previous || sample.at - previous.at > 15_000 || sample.at <= previous.at || Math.max(sample.accuracy, previous.accuracy) > 40) {
+            active.segment = null;
+            return false;
+        }
+        const distance = metersBetween(previous.position, sample.position);
+        const speed = distance / ((sample.at - previous.at) / 1000);
+        const threshold = Math.max(4, Math.min(16, Math.max(sample.accuracy, previous.accuracy) * 0.6));
+        const segment = sample.position.map((value, index) => value - previous.position[index]);
+        const prior = active.segment;
+        const confirmed = distance >= threshold && speed >= 0.6 && speed <= 25 && sample.speed !== 0;
+        active.segment = confirmed ? segment : null;
+        return confirmed && (sample.speed >= 0.6 || Boolean(prior && (prior[0] * segment[0] + prior[1] * segment[1] > 0)));
+    }
 
     function setJourney(state) {
         manterTelaAcesa(state === "live");
         el("sellerControls").dataset.state = state;
+        el("sellerRouteHistory").hidden = state !== "off" || (!accountClient && !demoSavedRoute);
+        el("saleOnRoute").hidden = state !== "live";
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
         window.appShell.setContext("mapa", session?.user.user_metadata.role === "vendor"
@@ -538,19 +610,27 @@
         const previous = movement;
         movement = null;
         clearTimeout(previous?.timer);
+        manterTelaAcesa(false);
         el("startGps").disabled = true;
         el("stopGps").disabled = true;
         el("sellerControls").setAttribute("aria-busy", "false");
         el("sellerStatus").textContent = message;
         if (message !== "Compartilhamento desligado.") window.appShell.toast(message, true);
+        if (!accountClient && previous && sellerTrail.length) {
+            demoSavedRoute = { trail: sellerTrail, ended_at: new Date().toISOString() };
+        }
         sellerPosition = undefined;
-        sellerTrail = [];
         drawSeller();
         try {
             const opened = await previous?.opening;
             if (opened?.ok) {
                 const ended = await rpc("app_end_map_session", { p_session_id: previous.id });
                 if (!ended.ok) throw Error();
+                if (sellerTrail.length && !signingOut && message === "Compartilhamento desligado.") {
+                    savedRoutePoint = sellerTrail[0];
+                    drawSeller();
+                    el("sellerStatus").textContent = "Rota salva. Veja o trajeto em Rotas salvas.";
+                }
             }
         } catch {
             el("sellerStatus").textContent = "GPS parado neste aparelho. Não foi possível confirmar o encerramento no servidor.";
@@ -559,14 +639,16 @@
         }
     }
 
-    function browserPosition() {
+    function browserFix() {
         return new Promise((resolve, reject) => {
             if (!navigator.geolocation) {
                 reject(Error("O navegador não disponibilizou o GPS."));
                 return;
             }
             navigator.geolocation.getCurrentPosition(
-                ({ coords }) => resolve([coords.latitude, coords.longitude]),
+                ({ coords, timestamp }) => resolve({
+                    position: [coords.latitude, coords.longitude], accuracy: coords.accuracy, speed: coords.speed, at: timestamp,
+                }),
                 error => reject(Error(error.code === 1
                     ? "Localização bloqueada. Permita o acesso nas configurações deste site e toque em Iniciar GPS novamente."
                     : "Localização indisponível. Verifique o GPS e tente novamente.")),
@@ -574,13 +656,16 @@
             );
         });
     }
+    const browserPosition = () => browserFix().then(fix => fix.position);
 
     async function publishPosition(active, initialPosition) {
         if (movement !== active) return;
         try {
             if (document.visibilityState === "visible") {
-                const position = initialPosition ?? await browserPosition();
+                const sample = initialPosition ?? await browserFix();
                 if (movement !== active) return;
+                const { position } = sample;
+                const motionEpoch = active.motionEpoch;
                 const [latitude, longitude] = position;
                 const reply = await rpc("app_publish_map_position", {
                     p_session_id: active.id, p_latitude: latitude, p_longitude: longitude,
@@ -589,6 +674,7 @@
                 if (!reply.ok) throw Error("O compartilhamento foi encerrado. Inicie uma nova jornada.");
                 const traveled = await reply.json();
                 if (movement !== active) return;
+                if (motionEpoch === active.motionEpoch) publishMapMotion(active, detectMovement(active, sample));
                 sellerPosition = position;
                 if (accountClient) {
                     const last = sellerTrail.at(-1);
@@ -615,14 +701,17 @@
     async function startMovement() {
         if (movement || signingOut) return;
         if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
-        const active = { id: crypto.randomUUID() };
+        savedRoutePoint = undefined;
+        sellerTrail = [];
+        drawSeller();
+        const active = { id: crypto.randomUUID(), motionEpoch: 0 };
         movement = active;
         setMovementButtons(true);
         el("sellerControls").setAttribute("aria-busy", "true");
         setJourney("locating");
         el("sellerStatus").textContent = "Permita o acesso à localização se o navegador pedir.";
         try {
-            const position = await browserPosition();
+            const position = await browserFix();
             if (movement !== active) return;
             active.opening = rpc("app_begin_map_session", { p_session_id: active.id });
             const result = await active.opening;
@@ -640,6 +729,62 @@
     }
     // Acesso pausado por falta de pagamento: a rota para e o vendedor some do mapa dos clientes.
     document.addEventListener("tc:assinatura", event => { if (event.detail.bloqueado && movement) stopMovement(); });
+    async function openRouteHistory() {
+        const viewer = session;
+        const shell = window.appShell;
+        const list = el("sellerRouteHistoryList");
+        const status = el("sellerRouteHistoryStatus");
+        list.replaceChildren();
+        status.textContent = "Carregando…";
+        shell.sheet.open("route-history", "Rotas salvas");
+        try {
+            const reply = accountClient && await rpc("app_vendor_route_history");
+            if (reply && !reply.ok) throw Error();
+            const routes = reply ? await reply.json() : [demoSavedRoute].filter(Boolean);
+            if (session !== viewer || movement) return;
+            status.textContent = routes.length ? "" : "Nenhuma rota salva ainda.";
+            for (const route of routes) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "linha";
+                const label = document.createElement("span");
+                label.className = "linha-tx";
+                label.textContent = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
+                    .format(new Date(route.ended_at));
+                button.append(label, shell.icon("i-seta"));
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    try {
+                        let data = route.trail;
+                        if (!data) {
+                            const result = await rpc("app_vendor_route_points", { p_session_id: route.session_id });
+                            if (!result.ok) throw Error();
+                            data = await result.json();
+                        }
+                        if (session !== viewer || movement) return;
+                        if (!data.length) throw Error();
+                        shell.sheet.close("route-history");
+                        shell.sheet.afterClose(() => {
+                            if (session !== viewer || movement) return;
+                            sellerTrail = data;
+                            savedRoutePoint = data[0];
+                            drawSeller();
+                            mapAdapter.focus(map, savedRoutePoint);
+                            el("sellerStatus").textContent = "Rota salva de " + label.textContent + ".";
+                        });
+                    } catch {
+                        if (session === viewer) status.textContent = "Não foi possível abrir a rota. Tente novamente.";
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+                list.append(button);
+            }
+        } catch {
+            if (session === viewer) status.textContent = "Não foi possível carregar as rotas. Tente novamente.";
+        }
+    }
+    el("sellerRouteHistory").addEventListener("click", openRouteHistory);
     el("startGps").addEventListener("click", () => startMovement());
     el("stopGps").addEventListener("click", () => stopMovement());
     el("vendorChoice").addEventListener("click", () => followVendor());
@@ -807,6 +952,12 @@
         stopAvisos = undefined;
         stopAssinatura?.();
         stopAssinatura = undefined;
+        stopVendorPix?.();
+        stopVendorPix = undefined;
+        stopSales?.();
+        stopSales = undefined;
+        stopCredentials?.();
+        stopCredentials = undefined;
         unwatchPerfil?.();
         unwatchPerfil = undefined;
         disconnectCatalog?.();
@@ -838,6 +989,9 @@
         panelCount = 0;
         panelSignature = "";
         clientPosition = undefined;
+        sellerTrail = [];
+        savedRoutePoint = undefined;
+        demoSavedRoute = undefined;
         clientPins = [];
         markers = [];
         markersLoaded = false;
@@ -952,9 +1106,9 @@
     // Dados de exemplo por perfil: entra no cadastro já preenchido, só para passar pelo processo inteiro.
     const PREENCHIDO = {
         consumer: { nome: "Cliente de Teste" },
-        vendor: { nome: "Zé da Padaria", negocio: "Pão do Zé", categoria: "Pães", telefone: "(11) 91234-5678", produtos: ["Pão francês", "Pão de queijo", "Bolo de fubá"] },
+        vendor: { nome: "Zé da Padaria", tipoPessoa: "pf", documento: "52998224725", negocio: "Pão do Zé", categoria: "Pães", telefone: "(11) 91234-5678", produtos: ["Pão francês", "Pão de queijo", "Bolo de fubá"] },
         support: {
-            nome: "Ana Lima", empresa: "Contábil Exemplo", cnpj: "11.222.333/0001-81", whatsapp: "(11) 99999-0000", site: "contabilexemplo.com.br",
+            nome: "Ana Lima", cpfResponsavel: "529.982.247-25", empresa: "Contábil Exemplo", cnpj: "11.222.333/0001-81", whatsapp: "(11) 99999-0000", site: "contabilexemplo.com.br",
             areas: ["contabilidade"], cep: "01310-100", rua: "Avenida Paulista", numero: "1000", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP",
             endereco: "Avenida Paulista, 1000 - Bela Vista", lat: -23.5614, lng: -46.6559, pinOk: true, alcance: "brasil",
         },
