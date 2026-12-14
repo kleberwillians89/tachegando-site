@@ -12,12 +12,15 @@ const semSessao = extra => contaNova({ semSessao: true, ...extra });
 test("sem sessão: a tela de entrada é do app, não do site", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await expect(p).toHaveURL(/\/app\/$/);
-    await expect(p.locator("#acessoTitulo")).toHaveText("Que bom te ver de volta");
-    await expect(p.locator("#acessoGoogle")).toBeVisible();
-    await expect(p.locator("#acessoGoogle")).toBeDisabled();
-    await expect(p.locator(".acesso-embreve")).toHaveText("Em breve");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Entrar na sua conta");
+    // Google ainda desligado: o botão "Em breve" não aparece
+    await expect(p.locator("#acessoGoogle")).toBeHidden();
+    await expect(p.locator("#acessoVoltar")).toBeVisible();
     await expect(p.locator("#demoProfiles")).toBeHidden();
     await expect(p.locator("#acessoTermosLinha")).toBeHidden();
+    await p.click("#acessoVoltar");
+    await expect(p.locator("#acessoEscolha")).toBeVisible();
+    await expect(p.locator("#acessoConta")).toBeHidden();
     expect(p.erros).toEqual([]);
 });
 
@@ -38,11 +41,12 @@ test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async 
 test("criar conta: pede os termos, valida a senha e mostra 'Confira seu e-mail'", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await p.click("#acessoTroca");
-    await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Criar sua conta");
     await expect(p.locator("#acessoTermosLinha")).toBeVisible();
     await expect(p.locator("#acessoEsqueci")).toBeHidden();
     await p.fill("#acessoEmail", "maria@exemplo.com");
     await p.fill("#acessoSenha", "curta");
+    await expect(p.locator("#acessoDica")).toContainText("faltam 3");
     await p.click("#acessoEnviar");
     await expect(p.locator("#acessoMsg")).toContainText("pelo menos 8 caracteres");
     await p.fill("#acessoSenha", "senha-longa-123");
@@ -53,12 +57,14 @@ test("criar conta: pede os termos, valida a senha e mostra 'Confira seu e-mail'"
     await expect(p.getByRole("heading", { name: "Confira seu e-mail" })).toBeVisible();
     await expect(p.locator("#confirmeEmail")).toHaveText("maria@exemplo.com");
     await expect(p.locator("#confirmeReenviar")).toBeDisabled(); // espera 60 s antes de reenviar
+    await expect(p.locator("#confirmeReenviar")).toContainText("Reenviar em 0:");
+    await expect(p.locator("#confirmeAbrir")).toBeHidden(); // exemplo.com não tem caixa de entrada conhecida
     const chamada = (await p.chamadas()).find(x => x.name === "signUp");
     expect(chamada.args.email).toBe("maria@exemplo.com");
     expect(chamada.args.options.emailRedirectTo).toMatch(/\/app\/$/);
     expect(chamada.args.options.data.role).toBeUndefined(); // quem escolhe o perfil é a pessoa, dentro do app
     await p.click("#confirmeVoltar");
-    await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Criar sua conta");
     expect(p.erros).toEqual([]);
 });
 

@@ -333,3 +333,44 @@ body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] 
 #apoioDados { display: grid; gap: var(--s-3); }
 #apoioDados[hidden] { display: none; }
 .onb-nota-centro { text-align: center; }
+
+/* ---------- Entrar / Criar conta / Confira o e-mail (aprovado no canvas em 14/12) ---------- */
+.entrada-voltar { display: none; width: 44px; height: 44px; margin-left: calc(var(--s-2) * -1); margin-right: var(--s-2); border: 0; border-radius: 50%; background: rgba(255, 247, 239, 0.16); color: var(--tc-creme); place-items: center; cursor: pointer; flex: none; }
+.entrada-voltar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.entrada-voltar:focus-visible { outline: 3px solid var(--tc-creme); outline-offset: 2px; }
+.entrada-topo:has(.entrada-voltar) { justify-content: flex-start; }
+.entrada-topo .chip-teste { margin-left: auto; }
+.entrada-form-cab { display: none; }
+.entrada-form-cab h2 { font: 800 2.1rem/1.05 var(--font-display); color: var(--tc-creme) !important; }
+.entrada-form-cab p { margin-top: 6px !important; font: 600 1rem/1.4 var(--font-text); color: var(--tc-creme); }
+/* fora da escolha inicial: herói compacto com voltar, logo menor e o título do passo */
+.entrada:has(#acessoEscolha[hidden]) .entrada-voltar { display: grid; }
+.entrada:has(#acessoEscolha[hidden]) .entrada-logo img { height: 26px; }
+.entrada:has(#acessoEscolha[hidden]) .entrada-hero { padding-bottom: var(--s-8); }
+.entrada:has(#acessoEscolha[hidden]) .entrada-hero h1 { display: none; }
+.entrada:has(#acessoConta:not([hidden])) .entrada-form-cab { display: block; margin-top: var(--s-6); }
+.entrada:has(#acessoEscolha[hidden]) .entrada-folha { display: flex; flex-direction: column; gap: var(--s-3); margin-top: calc(var(--s-4) * -1); }
+#acessoConta:not([hidden]), #acessoConfirme:not([hidden]) { flex: 1; display: flex; flex-direction: column; gap: var(--s-3); }
+#acessoForm { flex: 1; display: flex; flex-direction: column; gap: var(--s-4); }
+#acessoEnviar { margin-top: auto; }
+/* Google ainda desligado: some o botão "Em breve" e o "ou" */
+.acesso-google-bloco:has(#acessoGoogle:disabled), .acesso-google-bloco:has(#acessoGoogle:disabled) + .acesso-ou { display: none; }
+/* ícone dentro do campo */
+.campo-ico { position: relative; display: block; }
+.campo-ico > svg { position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: var(--c-text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.campo .campo-ico input { padding-left: 46px; }
+.acesso-esqueci { align-self: flex-end; margin: -10px 0 0; padding: var(--s-2) 0; }
+.entrada .link-btn.forte { color: var(--c-ink); }
+.senha-regra { display: flex; align-items: center; gap: var(--s-2); margin-top: -6px !important; font: var(--t-footnote); color: var(--c-text-2); }
+.senha-regra svg { width: 18px; height: 18px; padding: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--c-text-3); fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.senha-regra[data-ok="true"] { color: var(--c-success-text, #1F5E43); }
+.senha-regra[data-ok="true"] svg { background: var(--c-success, #2F7D5B); box-shadow: none; stroke: #fff; }
+#acessoTermosLinha:not([hidden]) { margin-top: auto; }
+#acessoTermosLinha:not([hidden]) ~ #acessoEnviar { margin-top: 0; }
+.acesso-confirme .confirme-corpo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); text-align: center; }
+.acesso-confirme .confirme-ico { position: relative; width: 112px; height: 112px; margin-bottom: var(--s-2); }
+.acesso-confirme .confirme-ico svg { width: 56px; height: 56px; }
+.acesso-confirme .confirme-ico b { position: absolute; right: 2px; top: 4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--c-accent); color: var(--tc-grafite); font: 800 0.95rem/1 var(--font-text); box-shadow: 0 0 0 4px var(--c-bg); }
+.acesso-confirme .confirme-corpo h2 { font: 800 2rem/1.08 var(--font-display); }
+.acesso-confirme .confirme-corpo > p { max-width: 32ch; }
+#confirmeAbrir svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

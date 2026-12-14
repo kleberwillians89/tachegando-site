@@ -58,22 +58,37 @@
         modo = novo;
         const criar = novo === "criar";
         el("acessoConta").dataset.modo = novo;
-        el("acessoTitulo").textContent = criar ? "Crie sua conta" : "Que bom te ver de volta";
-        el("acessoSub").textContent = criar ? "Leva menos de 2 minutos." : "Entre para continuar.";
+        el("acessoTitulo").textContent = criar ? "Criar sua conta" : "Entrar na sua conta";
+        el("acessoSub").textContent = criar ? "É grátis e leva menos de um minuto." : "Use o e-mail e a senha que você cadastrou.";
         el("acessoEnviar").textContent = criar ? "Criar conta" : "Entrar";
         el("acessoSenha").autocomplete = criar ? "new-password" : "current-password";
         el("acessoSenha").placeholder = criar ? "Crie uma senha" : "Sua senha";
+        el("acessoSenha").closest(".campo").querySelector("span").textContent = criar ? "Crie uma senha" : "Senha";
         el("acessoDica").hidden = !criar;
+        pintarRegra();
         el("acessoTermosLinha").hidden = !criar;
         el("acessoEsqueci").hidden = criar;
         el("acessoTrocaTx").textContent = criar ? "Já tem conta?" : "Ainda não tem conta?";
         el("acessoTroca").textContent = criar ? "Entrar" : "Criar conta";
         msg("");
     }
+    // Regra da senha ao vivo no "criar conta": mostra quanto falta para 8 caracteres.
+    function pintarRegra() {
+        const falta = Math.max(0, 8 - el("acessoSenha").value.length);
+        el("acessoDica").dataset.ok = String(falta === 0);
+        el("acessoDicaTx").textContent = falta ? "Pelo menos 8 caracteres" + (el("acessoSenha").value ? " (falta" + (falta > 1 ? "m " : " ") + falta + ")" : "") : "Pelo menos 8 caracteres";
+    }
+    // "Abrir meu e-mail": só para provedores com caixa de entrada na web conhecida (no celular abre o app deles).
+    const CAIXAS = { "gmail.com": "https://mail.google.com/mail/u/0/#inbox", "googlemail.com": "https://mail.google.com/mail/u/0/#inbox",
+        "outlook.com": "https://outlook.live.com/mail/", "hotmail.com": "https://outlook.live.com/mail/", "live.com": "https://outlook.live.com/mail/",
+        "yahoo.com": "https://mail.yahoo.com/", "yahoo.com.br": "https://mail.yahoo.com/", "icloud.com": "https://www.icloud.com/mail", "uol.com.br": "https://email.uol.com.br/", "bol.com.br": "https://email.bol.uol.com.br/" };
     function mostrarConfirme(email) {
         el("acessoConta").hidden = true;
         el("acessoConfirme").hidden = false;
         el("confirmeEmail").textContent = email;
+        const caixa = CAIXAS[String(email).split("@")[1]?.toLowerCase()];
+        el("confirmeAbrir").hidden = !caixa;
+        if (caixa) el("confirmeAbrir").href = caixa;
         msg("", false, "confirmeMsg");
         esfriar(60);
     }
@@ -89,7 +104,7 @@
         const botao = el("confirmeReenviar");
         const pintar = () => {
             botao.disabled = cooldown > 0;
-            botao.textContent = cooldown > 0 ? "Reenviar e-mail (" + cooldown + " s)" : "Reenviar e-mail";
+            botao.textContent = cooldown > 0 ? "Reenviar em " + Math.floor(cooldown / 60) + ":" + String(cooldown % 60).padStart(2, "0") : "Reenviar e-mail";
         };
         pintar();
         cooldownTimer = setInterval(() => { cooldown -= 1; pintar(); if (cooldown <= 0) clearInterval(cooldownTimer); }, 1000);
@@ -286,6 +301,15 @@
     });
     el("acessoForm").addEventListener("submit", enviar);
     el("acessoTroca").addEventListener("click", () => mostrarModo(modo === "entrar" ? "criar" : "entrar"));
+    el("acessoSenha").addEventListener("input", pintarRegra);
+    // Voltar (no topo): do formulário para a escolha inicial; da confirmação do e-mail para o "criar conta".
+    el("acessoVoltar").addEventListener("click", () => {
+        if (!el("acessoConfirme").hidden) { voltarDoConfirme(); return; }
+        if (busy) return;
+        el("acessoConta").hidden = true;
+        el("acessoEscolha").hidden = false;
+        msg("");
+    });
     el("acessoEsqueci").addEventListener("click", esqueci);
     el("acessoGoogle").addEventListener("click", entrarComGoogle);
     el("confirmeReenviar").addEventListener("click", reenviar);
