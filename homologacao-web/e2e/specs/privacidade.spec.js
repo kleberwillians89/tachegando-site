@@ -11,3 +11,11 @@ test("@desktop privacidade: sem trechos pendentes, WhatsApp clicável no item 9 
         await expect(page.locator(href)).toHaveCount(1);
     }
 });
+
+test("@desktop termos: sem trechos pendentes nem menção a revisão jurídica, com WhatsApp clicável", async ({ page }) => {
+    await page.goto("/termos.html");
+    await expect(page.locator("mark")).toHaveCount(0);
+    await expect(page.locator(".rascunho")).toHaveCount(0);
+    expect(await page.locator("main").innerText()).not.toMatch(/jurídic/i);
+    await expect(page.locator("main a[href^='https://wa.me/5511919208046']")).toHaveText("(11) 91920-8046");
+});
