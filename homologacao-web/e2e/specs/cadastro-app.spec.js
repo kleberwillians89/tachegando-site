@@ -178,7 +178,7 @@ test("erro do servidor aparece em português e dá para tentar de novo", async (
 test("sair do cadastro volta para a entrada", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await p.click("#onbSair");
-    await expect(p.locator("#acessoForm")).toBeVisible();
+    await expect(p.locator("#acessoEscolha")).toBeVisible();
     await expect(p.locator("#onboarding")).toBeHidden();
 });
 
@@ -248,7 +248,7 @@ test("vendedor: botão Ajuda escolhe a área e abre o WhatsApp da empresa mais p
     await p.click("#topAjuda");
     await expect(p.getByRole("heading", { name: "Você precisa de ajuda com o quê?" })).toBeVisible();
     await p.getByRole("button", { name: "Contabilidade" }).click();
-    await expect(p.getByRole("heading", { name: "Mais perto de você" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Quem pode ajudar" })).toBeVisible();
     await expect(p.getByText("a 2,3 km")).toBeVisible();
     const href = await p.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href");
     expect(href).toBe("https://wa.me/5511999990000?text=" + encodeURIComponent("Oi! Vi vocês no Tá Chegando e preciso de ajuda com contabilidade."));

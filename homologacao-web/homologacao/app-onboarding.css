@@ -308,8 +308,8 @@ section[data-view="empresa"] .secao-titulo { margin: var(--s-4) 0 calc(var(--s-1
   .apoio-chave, .apoio-emp, .apoio-previa, .apoio-bloco, .apoio-como { border: 1px solid CanvasText; }
   .apoio-chave[data-on="1"] .apoio-trilho { background: Highlight; }
 }
-.topbar-ajuda { margin-left: auto; margin-right: var(--s-2, 8px); min-height: 44px; padding: 0 var(--s-4, 16px); gap: 6px; }
-.topbar-ajuda svg { width: 20px; height: 20px; }
+/* Ajuda segue o padrão do sino: botão redondo, liso na barra fixa e em vidro sobre o mapa */
+.topbar-ajuda { margin-left: auto; margin-right: var(--s-1, 4px); }
 .shell[data-view="perfil"] .topbar-ajuda, .shell[data-view="conversa"] .topbar-ajuda { display: none; }
 #demoOnboarding { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-separator); }
 .acesso-google-bloco { position: relative; }

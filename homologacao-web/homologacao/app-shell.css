@@ -16,6 +16,8 @@ body.app {
 }
 /* dentro do app, o fundo da página é o mesmo das telas: a barra de status (relógio, bateria) fica da mesma cor */
 body.app:has(#dashboard:not([hidden])) { background: var(--c-bg-2); }
+/* tela de entrada: herói tomate até o topo, sem faixa escura atrás do relógio */
+body.app:has(#login:not([hidden])) { background: var(--tc-tomate-500); }
 body.app h1, body.app h2, body.app h3 { margin: 0; color: var(--c-ink); }
 body.app p { margin: 0; }
 img { max-width: 100%; display: block; }
@@ -107,13 +109,23 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
   pointer-events: none;
 }
 .topbar > * { pointer-events: auto; }
-/* nas telas de conteúdo, o que rola por baixo some num esmaecido (efeito de borda de rolagem) */
-.topbar::before {
-  content: ""; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, var(--c-bg-2) 55%, color-mix(in srgb, var(--c-bg-2) 0%, transparent));
+/* Barra do topo, duas formas (mesma regra do computador):
+ *  - telas de fundo normal: barra fixa e lisa, cor sólida da tela, filete embaixo, sem vidro nem degradê;
+ *  - telas com conteúdo por baixo (o mapa): peças flutuantes em vidro. */
+.topbar { background: var(--c-bg-2); box-shadow: 0 1px 0 var(--c-separator); pointer-events: auto; }
+.topbar::before { display: none; }
+.topbar .vidro { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 0; }
+.topbar .topbar-sino .badge { box-shadow: 0 0 0 2px var(--c-bg-2); }
+/* barra lisa: Ajuda e sino ficam juntos (o espaçamento largo só faz sentido nas peças flutuantes) */
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-sino { width: 44px; height: 44px; margin-top: 4px; }
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-ajuda { margin-right: calc(var(--s-3) * -1 + 2px); }
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-sino .badge { top: -1px; right: -1px; }
+.shell[data-view="mapa"] .topbar { background: none; box-shadow: none; pointer-events: none; }
+.shell[data-view="mapa"] .topbar .vidro {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--glass-shadow), var(--glass-highlight); border: 1px solid var(--glass-border);
 }
-.shell[data-view="mapa"] .topbar::before { display: none; }
-.topbar .vidro { background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+.shell[data-view="mapa"] .topbar .topbar-sino .badge { box-shadow: 0 0 0 2px var(--c-bg); }
 /* Perfil: sem barra do topo (o cabeçalho do perfil já identifica a tela) */
 .shell[data-view="perfil"]:not([data-pushed]) .topbar { height: var(--sa-t); padding: 0; }
 .shell[data-view="perfil"]:not([data-pushed]) .topbar > * { display: none; }
