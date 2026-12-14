@@ -198,7 +198,6 @@
 .tour-pontos span.on { width: 22px; background: var(--c-brand); }
 .tour-check { width: 56px; height: 56px; border-radius: 50%; background: var(--c-success-soft); color: var(--c-success-text); display: grid; place-items: center; }
 .tour-check svg { width: 28px; height: 28px; }
-#reverTour { margin: var(--s-4, 16px); }
 @keyframes tour-sobe { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .tour-cartao { animation: none; } .tour-foco { transition: none; } }
 
