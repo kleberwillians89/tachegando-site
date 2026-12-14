@@ -1,7 +1,9 @@
 (() => {
     const fallback = window.tachegandoMap;
     const settings = window.tachegandoGoogleMaps;
-    if (location.hostname !== 'app.tachegandoapp.com.br' || !settings?.key || !settings.mapId) return;
+    // A chave é restrita por domínio no Google Cloud: só estes endereços usam o Google; os demais ficam com o mapa reserva.
+    const dominios = ['app.tachegandoapp.com.br', 'tachegando-teste.vercel.app'];
+    if (!dominios.includes(location.hostname) || !settings?.key || !settings.mapId) return;
 
     const instances = new WeakMap();
     const point = ([lat, lng]) => ({ lat, lng });
