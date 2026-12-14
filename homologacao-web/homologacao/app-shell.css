@@ -588,6 +588,14 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
 }
 :root[data-desk] .folha.aberta .folha-painel { transform: none; }
+/* confirmação (sair, apagar…) é uma pergunta de sim ou não: no computador vira diálogo centralizado, não painel lateral */
+:root[data-desk] .folha[data-pane="confirm"] .folha-painel {
+  left: 50%; right: auto; top: 50%; bottom: auto; width: min(400px, 92vw); border-radius: var(--r-xl);
+  transform: translate(-50%, -46%) scale(0.97); opacity: 0; box-shadow: 0 24px 60px rgba(23, 63, 60, 0.3);
+  transition: transform var(--d-base) var(--ease-out), opacity var(--d-base) ease;
+}
+:root[data-desk] .folha[data-pane="confirm"].aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
+:root[data-desk] .folha[data-pane="confirm"] .folha-corpo { padding-bottom: var(--s-5); }
 :root[data-desk] .folha-alca { display: none; }
 :root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
 /* tablet (768–1099 px): menu sempre recolhido, margens menores, colunas empilhadas */

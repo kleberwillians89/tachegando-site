@@ -509,6 +509,7 @@
             hideToast();
             const wasOpen = pane !== null;
             pane = name;
+            root.dataset.pane = name;
             el("sheetTitle").textContent = title || "";
             for (const body of root.querySelectorAll("[data-pane]")) body.hidden = body.dataset.pane !== name;
             if (!wasOpen) {
