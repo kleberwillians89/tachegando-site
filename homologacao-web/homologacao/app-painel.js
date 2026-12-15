@@ -13,8 +13,8 @@
     const NS = "http://www.w3.org/2000/svg";
     const DIA = 86_400_000;
     const TOTAL = 180;
-    const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [TOTAL, "Tudo"]];
-    const TELAS = { inicio: "painelVisao", crescimento: "painelCrescimento", uso: "painelUso", rede: "painelRede", receita: "painelReceita" };
+    const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [TOTAL, "180 dias"]];
+    const TELAS = { inicio: "painelVisao", crescimento: "painelCrescimento", uso: "painelUso", rede: "painelRede", jornadas: "painelJornadas" };
     const PAPEIS = { vendedor: ["Vendedores", "var(--g1)"], cliente: ["Clientes", "var(--g2)"], empresa: ["Empresas de apoio", "var(--g3)"] };
     const KEY = "tc_admin_periodo";
 
@@ -84,7 +84,8 @@
     let atual = null;            // tela em exibição
     let csvAtual = null;
     let pendencias = { apoio: 0, suspensos: 0, atraso: 0 };
-    let receita;        // undefined = ainda carregando; null = cobrança desligada; assinaturas dos vendedores (só perfil de teste; conta real: cobrança ainda não ligada)
+    let journeyApi;
+    let journeyCache = new Map();
     let agora = null;   // números "agora" que a lista de usuários já tem (online, contas, assinantes)
     let ligado = false;
     let off = [];
@@ -388,7 +389,7 @@
             statTexto("Vendedores online", a.vendOnline + " de " + a.vendTotal, null, a.vendTotal ? (a.vendOnline / a.vendTotal) * 100 : 0),
             statTexto("Conectados agora", num(a.conectados), "vendedores e clientes"),
             statTexto("Contas", num(a.contas), num(a.clientes) + (a.clientes === 1 ? " cliente" : " clientes")),
-            a.assinantes != null ? statTexto("Assinantes", num(a.assinantes), num(a.teste) + " em teste · " + a.receita + "/mês") : statTexto("Assinaturas", "—", "Cobrança ainda não ligada"),
+            a.assinantes != null ? statTexto("Assinantes", num(a.assinantes), num(a.teste) + " em teste") : statTexto("Assinaturas", "—", "Cobrança ainda não ligada"),
         ] : ["Vendedores online", "Conectados agora", "Contas", "Assinantes"].map(r => statTexto(r, "—"));
         const taxaAtual = taxa(fatia(dados.respondidos), fatia(dados.chamados));
         c.append(
@@ -491,48 +492,78 @@
         raiz.replaceChildren(g);
         csvAtual = () => [["Tipo", "Nome", "Quantidade"], ...dados.cidades.map(x => ["Cidade", x.nome, x.n]), ...dados.categorias.map(x => ["Categoria", x.nome, x.n]), ...dados.areas.map(x => ["Área de apoio", x.nome, x.n])];
     }
-    // Receita: assinaturas dos vendedores. Sem série histórica (o servidor ainda não guarda); só a foto de agora.
-    function telaReceita(raiz) {
-        const g = grade();
-        if (!receita) {
-            const v = h("section", "graf-card painel-vazio");
-            v.append(h("h3", "", "A cobrança ainda não está ligada"),
-                h("p", "", "Quando a assinatura for ligada, aqui aparecem os assinantes, os testes grátis, os atrasos e quanto entra por mês."));
-            raiz.replaceChildren(v); csvAtual = null; return;
-        }
-        const c = receita.porCodigo, n = k => c[k] || 0, preco = receita.preco;
-        const brl = cents => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-        const pagantes = n("ativo") + n("vencendo"), teste = n("teste") + n("teste_acabando");
-        const atraso = n("atrasado") + n("ultimo_aviso") + n("bloqueado"), total = soma(Object.values(c));
-        g.append(kpis(
-            kpi("Receita mensal", brl(pagantes * preco), 0, null, { semDelta: true }),
-            kpi("Assinantes", num(pagantes), 0, null, { semDelta: true }),
-            kpi("Em teste grátis", num(teste), 0, null, { semDelta: true }),
-            kpi("Em atraso", num(atraso), 0, null, { semDelta: true })
-        ));
-        const situ = [["Assinantes", n("ativo")], ["Vencendo em breve", n("vencendo")], ["Em teste", n("teste")], ["Teste acabando", n("teste_acabando")],
-            ["Pagamento atrasado", n("atrasado") + n("ultimo_aviso")], ["Bloqueados por pagamento", n("bloqueado")], ["Cancelados", n("cancelado")]]
-            .filter(([, q]) => q).map(([nome, q]) => ({ nome, n: q }));
-        g.append(cartao("Situação das assinaturas", num(total) + (total === 1 ? " vendedor" : " vendedores") + " no total", situ.length ? ranking(situ, { total }) : h("p", "graf-nota", "Nenhum vendedor ainda."), 6));
-        const prog = h("div", "receita-projecao");
-        prog.append(statTexto("Entrando hoje", brl(pagantes * preco) + "/mês", pagantes + (pagantes === 1 ? " assinante" : " assinantes")),
-            statTexto("Se os testes virarem assinatura", brl((pagantes + teste) * preco) + "/mês", teste + (teste === 1 ? " teste em andamento" : " testes em andamento")),
-            h("p", "graf-nota", "Plano de " + brl(preco) + " por mês, 15 dias grátis. Conta feita sobre quem está pago agora; não conta atrasados nem cancelados."));
-        g.append(cartao("Quanto pode entrar", "Hoje e com os testes convertidos", prog, 6));
-        const lista = [...receita.lista].filter(x => x.quando).sort((a, b) => a.quando - b.quando).slice(0, 8);
-        const ul = h("ul", "pendencias");
-        for (const x of lista) {
-            const li = h("li", x.atraso ? "tem" : "");
-            const nome = h("span", "", x.nome);
-            const selo = h("span", "selo " + (x.tom || ""), x.rotulo);
-            const dt = h("b", "", (x.atraso ? "venceu " : "") + dm(new Date(x.quando)));
-            li.append(nome, selo, dt); ul.append(li);
-        }
-        g.append(cartao("Próximas datas", "Testes que acabam, renovações e atrasos, da mais próxima à mais distante", lista.length ? ul : h("p", "graf-nota", "Nenhuma data por vir."), 12));
-        raiz.replaceChildren(g);
-        csvAtual = () => [["Vendedor", "Situação", "Data"], ...receita.lista.map(x => [x.nome, x.rotulo, x.quando ? new Date(x.quando).toISOString().slice(0, 10) : ""])];
+    const journeyStages = {
+        vendor: [["account", "Conta criada", "Início do cadastro → conta"], ["catalog", "Primeiro produto", "Conta → catálogo"],
+            ["route_start", "Primeira rota iniciada", "Catálogo → rota"], ["route_end", "Primeira rota percorrida e encerrada", "Início → fim da mesma rota"],
+            ["received", "Primeiro recebimento confirmado", "Primeira rota → recebimento"], ["total", "Jornada completa", "Cadastro → recebimento"]],
+        consumer: [["account", "Conta criada", "Início do cadastro → conta"], ["nearby", "Ambulante exibido por perto", "Conta → ambulante"],
+            ["request", "Primeira solicitação", "Ambulante → solicitação"], ["arranged", "Primeiro atendimento confirmado", "Solicitação → atendimento"],
+            ["received", "Primeiro recebimento confirmado", "Atendimento → recebimento"], ["total", "Jornada completa", "Cadastro → recebimento"]],
+    };
+    function exemploJornadas(days) {
+        const make = (keys, counts, seconds) => Object.fromEntries(keys.map(([key], i) => [
+            key, { count: counts[i], samples: counts[i], average: seconds[i], median: Math.round(seconds[i] * 0.8) },
+        ]));
+        const volumes = [8, 24, 45, 76];
+        const volume = volumes[PERIODOS.findIndex(([period]) => period === days)] ?? 24;
+        return { days, unclassified: 3, activity: { customers: volume, vendors: Math.ceil(volume / 3), receipts: volume + 5 },
+            vendor: make(journeyStages.vendor, [volume + 14, volume + 9, volume, volume - 2, volume - 4, volume - 4], [192, 460, 1280, 3750, 1540, 5090]),
+            consumer: make(journeyStages.consumer, [volume + 20, volume + 8, volume + 4, volume + 2, volume, volume], [96, 310, 130, 194, 721, 1650]) };
     }
-    const TELA_FN = { inicio: telaInicio, crescimento: telaCrescimento, uso: telaUso, rede: telaRede, receita: telaReceita };
+    function tempoJornada(seconds) {
+        if (seconds == null || !Number.isFinite(Number(seconds))) return "—";
+        const n = Math.round(Number(seconds));
+        const units = [Math.floor(n / 86400) + " d", Math.floor(n % 86400 / 3600) + " h",
+            Math.floor(n % 3600 / 60) + " min", n % 60 + " s"].filter(unit => !unit.startsWith("0 "));
+        return units.slice(0, 2).join(" ") || "0 s";
+    }
+    function telaJornadas(raiz) {
+        csvAtual = null;
+        const range = periodo;
+        const cache = journeyCache;
+        if (!cache.has(range) && journeyApi) {
+            cache.set(range, undefined);
+            journeyApi(range).then(result => { cache.set(range, result); })
+                .catch(() => { cache.set(range, null); }).finally(() => {
+                    if (cache === journeyCache && atual === "jornadas" && periodo === range) desenhar();
+                });
+        }
+        const report = cache.get(range);
+        if (report === undefined) { esqueleto(raiz); return; }
+        if (report === null) {
+            const retry = h("button", "btn claro sm", "Tentar novamente");
+            retry.type = "button";
+            retry.onclick = () => { cache.delete(range); desenhar(); };
+            const error = h("div", "graf-card painel-vazio");
+            error.append(h("p", "", "As jornadas não puderam ser carregadas."), retry);
+            raiz.replaceChildren(error);
+            return;
+        }
+
+        const g = grade(), activity = report.activity;
+        g.append(kpis(
+            kpi("Clientes com recebimento confirmado", num(activity.customers), 0, null, { semDelta: true }),
+            kpi("Vendedores com recebimento confirmado", num(activity.vendors), 0, null, { semDelta: true }),
+            kpi("Recebimentos confirmados", num(activity.receipts), 0, null, { semDelta: true }),
+            kpi("Contas sem perfil definido", num(report.unclassified ?? 0), 0, null, { semDelta: true })
+        ));
+        const headers = ["Etapa", "Intervalo medido", "Contas", "Tempo médio", "Mediana", "Amostra"];
+        const raw = [];
+        for (const [audience, title] of [["vendor", "Jornada do vendedor"], ["consumer", "Jornada do cliente"]]) {
+            const lines = journeyStages[audience].map(([key, label, interval]) => {
+                const item = report[audience]?.[key] ?? {};
+                raw.push([title, label, interval, item.count ?? 0, item.average ?? "", item.median ?? "", item.samples ?? 0]);
+                return [label, interval, num(item.count ?? 0), tempoJornada(item.average), tempoJornada(item.median), num(item.samples ?? 0)];
+            });
+            const table = tabelaAlt(headers, lines).lastElementChild;
+            g.append(cartao(title, "Contas criadas no período selecionado", table));
+        }
+        g.append(cartao("Como os tempos são medidos", "", h("p", "graf-nota",
+            "Os totais de recebimento consideram confirmações no período. Nas tabelas, cada conta é contada uma vez por etapa. A amostra inclui somente etapas com dois horários registrados. O tempo total começa na abertura do cadastro, quando registrada, ou na criação da conta. A rota percorrida exige ao menos 30 m de deslocamento e encerramento. A proximidade considera até 2 km com localização disponível. O recebimento depende da confirmação do cliente.")));
+        raiz.replaceChildren(g);
+        csvAtual = () => [["Perfil", ...headers.slice(0, 3), "Tempo médio (s)", "Mediana (s)", "Amostra"], ...raw];
+    }
+    const TELA_FN = { inicio: telaInicio, crescimento: telaCrescimento, uso: telaUso, rede: telaRede, jornadas: telaJornadas };
 
     // Carregando: blocos na forma da tela (resumo, gráfico largo e lateral), sem texto.
     function esqueleto(raiz) {
@@ -557,7 +588,6 @@
     function barraMovel() {
         const b = h("div", "painel-barra");
         const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
-        grupo.hidden = atual === "receita";
         for (const [dias, nome] of PERIODOS) {
             const x = h("button", "", nome); x.type = "button"; x.dataset.periodo = String(dias);
             x.setAttribute("aria-pressed", String(dias === periodo));
@@ -574,14 +604,14 @@
         if (!ligado || !atual || !TELAS[atual]) return;
         const raiz = el(TELAS[atual]);
         if (!raiz) return;
-        if (atual === "receita") { if (receita === undefined) esqueleto(raiz); else telaReceita(raiz); }
+        if (atual === "jornadas") telaJornadas(raiz);
         else if (!dados) vazio(raiz); else TELA_FN[atual](raiz);
         if (!document.documentElement.hasAttribute("data-desk")) {
-            if (dados || atual === "receita") raiz.prepend(barraMovel());
+            if (dados || atual === "jornadas") raiz.prepend(barraMovel());
             const exp = raiz.querySelector(".painel-barra .btn"); if (exp) exp.disabled = !csvAtual;
         }
         const exp = el("painelExportar");
-        if (exp) exp.disabled = atual === "receita" ? !csvAtual : !dados;
+        if (exp) exp.disabled = !csvAtual;
         if (el("painelExemplo")) el("painelExemplo").hidden = !dados?.exemplo;
     }
 
@@ -611,12 +641,13 @@
         const desk = document.documentElement.hasAttribute("data-desk");
         const barra = el("painelAcoes");
         if (barra) barra.hidden = !(desk && TELAS[view]);
-        const per = barra?.querySelector(".periodo"); if (per) per.hidden = view === "receita";
         desenhar();
     }
 
     function connect(session, backend) {
         ligado = true;
+        journeyCache = new Map();
+        journeyApi = backend ? days => backend.journeys(days) : async days => exemploJornadas(days);
         montarControles();
         const api = backend ? (typeof backend.metrics === "function" ? backend : null) : { metrics: async () => exemplo() };
         carregando = Boolean(api);
@@ -632,6 +663,8 @@
         } else { carregando = false; desenhar(); }
         return () => {
             ligado = false;
+            journeyApi = null;
+            journeyCache = new Map();
             off.forEach(f => f()); off = [];
             for (const id of Object.values(TELAS)) el(id)?.replaceChildren();
             if (el("painelAcoes")) el("painelAcoes").hidden = true;
@@ -663,10 +696,5 @@
         trocarParte("pendencias", pendenciasCard());
     }
 
-    function definirReceita(r) {
-        if (JSON.stringify(r) === JSON.stringify(receita)) return;
-        receita = r;
-        if (atual === "receita") desenhar();
-    }
-    window.TCPainel = { connect, definirPendencias, definirAgora, definirReceita };
+    window.TCPainel = { connect, definirPendencias, definirAgora };
 })();

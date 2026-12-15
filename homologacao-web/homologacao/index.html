@@ -120,7 +120,7 @@
         <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-creme.svg" alt="Tá Chegando" width="196" height="38"></a>
         <span class="chip-teste no-escuro">Modo teste</span>
       </div>
-      <h1>Quem vende, <span class="sublinhado">circula</span>.<br>Quem procura, <span class="sublinhado">descobre</span>.</h1>
+      <h1>Quem atende, <span class="sublinhado">circula</span>.<br>Quem procura, <span class="sublinhado">descobre</span>.</h1>
     </section>
     <section class="entrada-folha">
       <div class="acesso" id="acessoConta" data-modo="entrar">
@@ -172,7 +172,7 @@
           </button>
           <button type="button" class="perfil-teste" data-profile="support">
             <span class="perfil-ico ink"><svg><use href="#i-loja"/></svg></span>
-            <span class="perfil-tx"><b>Rede de Apoio</b><small>Empresa que ajuda quem vende: chave de novos clientes e cartão</small></span>
+            <span class="perfil-tx"><b>Rede de Apoio</b><small>Empresa que apoia ambulantes: chave de novos clientes e cartão</small></span>
             <svg class="perfil-seta"><use href="#i-seta"/></svg>
           </button>
           <button type="button" class="perfil-teste" data-profile="admin">
@@ -248,8 +248,8 @@
             <button type="button" class="btn brand cheio" id="startGps"><svg><use href="#i-play"/></svg>Ficar online</button>
             <button type="button" class="btn perigo cheio" id="stopGps" disabled><svg><use href="#i-parar"/></svg>Parar rota</button>
           </div>
+
           <button type="button" class="btn claro cheio" id="vendorPixReceive" hidden><svg><use href="#i-pix"/></svg>Receber via Pix</button>
-          <button type="button" class="btn claro cheio" id="saleOnRoute" hidden><svg><use href="#i-mais"/></svg>Registrar venda</button>
           <button type="button" class="btn claro cheio" id="sellerRouteHistory" hidden>Rotas salvas</button>
           <p class="jornada-nota">Mantenha o app aberto durante a rota. Com a tela bloqueada, o navegador pode pausar o GPS.</p>
         </section>
@@ -314,7 +314,9 @@
         <div class="chat-log" id="chatMessages" role="log" aria-label="Mensagens"></div>
         <div class="chat-rodape">
           <p id="chatLocationStatus" class="chat-local" role="status" hidden></p>
+          <p id="chatJourneyStatus" class="chat-local" role="status" hidden></p>
           <div class="chat-acoes">
+            <button type="button" class="pilula brand" id="chatJourneyAction" hidden></button>
             <button type="button" class="pilula brand" id="chatOnWay" hidden><svg><use href="#i-bike"/></svg>Tô chegando!</button>
             <button type="button" class="pilula" id="chatShare" hidden><svg><use href="#i-pino"/></svg>Compartilhar minha localização</button>
             <button type="button" class="pilula" id="chatStopShare" hidden><svg><use href="#i-parar"/></svg>Parar de compartilhar</button>
@@ -334,26 +336,10 @@
       <!-- Produtos (vendedor) -->
       <section class="tela tela-lista" data-view="produtos" id="produtos" aria-labelledby="productsTitle" hidden>
         <h2 class="tela-titulo sr" id="productsTitle">Seus produtos</h2>
-        <p class="tela-sub">Cadastre seus produtos com preço para calcular o faturamento das vendas.</p>
+        <p class="tela-sub">Apresente seus produtos com nome e fotos.</p>
         <p id="productStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="sellerProducts"></div>
         <button type="button" class="fab" id="productNew" aria-label="Adicionar produto"><svg><use href="#i-mais"/></svg><span>Produto</span></button>
-      </section>
-
-      <section class="tela tela-lista" data-view="vendas" aria-label="Vendas" hidden>
-        <p class="tela-sub">Faturamento calculado pelo preço dos produtos vendidos.</p>
-        <div class="vendas-resumo" id="salesSummary" hidden>
-          <div class="grupo vendas-card"><h2>Hoje</h2><b id="salesDayTotal"></b><span id="salesDayCount"></span><span id="salesDayBalance"></span></div>
-          <div class="grupo vendas-card"><h2>Esta semana</h2><b id="salesWeekTotal"></b><span id="salesWeekCount"></span><span id="salesWeekBalance"></span></div>
-        </div>
-        <button type="button" class="btn brand cheio" id="saleNew" disabled><svg><use href="#i-mais"/></svg>Registrar venda</button>
-        <button type="button" class="btn claro cheio" id="saleAdjust" disabled>Registrar retirada</button>
-        <p class="tela-sub" id="salesStatus" role="status"></p>
-        <button type="button" class="btn claro" id="salesRetry" hidden>Tentar novamente</button>
-        <h2 class="secao-titulo" id="salesRecentTitle" hidden>Últimas vendas</h2>
-        <ul class="grupo vendas-lista" id="salesRecent" aria-labelledby="salesRecentTitle" hidden></ul>
-        <h2 class="secao-titulo" id="salesAdjustmentsTitle" hidden>Retiradas de hoje</h2>
-        <ul class="grupo vendas-lista" id="salesAdjustments" aria-labelledby="salesAdjustmentsTitle" hidden></ul>
       </section>
 
       <!-- Minha empresa (Rede de Apoio) -->
@@ -391,7 +377,7 @@
       <section class="tela tela-lista tela-painel" data-view="crescimento" aria-label="Crescimento" hidden><div class="painel" id="painelCrescimento"></div></section>
       <section class="tela tela-lista tela-painel" data-view="uso" aria-label="Uso da rede" hidden><div class="painel" id="painelUso"></div></section>
       <section class="tela tela-lista tela-painel" data-view="rede" aria-label="Mapa e categorias" hidden><div class="painel" id="painelRede"></div></section>
-      <section class="tela tela-lista tela-painel" data-view="receita" aria-label="Receita" hidden><div class="painel" id="painelReceita"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="jornadas" aria-label="Jornadas" hidden><div class="painel" id="painelJornadas"></div></section>
 
       <!-- Acesso pausado por falta de pagamento: cobre as abas do vendedor, menos o Perfil -->
       <section class="tela tela-bloqueio" id="acessoPausado" aria-labelledby="bloqueioTitulo" hidden>
@@ -432,7 +418,7 @@
           <button type="button" class="linha" id="profileEdit"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Editar perfil</span><span class="linha-valor" id="profileEditValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <div class="grupo" id="vendorPixProfile" hidden>
-          <button type="button" class="linha" id="vendorPixEdit"><span class="linha-ico"><svg><use href="#i-pix"/></svg></span><span class="linha-tx">Pix para receber vendas</span><span class="linha-valor" id="vendorPixProfileValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+          <button type="button" class="linha" id="vendorPixEdit"><span class="linha-ico"><svg><use href="#i-pix"/></svg></span><span class="linha-tx">Pix de recebimento</span><span class="linha-valor" id="vendorPixProfileValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <div class="grupo" id="profileBilling" hidden>
           <button type="button" class="linha" id="profileSub"><span class="linha-ico"><svg><use href="#i-cartao"/></svg></span><span class="linha-tx">Assinatura</span><span class="linha-valor" id="profileSubValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
@@ -514,14 +500,12 @@
         <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
       </div>
       <h2 id="pagoTitulo">Pagamento aprovado</h2>
-      <p class="pago-valor" id="pagoValor">R$ 49,90</p>
-      <p class="pago-sub">Sua assinatura está ativa. Bora vender!</p>
+      <p class="pago-sub">Sua assinatura está ativa.</p>
     </div>
     <div class="pago-base">
       <dl class="pago-detalhes">
         <div><dt>Forma de pagamento</dt><dd id="pagoMetodo"></dd></div>
         <div><dt>Próxima cobrança</dt><dd id="pagoProxima"></dd></div>
-        <div><dt>Comissão por venda</dt><dd>Nenhuma</dd></div>
       </dl>
       <button type="button" class="btn brand cheio" id="pagoOk">Começar a usar</button>
     </div>
@@ -532,42 +516,33 @@
     <div class="lp-rolagem">
       <header class="lp-hero">
         <button type="button" class="icone-btn lp-fechar" id="lpFechar" aria-label="Fechar"><svg><use href="#i-fechar"/></svg></button>
-        <h2 id="lpTitulo">Venda mais.<br>Pague sempre o mesmo.</h2>
-        <p class="lp-preco"><b id="planoPreco">R$ 49,90</b><span>por mês</span></p>
-        <p class="lp-sub" id="lpSub">15 dias grátis. Sem comissão por venda.</p>
+        <h2 id="lpTitulo">Seu plano Tá Chegando</h2>
+        <p class="lp-sub" id="lpSub">15 dias grátis para conhecer o app.</p>
       </header>
       <div class="lp-corpo">
         <h3>O que você leva</h3>
         <ul class="lp-beneficios">
           <li><span class="lp-ico"><svg><use href="#i-mapa"/></svg></span><div><b>Apareça para quem está por perto</b><p>Seu pin no mapa mostra que você está chegando, em tempo real.</p></div></li>
           <li><span class="lp-ico"><svg><use href="#i-chat"/></svg></span><div><b>Receba chamados e converse</b><p>O cliente pede para você passar e a conversa fica guardada.</p></div></li>
-          <li><span class="lp-ico"><svg><use href="#i-caixa"/></svg></span><div><b>Mostre o que você vende</b><p>Produtos com nome e até 5 fotos, sem complicação de preço ou estoque.</p></div></li>
-          <li><span class="lp-ico"><svg><use href="#i-escudo"/></svg></span><div><b>100% de cada venda é seu</b><p>Sem comissão e sem taxa por pedido. Só um valor fixo por mês.</p></div></li>
+          <li><span class="lp-ico"><svg><use href="#i-caixa"/></svg></span><div><b>Apresente seus produtos</b><p>Inclua um nome e até 5 fotos por produto.</p></div></li>
           <li><span class="lp-ico"><svg><use href="#i-relogio"/></svg></span><div><b>Cancele quando quiser</b><p>Sem fidelidade. Você usa até o fim do período que já pagou.</p></div></li>
         </ul>
-        <h3>Taxa fixa ou comissão?</h3>
-        <div class="comparador">
-          <label class="campo" for="planoVendas"><span>Quanto você vende por mês? (R$)</span><input id="planoVendas" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3000"></label>
-          <p class="comparador-txt" id="planoComparacao" role="status">Digite um valor e compare com uma comissão de 20% por venda (exemplo).</p>
-        </div>
         <h3>Como funciona</h3>
         <ol class="lp-passos">
           <li><b>Teste 15 dias grátis</b><p>Use tudo, sem pagar nada.</p></li>
           <li><b>Assine quando quiser</b><p>Pix ou cartão, em menos de 1 minuto.</p></li>
-          <li><b>Venda sem susto</b><p>O preço não muda, não importa quanto você venda.</p></li>
         </ol>
         <h3>Dúvidas</h3>
         <div class="lp-faq">
           <details><summary>E se eu esquecer de pagar?</summary><p>A gente avisa. Passados 2 dias, avisamos que o acesso será pausado em até 24 horas. Pagou, libera na hora.</p></details>
           <details><summary>Como eu pago?</summary><p>Pix, com QR code e copia e cola, ou cartão de crédito. A confirmação do Pix chega sozinha.</p></details>
-          <details><summary>Tem taxa por venda?</summary><p>Não. O valor é fixo: R$ 49,90 por mês, vendendo pouco ou muito.</p></details>
           <details><summary>Posso cancelar?</summary><p>Pode, quando quiser, direto no seu Perfil. O acesso continua até o fim do período já pago.</p></details>
         </div>
         <p class="lp-nota" id="planoNota"></p>
       </div>
     </div>
     <footer class="lp-rodape">
-      <button type="button" class="btn brand cheio" id="planoAssinar">Assinar por R$ 49,90/mês</button>
+      <button type="button" class="btn brand cheio" id="planoAssinar">Assinar</button>
       <button type="button" class="btn claro cheio" id="lpAgoraNao">Agora não</button>
     </footer>
   </section>
@@ -621,22 +596,6 @@
         <div id="sellerRouteHistoryList" class="grupo"></div>
       </div>
 
-      <form class="folha-corpo form-app" data-pane="vendor-sale" id="saleForm" hidden>
-        <label class="campo" for="saleProduct"><span>Produto vendido</span><select id="saleProduct" required></select></label>
-        <label class="campo" for="saleQuantity"><span>Quantidade</span><input id="saleQuantity" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></label>
-        <p class="tela-sub" id="saleTotal" role="status"></p>
-        <p id="saleError" role="alert" hidden></p>
-        <button type="button" class="btn claro cheio" id="saleGoProducts" hidden>Ir para Produtos</button>
-        <button type="submit" class="btn brand cheio">Concluir venda</button>
-      </form>
-
-      <form class="folha-corpo form-app" data-pane="vendor-sale-adjustment" id="saleAdjustmentForm" hidden>
-        <label class="campo" for="saleAdjustmentAmount"><span>Valor retirado (R$)</span><input id="saleAdjustmentAmount" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0,00" required></label>
-        <label class="campo" for="saleAdjustmentNote"><span>Motivo</span><textarea id="saleAdjustmentNote" rows="2" maxlength="240" placeholder="Ex.: Almoço" required></textarea></label>
-        <p id="saleAdjustmentError" role="alert" hidden></p>
-        <button type="submit" class="btn brand cheio">Salvar retirada</button>
-      </form>
-
       <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>
         <label class="campo" for="accountNewEmail"><span>Novo e-mail</span><input id="accountNewEmail" type="email" autocomplete="email" maxlength="254" required></label>
         <p class="tela-sub">O e-mail de acesso só muda quando a confirmação é concluída.</p>
@@ -651,24 +610,6 @@
         <p id="accountPasswordStatus" role="status" hidden></p>
         <button type="submit" class="btn brand cheio">Salvar senha</button>
       </form>
-
-      <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
-        <label for="vendorPixInput">Pix copia e cola do seu banco</label>
-        <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
-        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
-        <p id="vendorPixStatus" role="status"></p>
-        <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
-        <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
-      </form>
-
-      <div class="folha-corpo form-app" data-pane="vendor-pix-receive" hidden>
-        <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
-        <p>Escaneie pelo app do seu banco, confira o nome do vendedor e informe o valor da compra.</p>
-        <label for="vendorPixOutput">Pix copia e cola</label>
-        <textarea id="vendorPixOutput" rows="3" readonly></textarea>
-        <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
-        <p>O vendedor confere o recebimento no próprio banco.</p>
-      </div>
 
       <form class="folha-corpo form-app" data-pane="perfil-edicao" id="profileForm" hidden novalidate>
         <span class="sr">Editar perfil</span>
@@ -701,10 +642,26 @@
         </div>
       </div>
 
+      <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
+        <label for="vendorPixInput">Pix copia e cola do seu banco</label>
+        <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
+        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
+        <p id="vendorPixStatus" role="status"></p>
+        <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
+        <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
+      </form>
+
+      <div class="folha-corpo form-app" data-pane="vendor-pix-receive" hidden>
+        <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
+        <p>Escaneie pelo app do seu banco e confira o destinatário.</p>
+        <label for="vendorPixOutput">Pix copia e cola</label>
+        <textarea id="vendorPixOutput" rows="3" readonly></textarea>
+        <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
+        <p>O vendedor confere o recebimento no próprio banco.</p>
+      </div>
       <form class="folha-corpo form-app" data-pane="product" id="productForm" hidden novalidate>
         <span id="productFormTitle" class="sr">Novo produto</span>
         <label class="campo" for="productName"><span>Nome do produto</span><input id="productName" maxlength="120" required placeholder="Ex.: Pão de queijo"></label>
-        <label class="campo" for="productPrice"><span>Preço unitário (R$)</span><input id="productPrice" inputmode="decimal" maxlength="15" placeholder="0,00"></label>
         <div class="campo">
           <span>Fotos <small>(opcional, até 5)</small></span>
           <div id="productThumbs" class="fotos"></div>
@@ -746,7 +703,7 @@
         </div>
         <div id="payPix">
           <p class="folha-texto" id="payPixTexto">Pague pelo app do seu banco. A confirmação chega sozinha, em segundos.</p>
-          <button type="button" class="btn brand cheio" id="payPixGerar"><svg><use href="#i-pix"/></svg>Gerar Pix de R$ 49,90</button>
+          <button type="button" class="btn brand cheio" id="payPixGerar"><svg><use href="#i-pix"/></svg>Gerar Pix da assinatura</button>
           <div class="pix-caixa" id="payPixCaixa" hidden>
             <div class="pix-qr" id="payPixQr"></div>
             <label class="campo" for="payPixCodigo"><span>Pix copia e cola</span><input id="payPixCodigo" readonly></label>
@@ -765,7 +722,7 @@
           <label class="campo" for="cardCpf"><span>CPF do titular</span><input id="cardCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
           <p class="pix-espera" id="cardErro" role="alert" hidden></p>
           <div class="form-acoes">
-            <button type="submit" class="btn brand cheio" id="cardPagar">Pagar R$ 49,90</button>
+            <button type="submit" class="btn brand cheio" id="cardPagar">Continuar</button>
           </div>
         </form>
       </div>
@@ -809,7 +766,6 @@
   <script src="/homologacao/demo-conversas.js"></script>
   <script src="/homologacao/tachegando-demo.js"></script>
   <script src="/homologacao/demo-chat.js"></script>
-  <script src="/homologacao/app-moeda.js"></script>
   <script src="/homologacao/demo-catalogo.js"></script>
   <script src="/homologacao/demo-admin.js"></script>
   <script src="/js/config-real.js"></script>
@@ -828,7 +784,6 @@
   <script src="/homologacao/app-painel.js"></script>
   <script src="/homologacao/qrcode-generator.min.js"></script>
   <script src="/homologacao/app-vendedor-pix.js"></script>
-  <script src="/homologacao/app-vendas.js"></script>
   <script src="/homologacao/app-credenciais.js"></script>
   <script src="/homologacao/demo-interface.js"></script>
   <script src="/homologacao/motion-mini.js" defer></script>

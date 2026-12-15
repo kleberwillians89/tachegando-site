@@ -9,6 +9,7 @@
     const APP_URL = location.origin + "/app/";
     const GOOGLE_STORE = "tc:google-oauth:v1";
     const GOOGLE_PENDING = "tc:google-login-pending:v1";
+    const GOOGLE_STARTED = "tc:google-registration-started:v1";
     const GOOGLE_ERRO = "Não deu pra entrar com o Google. Tente de novo ou use e-mail e senha.";
     const LINK_VENCIDO = "Esse link venceu ou já foi usado. Entre com seu e-mail e senha ou crie a conta de novo.";
 
@@ -16,6 +17,7 @@
     let googleClient;
     let busy = false;
     let modo = "entrar";
+    let cadastroInicio;
     let cooldown = 0;
     let cooldownTimer;
 
@@ -55,6 +57,7 @@
     function mostrarModo(novo) {
         modo = novo;
         const criar = novo === "criar";
+        if (criar) cadastroInicio ??= Date.now();
         el("acessoConta").dataset.modo = novo;
         el("acessoTitulo").textContent = criar ? "Crie sua conta" : "Que bom te ver de volta";
         el("acessoSub").textContent = criar ? "Leva menos de 2 minutos." : "Entre para continuar.";
@@ -152,7 +155,7 @@
             // Sem "role": quem escolhe o perfil é a pessoa, na próxima tela.
             const { data, error } = await c.auth.signUp({
                 email, password: senha,
-                options: { emailRedirectTo: APP_URL, data: { registration_contract: "app-v1" } },
+                options: { emailRedirectTo: APP_URL, data: { registration_contract: "app-v1", journey_started_ms: cadastroInicio ?? Date.now() } },
             });
             if (error) throw error;
             el("acessoSenha").value = "";
@@ -206,12 +209,13 @@
         return googleClient;
     }
     function limparGoogle() {
-        try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); } catch { /* sem armazenamento */ }
+        try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); sessionStorage.removeItem(GOOGLE_STARTED); } catch { /* sem armazenamento */ }
     }
     async function entrarComGoogle() {
         if (busy || !getClient()) return;
         ocupado(true);
         msg("Abrindo o Google…");
+        const inicio = cadastroInicio ?? Date.now();
         try {
             const resposta = await fetch(config.supabaseUrl + "/auth/v1/settings", { headers: { apikey: config.publishableKey }, cache: "no-store" });
             if (!resposta.ok) throw new Error();
@@ -227,6 +231,7 @@
             });
             if (error || !data?.url) throw new Error();
             sessionStorage.setItem(GOOGLE_PENDING, "1");
+            sessionStorage.setItem(GOOGLE_STARTED, String(inicio));
             location.assign(data.url);
         } catch {
             limparGoogle();
@@ -254,6 +259,7 @@
             return error ? LINK_VENCIDO : null;
         }
         const pendente = (() => { try { return sessionStorage.getItem(GOOGLE_PENDING); } catch { return null; } })();
+        const inicioGoogle = (() => { try { return Number(sessionStorage.getItem(GOOGLE_STARTED)); } catch { return 0; } })();
         try { sessionStorage.removeItem(GOOGLE_PENDING); } catch { /* ignora */ }
         if (erro === "access_denied" && pendente) { limparGoogle(); return "Login com o Google cancelado. Você pode tentar de novo."; }
         if (erro || !pendente || codigos.length !== 1 || !codigos[0]) { limparGoogle(); return pendente ? GOOGLE_ERRO : LINK_VENCIDO; }
@@ -264,6 +270,11 @@
             if (error || !sessao?.access_token || !sessao.refresh_token) throw new Error();
             const { error: falha } = await c.auth.setSession({ access_token: sessao.access_token, refresh_token: sessao.refresh_token });
             if (falha) throw new Error();
+            if (inicioGoogle > 0 && inicioGoogle <= Date.now()) {
+                Promise.resolve(c.rpc("app_journey_observe", {
+                    p_event: "signup_started", p_started_at: new Date(inicioGoogle).toISOString(),
+                })).catch(() => {});
+            }
             return null;
         } catch {
             return GOOGLE_ERRO;

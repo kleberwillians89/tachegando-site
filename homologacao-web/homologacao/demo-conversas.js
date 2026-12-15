@@ -57,6 +57,25 @@
         if (mudou) channel.postMessage({ id });
     }
 
+    async function atendimento(id, action, role) {
+        const chamada = estado => estado.conversas.flatMap(item => item.mensagens).find(entry => entry.id === id && entry.kind === "call");
+        if (action === "status") {
+            const call = chamada(await data.read(KEY, vazio()));
+            return call ? (call.atendimento ?? {}) : null;
+        }
+        const state = await data.update(KEY, vazio(), estado => {
+            const call = chamada(estado);
+            if (!call) throw Error("Solicitação indisponível.");
+            const item = call.atendimento ??= {};
+            if (action === "arrange" && role === "vendor") item.arrangedAt ??= new Date().toISOString();
+            else if (action === "receive" && role === "consumer" && item.arrangedAt) item.receivedAt ??= new Date().toISOString();
+            else throw Error("Ação indisponível.");
+            return item;
+        });
+        channel.postMessage({ requestId: id });
+        return state;
+    }
+
     // Localização compartilhada do cliente com o vendedor daquela conversa (valor null encerra).
     async function compartilhar(id, valor) {
         await data.update(KEY, vazio(), estado => {
@@ -76,5 +95,5 @@
         return () => channel.removeEventListener("message", listener);
     }
 
-    window.tachegandoConversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch };
+    window.tachegandoConversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch, atendimento };
 })();

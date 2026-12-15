@@ -11,7 +11,7 @@
         vendor: [
             ["mapa", "Rota", "Fique online pra aparecer no mapa de quem está perto."],
             ["chamados", "Chamados", "Quando alguém pedir pra você parar, chega aqui."],
-            ["produtos", "Produtos", "Mostre o que você vende. Só nome e foto."],
+            ["produtos", "Produtos", "Apresente seus produtos com nome e foto."],
             ["perfil", "Perfil", "Seus dados e sua foto."],
         ],
     };

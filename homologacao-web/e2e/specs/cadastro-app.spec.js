@@ -75,7 +75,7 @@ test("esqueci a senha pede o e-mail primeiro e depois envia o link", async ({ co
 test("comprar: nome, localização e direto para o mapa", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await expect(p.locator("#onbRodape")).toBeHidden();
-    await p.getByRole("button", { name: /^Comprador/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 2");
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNomeErro")).toHaveText("Escreva seu nome.");
@@ -92,7 +92,7 @@ test("comprar: nome, localização e direto para o mapa", async ({ context }) =>
 
 test("voltar refaz a escolha e o nome digitado fica", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /^Comprador/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbVoltar");
     await expect(p.locator(".onb-card")).toHaveCount(3);
@@ -114,7 +114,7 @@ for (const [tipo, documento, normalizado] of [
     await expect(p.locator("#onbNegocioErro")).toHaveText("Dê um nome ao seu negócio.");
     await p.fill("#onbNegocio", "Pão do Zé");
     await p.click("#onbContinuar");
-    await expect(p.locator("#onbCatErro")).toHaveText("Escolha o que você vende.");
+    await expect(p.locator("#onbCatErro")).toHaveText("Escolha a categoria do seu negócio.");
     await p.getByRole("radio", { name: "Pães" }).click();
     await p.fill("#onbTelefone", "11988887777");
     await expect(p.locator("#onbTelefone")).toHaveValue("(11) 98888-7777");
@@ -126,7 +126,7 @@ for (const [tipo, documento, normalizado] of [
     await p.fill("#onbDocumento", documento);
     await p.click("#onbContinuar");
     // produtos
-    await expect(p.getByRole("heading", { name: "O que você vende?" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Quais produtos você oferece?" })).toBeVisible();
     await p.click("#onbContinuar");
     await expect(p.locator("#onbProdutosErro")).toHaveText("Coloque pelo menos 1 produto.");
     await p.getByRole("textbox", { name: "Produto 1" }).fill("Pão francês");
@@ -167,7 +167,7 @@ test("o rascunho fica: recarregar volta para a mesma etapa", async ({ context })
 
 test("erro do servidor aparece em português e dá para tentar de novo", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ falhaOnboarding: "Essa conta já tem outro perfil." }), ".onb-cards");
-    await p.getByRole("button", { name: /^Comprador/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");
@@ -184,7 +184,7 @@ test("sair do cadastro volta para a entrada", async ({ context }) => {
 
 test("tour: aparece depois do cadastro, passa pelas abas, conclui e não volta; dá para rever no Perfil", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /^Comprador/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo Souza");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");

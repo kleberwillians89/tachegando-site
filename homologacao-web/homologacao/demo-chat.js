@@ -29,6 +29,8 @@
         let locating = false;
         let closed = false;
         let loading = Promise.resolve();
+        let journey;
+        let journeyBusy = false;
 
         const listen = (target, event, callback) => target.addEventListener(event, callback, { signal: events.signal });
         const byId = id => conversations.find(item => item.id === id);
@@ -71,6 +73,7 @@
             profiles = new Map(entries.filter(([, saved]) => saved.name || saved.photo));
             announce();
             renderAll();
+            if (shell.view === "conversa") void loadJourney();
             // Conversa aberta na tela: mensagens que chegam já contam como lidas.
             const watching = active();
             if (watching && shell.view === "conversa" && unread(watching)) {
@@ -120,7 +123,7 @@
             const title = document.createElement("b");
             title.textContent = seller ? "Nenhum chamado por enquanto" : "Nenhuma conversa ainda";
             const text = document.createElement("p");
-            text.textContent = seller ? "Quando um cliente chamar, o pedido e a conversa ficam guardados aqui."
+            text.textContent = seller ? "Quando um cliente chamar, a solicitação e a conversa ficam guardados aqui."
                 : "Toque em Chamar em um vendedor no mapa para começar.";
             box.append(ico, title, text);
             return box;
@@ -194,8 +197,33 @@
             status.textContent = text;
             status.hidden = !text;
         }
+        function renderJourney(call) {
+            const status = el("chatJourneyStatus");
+            const button = el("chatJourneyAction");
+            const state = call && journey?.id === call.id ? journey.state : undefined;
+            const action = state === undefined ? "" : seller ? (state && !state.arrangedAt ? "arrange" : "")
+                : state?.receivedAt || state === null ? "request" : state?.arrangedAt ? "receive" : "";
+            status.hidden = !state;
+            status.textContent = !state ? "" : state.receivedAt ? "Recebimento confirmado pelo cliente."
+                : state.arrangedAt ? "Atendimento confirmado. Aguardando o recebimento." : "Solicitação registrada.";
+            button.hidden = !action;
+            button.dataset.action = action;
+            button.disabled = journeyBusy;
+            button.textContent = { arrange: "Confirmar atendimento", receive: "Confirmar recebimento", request: "Nova solicitação" }[action] ?? "";
+        }
+        async function loadJourney() {
+            const call = active() && request(active());
+            if (!call || journeyBusy || !store.atendimento) return;
+            try {
+                const state = await store.atendimento(call.id, "status", role);
+                if (closed || journeyBusy || !active() || request(active())?.id !== call.id) return;
+                journey = { id: call.id, state };
+                renderJourney(call);
+            } catch { /* Uma falha nas métricas não interrompe a conversa. */ }
+        }
         function renderThread() {
             const conv = active();
+            renderJourney(conv && request(conv));
             if (!conv && draft) { renderDraft(); return; }
             if (!conv) { el("chatTitle").textContent = "Conversa"; return; }
             const peer = peerOf(conv);
@@ -247,7 +275,7 @@
         }
 
         // Sugestões de primeira mensagem: preenchem o campo, nunca enviam sozinhas.
-        const suggestions = ["Oi! Quero fazer um pedido.", "Você está passando aqui perto?", "Pode passar na minha rua?"];
+        const suggestions = ["Oi! Pode me atender?", "Você está passando aqui perto?", "Pode passar na minha rua?"];
         function starter(name) {
             const box = document.createElement("div");
             box.className = "chat-vazio";
@@ -357,6 +385,30 @@
             if (!seller || !call || replied(conv, call)) return;
             if (await send("on-way", "🛵 Tô chegando!", call.id)) shell.toast("Cliente avisado: tô chegando");
         });
+        listen(el("chatJourneyAction"), "click", async () => {
+            const conv = active();
+            const call = conv && request(conv);
+            const action = el("chatJourneyAction").dataset.action;
+            if (journeyBusy || !call || !action) return;
+            if (window.TCAssinaturaUi?.bloqueado()) { window.TCAssinaturaUi.aviso(); return; }
+            journeyBusy = true;
+            renderJourney(call);
+            try {
+                if (action === "request") {
+                    if (store.solicitar) await store.solicitar({ id: conv.vendorId, name: conv.vendorName });
+                    else await store.enviar(conv.id, role, "call", "👋 Oi! Pode me atender?");
+                    await refresh();
+                } else {
+                    const state = await store.atendimento(call.id, action, role);
+                    if (!closed) journey = { id: call.id, state };
+                }
+            } catch (error) {
+                if (!closed) shell.toast(error.message, true);
+            } finally {
+                journeyBusy = false;
+                if (!closed) { renderThread(); void loadJourney(); }
+            }
+        });
         listen(el("chatShare"), "click", async () => {
             const conv = active();
             if (seller || !conv || locating || liveShare(conv)) return;
@@ -388,6 +440,7 @@
             if (view !== "conversa") draft = null;
             if (view === "conversa" && !activeId && !draft) { shell.go(inbox, { replace: true }); return; }
             if (view === "conversa") markRead();
+            if (view === "conversa") void loadJourney();
             if (view === inbox) renderInbox();
         });
         const offStore = store.watch(() => refresh());
