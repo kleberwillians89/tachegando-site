@@ -1,0 +1,194 @@
+/* ============================================================================
+ * Tá Chegando · Design System · tokens
+ * ----------------------------------------------------------------------------
+ * 3 camadas:
+ *   1. Primitivos  (--tc-*)   cores da marca, iguais às do site.
+ *   2. Semânticos  (--c-*)    o que a cor FAZ. Os componentes só usam estes.
+ *   3. Escalas     tipo, espaço, raio, elevação, movimento, vidro.
+ * Claro e escuro trocam só a camada 2.
+ * Contraste medido (WCAG): texto <= 17px >= 4,5:1; título/negrito e ícones >= 3:1.
+ * ========================================================================== */
+
+:root {
+  /* 1. Primitivos (marca) ---------------------------------------------------- */
+  --tc-tomate-50:  #FDF1EE;
+  --tc-tomate-100: #FBE3DF;
+  --tc-tomate-200: #F4C2B9;
+  --tc-tomate-400: #E8705C;   /* tomate para texto/ícone no escuro (6,0:1 em #171416) */
+  --tc-tomate-500: #BB4938;   /* marca. creme sobre ele: 4,8:1 */
+  --tc-tomate-600: #A33D2E;   /* pressionado / texto de perigo: 6,1:1 em creme */
+  --tc-petroleo-50:  #E6EFED;
+  --tc-petroleo-100: #CFE0DC;
+  --tc-petroleo-500: #173F3C; /* tinta dos títulos: 10,9:1 em creme */
+  --tc-petroleo-700: #0E2826;
+  --tc-amarelo-100: #FCE8C4;
+  --tc-amarelo-500: #F0B34F;  /* destaque; grafite sobre ele: 8,1:1 */
+  --tc-amarelo-800: #6B4A0E;
+  --tc-creme:   #FFF7EF;
+  --tc-creme-2: #F6EBDD;
+  --tc-areia:   #EADFD2;
+  --tc-salvia:  #D8E0D9;
+  --tc-verde-100: #DDF0E6;
+  --tc-verde-500: #2F7D5B;
+  --tc-verde-700: #1F5E43;
+  --tc-grafite: #29252D;
+  --tc-cinza-600: #5F5A63;    /* texto secundário: 6,3:1 em creme */
+  --tc-cinza-500: #6B6570;    /* texto terciário / aba inativa: 5,3:1 em creme */
+  --tc-cinza-300: #B7A99A;
+
+  /* 2. Semânticos (claro) ---------------------------------------------------- */
+  --c-bg:            var(--tc-creme);          /* fundo do app */
+  --c-bg-2:          #FBF3EA;                  /* fundo de telas de lista */
+  --c-surface:       #FFFFFF;                  /* cartões, campos */
+  --c-surface-2:     var(--tc-creme-2);        /* preenchimento discreto, ícones em caixa */
+  --c-surface-3:     #F1E8DD;                  /* trilhos, separadores cheios */
+  --c-border:        var(--tc-areia);
+  --c-separator:     #F1E8DD;
+  --c-text:          var(--tc-grafite);
+  --c-text-2:        var(--tc-cinza-600);
+  --c-text-3:        var(--tc-cinza-500);
+  --c-ink:           var(--tc-petroleo-500);   /* títulos e ícones de navegação */
+  --c-brand:         var(--tc-tomate-500);     /* ação primária, aba ativa, marca */
+  --c-brand-press:   var(--tc-tomate-600);
+  --c-brand-text:    var(--tc-tomate-600);     /* tomate como TEXTO */
+  --c-brand-soft:    var(--tc-tomate-100);
+  --c-on-brand:      var(--tc-creme);
+  --c-accent:        var(--tc-amarelo-500);    /* sublinhado e realce (como no site) */
+  --c-accent-soft:   var(--tc-amarelo-100);
+  --c-on-accent:     var(--tc-grafite);
+  --c-ink-fill:      var(--tc-petroleo-500);   /* bolha própria, botão escuro */
+  --c-on-ink:        var(--tc-creme);
+  --c-success:       var(--tc-verde-500);
+  --c-success-soft:  var(--tc-verde-100);
+  --c-success-text:  var(--tc-verde-700);
+  --c-warning-soft:  var(--tc-amarelo-100);
+  --c-warning-text:  var(--tc-amarelo-800);
+  --c-danger:        var(--tc-tomate-600);
+  --c-danger-soft:   var(--tc-tomate-100);
+  --c-danger-text:   var(--tc-tomate-600);
+  --c-scrim:         rgba(23, 63, 60, 0.42);
+  --c-focus:         var(--tc-petroleo-500);
+  --c-map-bg:        var(--tc-creme-2);
+  --c-toast:         var(--tc-grafite);
+  --c-on-toast:      var(--tc-creme);
+
+  /* vidro: só na camada funcional (barras e controles sobre o mapa) */
+  --glass-bg:        rgba(255, 247, 239, 0.74);
+  --glass-bg-strong: rgba(255, 247, 239, 0.9);
+  --glass-border:    rgba(41, 37, 45, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-blur:      blur(22px) saturate(180%);
+  --glass-shadow:    0 10px 30px -10px rgba(41, 37, 45, 0.28), 0 1px 2px rgba(41, 37, 45, 0.08);
+
+  /* 3. Escalas -------------------------------------------------------------- */
+  --font-display: "Baloo 2", "Nunito Sans", system-ui, sans-serif;
+  --font-text:    "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* tipo: tamanho/altura-de-linha. Baloo só em títulos (800). Texto em Nunito. */
+  --t-hero:     800 clamp(2rem, 9vw, 2.6rem)/1.02 var(--font-display);
+  --t-large:    800 1.85rem/1.08 var(--font-display);   /* título grande da tela */
+  --t-title-1:  800 1.4rem/1.15 var(--font-display);    /* folha, perfil */
+  --t-title-2:  800 1.15rem/1.2 var(--font-display);    /* cartão */
+  --t-title-3:  800 1.02rem/1.25 var(--font-display);   /* linha de lista */
+  --t-bar:      800 1.06rem/1.2 var(--font-display);    /* título da barra */
+  --t-body:     600 1rem/1.45 var(--font-text);
+  --t-body-b:   800 1rem/1.3 var(--font-text);
+  --t-callout:  600 0.94rem/1.4 var(--font-text);
+  --t-footnote: 600 0.84rem/1.35 var(--font-text);
+  --t-caption:  800 0.72rem/1.1 var(--font-text);
+  --t-overline: 800 0.74rem/1 var(--font-text);         /* rótulo de seção, maiúsculas */
+  --t-number:   800 2rem/1 var(--font-text);            /* número de indicador (tabular) */
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  --gutter: 16px;
+
+  /* raio: fixo nos contêineres; o de dentro é concêntrico (raio do pai - padding, mínimo 8) */
+  --r-xs: 8px; --r-sm: 12px; --r-md: 16px; --r-lg: 22px; --r-xl: 28px; --r-pill: 999px;
+  --r-card: var(--r-lg);
+  --pad-card: 14px;
+  --r-card-inner: max(var(--r-xs), calc(var(--r-card) - var(--pad-card)));
+
+  --e-1: 0 1px 2px rgba(41, 37, 45, 0.06), 0 6px 18px -12px rgba(41, 37, 45, 0.3);
+  --e-2: 0 2px 6px rgba(41, 37, 45, 0.08), 0 18px 40px -18px rgba(41, 37, 45, 0.45);
+  --e-3: 0 -12px 40px rgba(23, 63, 60, 0.25);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --d-fast: 120ms; --d-base: 220ms; --d-slow: 320ms;
+
+  --hit: 44px;                          /* área mínima de toque */
+  --bar-h: 68px;                        /* barra superior */
+  --tab-h: 64px;                        /* tab bar flutuante */
+  --sa-t: env(safe-area-inset-top, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px);
+  --sa-r: env(safe-area-inset-right, 0px);
+  --top-space: calc(var(--bar-h) + var(--sa-t));
+  --tab-gap: max(10px, var(--sa-b));
+  --bottom-space: calc(var(--tab-h) + var(--tab-gap) + 12px);
+
+  /* Apelidos para CSS antigo (aviso de instalação, offline): seguem o tema. */
+  --creme: var(--c-bg); --creme-2: var(--c-surface-2); --grafite: var(--c-text); --petroleo: var(--c-ink);
+  --tomate: var(--c-brand-text); --suave: var(--c-text-2); --borda: var(--c-border);
+  --f: var(--font-text); --fh: var(--font-display);
+
+  color-scheme: light;
+}
+
+/* Escuro: mesma marca, passos próprios (não é inversão automática).
+ * app-tema.js escreve data-theme="dark" em <html> (Escuro, ou Automático com o aparelho escuro). */
+:root[data-theme="dark"] {
+  --c-bg:           #171416;
+  --c-bg-2:         #171416;
+  --c-surface:      #231F23;
+  --c-surface-2:    #2E292E;
+  --c-surface-3:    #3A343A;
+  --c-border:       #3A343A;
+  --c-separator:    #322C32;
+  --c-text:         #F4EDE4;
+  --c-text-2:       #C9BFC5;
+  --c-text-3:       #B8AEB4;
+  --c-ink:          #F4EDE4;
+  --c-brand:        var(--tc-tomate-500);
+  --c-brand-press:  #C9533F;
+  --c-brand-text:   var(--tc-tomate-400);
+  --c-brand-soft:   #3D2420;
+  --c-accent-soft:  #3B2F18;
+  --c-ink-fill:     #2F5A55;
+  --c-on-ink:       #FFF7EF;
+  --c-success:      #5FB58C;
+  --c-success-soft: #1D3A2D;
+  --c-success-text: #7FC4A6;
+  --c-warning-soft: #3B2F18;
+  --c-warning-text: #F0C77A;
+  --c-danger:       var(--tc-tomate-400);
+  --c-danger-soft:  #3D2420;
+  --c-danger-text:  #F09A89;
+  --c-scrim:        rgba(0, 0, 0, 0.55);
+  --c-focus:        #F0B34F;
+  --c-map-bg:       #2E292E;
+  --c-toast:        #F4EDE4;
+  --c-on-toast:     #171416;
+  --glass-bg:        rgba(35, 31, 35, 0.72);
+  --glass-bg-strong: rgba(35, 31, 35, 0.92);
+  --glass-border:    rgba(255, 255, 255, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow:    0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --e-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --e-2: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+/* Mais contraste: bordas visíveis e vidro quase opaco. */
+@media (prefers-contrast: more) {
+  :root:root {
+    --c-border: currentColor;
+    --c-text-2: var(--c-text);
+    --c-text-3: var(--c-text);
+    --glass-bg: var(--glass-bg-strong);
+    --glass-border: currentColor;
+  }
+}
+/* Menos transparência: vidro vira superfície sólida. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root { --glass-bg: var(--glass-bg-strong); --glass-blur: none; }
+}

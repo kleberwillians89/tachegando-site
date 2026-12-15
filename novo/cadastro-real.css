@@ -27,3 +27,11 @@
 .cad-note{margin-top:24px}
 .cad-form[hidden],[hidden]{display:none!important}
 @media(max-width:860px){.auth .lado-a{padding-bottom:48px}.auth .form{padding-top:36px}.cad-fields{gap:6px}.cad-section{margin-top:22px}}
+.senha-campo{position:relative;display:block;width:100%}
+.senha-campo input{padding-right:52px!important}
+.senha-olho{position:absolute;top:0;right:0;width:50px;height:50px;display:grid;place-items:center;border:0;background:transparent;color:var(--azul-esc);cursor:pointer;border-radius:12px}
+.cad-login .senha-campo .senha-olho{top:0}
+.cad-login .senha-campo input{margin-bottom:0}
+.cad-login .senha-campo{margin-bottom:9px}
+.senha-olho:focus-visible{outline:3px solid var(--azul-esc);outline-offset:-3px}
+.senha-olho[aria-pressed=true]{color:var(--laranja)}

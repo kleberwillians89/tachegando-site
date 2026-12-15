@@ -407,6 +407,7 @@ body.legal header.top{position:static;background:var(--azul-esc)}
 .doc-topo{background:var(--azul-esc);color:#fff;padding:clamp(36px,5vw,72px) 0 clamp(36px,5vw,64px)}
 .doc-topo h1{font-size:clamp(2.2rem,5vw,3.8rem);margin:0 0 12px;line-height:1.05;letter-spacing:-.03em}
 .doc-topo p{color:#D8E0D9;max-width:36em;margin:0}
+.doc-data{color:var(--suave);font-size:.9rem;margin:0 0 20px}
 .rascunho{background:#fff3e0;border:2px solid var(--laranja);color:#29252D;border-radius:16px;padding:14px 18px;margin-bottom:28px;font-weight:600}
 .doc-corpo{padding:clamp(32px,5vw,64px) 0 clamp(56px,7vw,96px)}
 .doc-grid{display:grid;grid-template-columns:240px 1fr;gap:clamp(24px,5vw,64px);align-items:start}
