@@ -70,7 +70,7 @@
                 }
                 if (isEmail) {
                     account.email = email;
-                    el("profileEmail").textContent = email;
+                    el("profileEmail").textContent = email; if (el("sbEmail")) el("sbEmail").textContent = email;
                 }
                 window.appShell.sheet.close("account-" + kind);
                 window.appShell.toast(isEmail ? "E-mail atualizado." : "Senha atualizada.");

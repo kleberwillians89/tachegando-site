@@ -243,3 +243,12 @@ test("@desktop admin: período Tudo e perfil com Editar perfil no cabeçalho", a
     await editar.click();
     await expect(page.locator("#profileForm")).toBeVisible();   // abre como janela, não como painel lateral
 });
+
+test("@desktop admin: a barra lateral mostra o e-mail embaixo do nome, sem selo do papel", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    await expect(page.locator("#sbQuem")).toBeVisible();
+    await expect(page.locator("#sbEmail")).toContainText("@");
+    await expect(page.locator(".sb-quem .sb-selo")).toHaveCount(0);
+    const nome = (await page.locator("#sbQuem").boundingBox()).y, mail = (await page.locator("#sbEmail").boundingBox()).y;
+    expect(mail).toBeGreaterThan(nome);
+});

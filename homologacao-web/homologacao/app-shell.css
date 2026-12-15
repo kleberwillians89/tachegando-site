@@ -557,6 +557,7 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 :root[data-desk] .sb-eu .vend-avatar { width: 32px; height: 32px; flex: none; }
 :root[data-desk] .sb-quem { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 :root[data-desk] .sb-quem b { font: var(--t-callout); font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-desk] .sb-email { font: var(--t-caption); color: var(--c-text-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-desk] .sb-selo { font: var(--t-caption); color: var(--c-brand-text); background: var(--c-brand-soft); padding: 1px 8px; border-radius: var(--r-pill); white-space: nowrap; }
 /* botão de recolher: ao lado da logo, sempre visível */
 :root[data-desk] .sb-borda {

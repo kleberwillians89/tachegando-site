@@ -207,7 +207,14 @@
         selo.className = "sb-selo";
         selo.textContent = ROLES[role].label;
         quem.append(nome);
-        if (role !== "admin") quem.append(selo);   // o Super Admin já sabe quem é: sem selo do papel na barra lateral
+        if (role !== "admin") quem.append(selo);
+        else {   // o Super Admin já sabe quem é: no lugar do selo do papel, o e-mail da conta
+            const mail = document.createElement("span");
+            mail.className = "sb-email";
+            mail.id = "sbEmail";
+            mail.textContent = el("profileEmail").textContent;
+            quem.append(mail);
+        }
         eu.append(face, quem);
         rodape.append(eu);
         // Recolher: sem botão fixo; uma aba discreta na borda da sidebar aparece ao passar o mouse (ou Ctrl+B).
@@ -424,6 +431,7 @@
         const config = ROLES[role];
         shell().dataset.role = role;
         el("profileEmail").textContent = info.email || "";
+        if (el("sbEmail")) el("sbEmail").textContent = info.email || "";
         // Vendedor, cliente e Super Admin editam nome e foto (a Rede de Apoio edita os dados da empresa no próprio fluxo).
         el("profileBusiness").hidden = !(role === "vendor" || role === "consumer" || role === "admin");
         el("profileEditHead").hidden = el("profileBusiness").hidden;
