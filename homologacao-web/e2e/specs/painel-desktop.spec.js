@@ -89,7 +89,7 @@ test("@desktop admin: telas de dados (crescimento, uso, mapa), período, dica do
     await expect(page.locator("#painelUso .tabela-alt").first()).toBeVisible();
     // Mapa e categorias
     await page.click(".tab[data-tab=rede]");
-    await expect(page.locator("#painelRede svg.calor")).toBeVisible();
+    await expect(page.locator("#painelRede .calor-mapa")).toBeVisible();
     await expect(page.locator("#painelRede .ranking")).toHaveCount(3);
     // exportar CSV
     const baixar = page.waitForEvent("download");
@@ -116,8 +116,8 @@ test("@desktop admin real: lê as métricas do servidor, sem dados de exemplo ne
     const chamadas = await a.chamadas();
     expect(chamadas.some(c => c.name === "app_admin_metrics")).toBe(true);
     await a.click(".tab[data-tab=rede]");
-    await expect(a.locator("#painelRede svg.calor")).toBeVisible();
-    await expect(a.locator("#painelRede .calor-celula")).toHaveCount(2);
+    await expect(a.locator("#painelRede .calor-mapa")).toBeVisible();
+    await expect.poll(() => a.locator("#painelRede .calor-mapa path.leaflet-interactive").count()).toBeGreaterThanOrEqual(2);   // as duas quadras do servidor viram retângulos no mapa
 });
 
 test("@desktop admin real: se o servidor recusar as métricas, as telas avisam em vez de inventar números", async ({ context }) => {

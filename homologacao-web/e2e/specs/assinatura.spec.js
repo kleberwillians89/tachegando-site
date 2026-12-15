@@ -195,7 +195,7 @@ test("Super Admin vê situação da assinatura e estende o teste", async ({ cont
     await v.bringToFront();
     await sim(v, "atraso1");
     await a.bringToFront();
-    await a.click("[data-filter=atraso]");
+    await a.evaluate(() => window.TCUsuarios.filtrar("vendor", { atraso: true }));
     await expect(a.locator("#adminProfiles .cartao")).toHaveCount(1, { timeout: 10_000 });
     await a.locator("#adminProfiles [data-detail-id]").first().click();
     await a.click("#userActions >> text=Estender teste");

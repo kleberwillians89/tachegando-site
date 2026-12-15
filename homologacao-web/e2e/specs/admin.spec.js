@@ -15,7 +15,7 @@ test("admin: painel, usuários e sem mapa nem pedido de localização", async ({
 test("admin no celular: as seis telas, período na própria tela e Perfil pelo avatar com voltar", async ({ context }) => {
     const a = await abrir(context, "admin");
     await expect(a.locator("#tabbar .tab")).toHaveCount(6);
-    await expect(a.locator("#painelVisao .painel-barra [data-periodo]")).toHaveCount(4);
+    await expect(a.locator("#painelVisao .painel-barra [data-periodo]")).toHaveCount(5);
     for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"], ["jornadas", "Jornadas"]]) {
         await a.click(`.tab[data-tab=${aba_}]`);
         await expect(a.locator("#appTitle")).toHaveText(titulo);
