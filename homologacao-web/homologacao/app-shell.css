@@ -785,14 +785,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .tachegando-map-marker.com-foto { padding: 0; overflow: hidden; background: var(--c-surface); }
 .tachegando-map-marker.com-foto img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
 .tachegando-map-marker.com-foto.em-movimento { overflow: visible; }
-.vendas-resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
-.vendas-card { display: grid; gap: var(--s-1); padding: var(--s-3); margin: 0; }
-.vendas-card h2, .vendas-card span { margin: 0; color: var(--c-text-2); font: var(--t-caption); }
-.vendas-card b { font-size: clamp(1rem, 4vw, 1.35rem); overflow-wrap: anywhere; }
-.vendas-lista { padding: 0; list-style: none; }
-.vendas-lista .linha-tx { overflow-wrap: anywhere; }
-.vendas-data { display: block; margin-top: 2px; font: var(--t-caption); color: var(--c-text-2); }
-#saleAdjust { margin-top: var(--s-2); }
 .foto-btn { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: inherit; flex: none; position: relative; }
 .foto-btn .produto-thumb { display: block; }
 .produto-card .foto-btn { width: 100%; border-radius: 0; }
@@ -1032,8 +1024,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .tela-bloqueio .form-acoes { width: 100%; margin-top: var(--s-4); }
 .tela-bloqueio .vazio-ico { background: var(--c-danger-soft); color: var(--c-danger-text); }
 .vazio .vazio-ico.ok { background: var(--c-success-soft); color: var(--c-success-text); }
-.comparador { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); padding: var(--s-4); border-radius: var(--r-lg); background: var(--c-surface-2); }
-.comparador-txt { font: var(--t-callout); color: var(--c-text-2); margin: 0; }
 .plano-nota { font: var(--t-footnote); color: var(--c-text-2); text-align: center; margin-top: var(--s-3) !important; }
 .pagamento > .segmentado { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 260px); margin: 0 0 var(--s-4); }
 .pix-caixa { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
@@ -1126,9 +1116,6 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .lp-hero > * { max-width: 640px; margin-left: auto; margin-right: auto; }
 .lp-fechar { position: absolute !important; top: calc(var(--sa-t) + var(--s-2)); right: calc(var(--s-3) + var(--sa-r)); max-width: none !important; margin: 0 !important; color: var(--tc-creme); background: rgba(255, 247, 239, 0.16); }
 body.app .lp-hero h2 { font: var(--t-hero); color: var(--tc-creme); margin: 0 auto var(--s-4); }
-.lp-preco { display: flex; align-items: baseline; gap: var(--s-2); margin-bottom: var(--s-1) !important; }
-.lp-preco b { font: var(--t-hero); font-size: 2.8rem; line-height: 1.05; }
-.lp-preco span { font: var(--t-callout); opacity: 0.9; }
 .lp-sub { font: var(--t-body-b); opacity: 0.95; }
 .lp-corpo { padding: calc(var(--s-5) + 20px) calc(var(--gutter) + var(--sa-r)) 0 calc(var(--gutter) + var(--sa-l)); display: grid; gap: var(--s-3); }
 .lp-corpo > * { max-width: 640px; width: 100%; margin-left: auto; margin-right: auto; }
@@ -1212,7 +1199,6 @@ body.app .lp-hero h2 { font: var(--t-hero); color: var(--tc-creme); margin: 0 au
 .pago-selo svg { width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
 .pago-onda { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255, 247, 239, 0.7); opacity: 0; pointer-events: none; }
 body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
-.pago-valor { font: var(--t-hero); font-size: 2.6rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .pago-sub { font: var(--t-body); opacity: 0.92; }
 /* base creme com a barra de toldo verde caindo por cima (a mesma do site) */
 .pago-base {
@@ -1450,12 +1436,8 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 #profileAccount .linha:first-child { display: none; }   /* o tipo de conta já está no selo do cabeçalho */
 
 /* Receita */
-.receita-projecao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
-.receita-projecao .graf-nota { grid-column: 1 / -1; margin: 0; }
-.receita-projecao .stat { border-left: 0; padding-left: 0; }
 .pendencias li .selo { flex: none; }
 @media (max-width: 767px) {
-  .receita-projecao { grid-template-columns: 1fr; }
   .pendencias li { flex-wrap: wrap; row-gap: var(--s-1); }
   .pendencias li > span:first-child { flex: 1 1 100%; color: var(--c-text); }
   .pendencias li > .selo { flex: 1 1 auto; }
