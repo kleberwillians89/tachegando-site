@@ -429,6 +429,7 @@
         el("profileForm").dataset.papel = role;
         el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;
+        el("profileRole").hidden = role === "admin";   // o Super Admin já sabe quem é: sem selo do papel no cabeçalho do perfil
         themeColor();
         renderAccount(info);
         document.documentElement.toggleAttribute("data-desk", isDesk());

@@ -1558,3 +1558,5 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
   }
   .u-pop-pe .btn { flex: 1; height: 48px; }
 }
+
+#profileRole[hidden] { display: none; }
