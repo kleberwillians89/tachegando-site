@@ -246,11 +246,3 @@ end $$;
 
 revoke all on function public.app_journey_observe(text, timestamptz, uuid), public.app_journey_request(uuid, text), public.app_admin_journeys(integer) from public, anon;
 grant execute on function public.app_journey_observe(text, timestamptz, uuid), public.app_journey_request(uuid, text), public.app_admin_journeys(integer) to authenticated;
-
--- Encerra novos registros do módulo retirado da interface e preserva seu histórico.
-do $$
-begin
-  if to_regprocedure('public.app_vendor_sales(text,jsonb)') is not null then
-    revoke execute on function public.app_vendor_sales(text,jsonb) from public, anon, authenticated;
-  end if;
-end $$;
