@@ -445,11 +445,11 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 .linha:active { background: var(--c-surface-2); }
 .linha-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--c-surface-2); color: var(--c-ink); flex: none; }
 .linha-ico svg { width: 18px; height: 18px; }
-.linha-tx { flex: 1; min-width: 0; }
+.linha-tx { flex: 1; min-width: min-content; } /* o rótulo nunca encolhe abaixo da maior palavra: quem cede é o valor */
 .linha-seta { width: 18px; height: 18px; color: var(--c-text-3); }
 .linha.perigo { color: var(--c-danger-text); }
 .linha.perigo .linha-ico { background: var(--c-danger-soft); color: var(--c-danger-text); }
-.linha-valor { color: var(--c-text-2); font: var(--t-callout); }
+.linha-valor { color: var(--c-text-2); font: var(--t-callout); min-width: 0; max-width: 62%; text-align: right; overflow-wrap: anywhere; } /* valor longo quebra dentro da própria coluna, sem passar por cima do rótulo */
 #profileAccountStatus { display: inline-flex; align-items: center; gap: 6px; }
 #profileAccountStatus[data-active="true"]::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c-success); }
 #profileAccountRenewal { max-width: 64%; text-align: right; overflow-wrap: anywhere; }
