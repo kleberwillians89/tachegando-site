@@ -16,11 +16,11 @@ test("admin no celular: as seis telas, período na própria tela e Perfil pelo a
     const a = await abrir(context, "admin");
     await expect(a.locator("#tabbar .tab")).toHaveCount(6);
     await expect(a.locator("#painelVisao .painel-barra [data-periodo]")).toHaveCount(4);
-    for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"], ["receita", "Receita"]]) {
+    for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"], ["jornadas", "Jornadas"]]) {
         await a.click(`.tab[data-tab=${aba_}]`);
         await expect(a.locator("#appTitle")).toHaveText(titulo);
         await expect(a.locator(`.tela[data-view=${aba_}] .graf-card`).first()).toBeVisible();
-        if (aba_ === "receita") await expect(a.locator("#painelReceita")).toContainText("Receita mensal");
+        if (aba_ === "jornadas") await expect(a.locator("#painelJornadas")).toContainText("Jornada do vendedor");
         // nada estoura a largura da tela
         expect(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }

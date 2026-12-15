@@ -16,13 +16,14 @@
     let panelCount = 0;
     let panelSignature = "";
     let clientPosition;
+    let nearbyObserved = false;
+    let nearbyRetryAt = 0;
     let clientPins = [];
     let chat;
     let stopLocation;
     let stopAvisos;
     let stopAssinatura;
     let stopVendorPix;
-    let stopSales;
     let stopCredentials;
     let motionAvailable = true;
     let markersRequest = 0;
@@ -148,6 +149,15 @@
     }
     function drawBuyer() {
         draw(clientPosition, mapVendors(), markers[0]?.traveled);
+        if (!backend || !clientPosition || nearbyObserved || Date.now() < nearbyRetryAt ||
+            !["mapa", "buscar"].includes(shellApi().view) || document.visibilityState !== "visible") return;
+        const nearby = markers.find(item => metersBetween(clientPosition, item.location) <= 2000);
+        if (!nearby) return;
+        nearbyRetryAt = Date.now() + 30_000;
+        const viewer = session;
+        backend.observeNearby(nearby.id).then(saved => {
+            if (viewer === session) nearbyObserved = Boolean(saved);
+        }).catch(() => {});
     }
 
     function select(id, { focus = true, reveal = true } = {}) {
@@ -264,11 +274,6 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         motionAvailable = true;
         stopCredentials = window.TCCredenciais.start(accountClient, session.user);
-        if (isVendor) {
-            const seller = session;
-            const catalog = backend?.catalogo ?? api;
-            stopSales = window.TCVendas.start(accountClient, seller.user.id, () => catalog.listProducts(seller.access_token));
-        }
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
@@ -535,7 +540,6 @@
         if (document.visibilityState === "hidden") resetMapMotion();
     });
 
-    const salePanes = new Set(["vendor-sale", "vendor-pix-receive"]);
     function resetMapMotion() {
         const active = movement;
         if (!active) return;
@@ -544,8 +548,9 @@
         active.motionEpoch++;
         publishMapMotion(active, false);
     }
+
     document.addEventListener("app:sheetopen", ({ detail }) => {
-        if (salePanes.has(detail.pane)) resetMapMotion();
+        if (detail.pane === "vendor-pix-receive") resetMapMotion();
     });
 
     function publishMapMotion(active, moving) {
@@ -560,7 +565,7 @@
     }
 
     function detectMovement(active, sample) {
-        if (salePanes.has(shellApi().sheet.current) || document.visibilityState !== "visible") return false;
+        if (shellApi().sheet.current === "vendor-pix-receive" || document.visibilityState !== "visible") return false;
         const previous = active.sample;
         active.sample = sample;
         if (!previous || sample.at - previous.at > 15_000 || sample.at <= previous.at || Math.max(sample.accuracy, previous.accuracy) > 40) {
@@ -581,7 +586,6 @@
         manterTelaAcesa(state === "live");
         el("sellerControls").dataset.state = state;
         el("sellerRouteHistory").hidden = state !== "off" || (!accountClient && !demoSavedRoute);
-        el("saleOnRoute").hidden = state !== "live";
         el("journeyTitle").textContent = state === "live" ? "Você está ao vivo"
             : state === "locating" ? "Buscando sua localização…" : "Você está offline";
         window.appShell.setContext("mapa", session?.user.user_metadata.role === "vendor"
@@ -954,8 +958,6 @@
         stopAssinatura = undefined;
         stopVendorPix?.();
         stopVendorPix = undefined;
-        stopSales?.();
-        stopSales = undefined;
         stopCredentials?.();
         stopCredentials = undefined;
         unwatchPerfil?.();
@@ -989,6 +991,8 @@
         panelCount = 0;
         panelSignature = "";
         clientPosition = undefined;
+        nearbyObserved = false;
+        nearbyRetryAt = 0;
         sellerTrail = [];
         savedRoutePoint = undefined;
         demoSavedRoute = undefined;

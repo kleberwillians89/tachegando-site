@@ -296,7 +296,6 @@
                 kpi("Assinantes", paying),
                 kpi("Em teste", all.filter(code => code === "teste" || code === "teste_acabando").length),
                 kpi("Em atraso", all.filter(code => ["atrasado", "ultimo_aviso", "bloqueado"].includes(code)).length),
-                kpi("Receita mensal", A.brl(paying * A.PRECO_CENTAVOS)),
             ];
         }
         function renderKpis() {
@@ -329,13 +328,7 @@
                 clientes: profiles.filter(item => item.role === "consumer").length,
                 assinantes: Object.keys(subs).length ? pagantes : null,
                 teste: Object.values(subs).filter(item => ["teste", "teste_acabando"].includes(item.st.code)).length,
-                receita: A.brl(pagantes * A.PRECO_CENTAVOS),
             });
-            window.TCPainel?.definirReceita?.(Object.keys(subs).length ? {
-                preco: A.PRECO_CENTAVOS,
-                porCodigo: Object.values(subs).reduce((o, i) => { o[i.st.code] = (o[i.st.code] || 0) + 1; return o; }, {}),
-                lista: profiles.filter(p => subs[p.id]).map(p => { const st = subs[p.id].st, [rotulo, tom] = subLabels[st.code]; return { nome: p.name, rotulo, tom, quando: st.venceEm || null, atraso: Boolean(st.atraso) }; }),
-            } : null);
             window.TCPainel?.definirPendencias({ suspensos: suspended.length, atraso: profiles.filter(item => subs[item.id]?.st.atraso || subs[item.id]?.st.bloqueado).length });
             const recent = profiles.filter(item => item.lastLogin).sort((a, b) => b.lastLogin - a.lastLogin).slice(0, 5);
             el("adminRecent").replaceChildren(...(recent.length ? recent.map(card)

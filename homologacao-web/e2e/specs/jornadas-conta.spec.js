@@ -12,55 +12,46 @@ test.beforeEach(async ({ context }) => {
     }));
 });
 
-test("preço do catálogo calcula as vendas e as retiradas com motivo atualizam o saldo", async ({ context }) => {
-    const page = await abrirReal(context, real("vendor"));
+test("catálogo preserva produtos existentes sem exibir preço ou abrir área financeira", async ({ context }) => {
+    const state = real("vendor", { products: [{ id: "p-1", name: "Bolo", cents: 2500, stock: 4, photos: [], revision: 1 }] });
+    const page = await abrirReal(context, state);
     await aba(page, "produtos");
-    await page.click("#productNew");
-    await page.fill("#productName", "Bolo");
-    await page.fill("#productPrice", "25,00");
+    await expect(page.locator("#sellerProducts")).toContainText("Bolo");
+    await expect(page.locator("#sellerProducts")).not.toContainText("25,00");
+    await page.getByRole("button", { name: "Editar Bolo" }).click();
+    await expect(page.locator("#productPrice")).toHaveCount(0);
+    await page.fill("#productName", "Bolo de laranja");
     await page.click("#productSave");
-    await expect(page.locator("#sellerProducts")).toContainText(/R\$\s*25,00/);
-    await aba(page, "vendas");
-    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*0,00/);
-    await page.click("#saleNew");
-    await page.locator("#saleProduct").selectOption({ label: "Bolo · R$\u00a025,00" });
-    await page.fill("#saleQuantity", "4");
-    await expect(page.locator("#saleTotal")).toContainText(/R\$\s*100,00/);
-    await page.getByRole("button", { name: "Concluir venda" }).click();
-    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*100,00/);
-    await expect(page.locator("#salesWeekTotal")).toHaveText(/R\$\s*100,00/);
-    await expect(page.locator("#salesDayCount")).toHaveText("1 venda");
-    await expect(page.locator("#salesWeekCount")).toHaveText("1 venda");
-    await expect(page.locator("#salesRecent li")).toContainText("4 × Bolo");
-    const launch = (await page.chamadas()).find(call => call.name === "app_vendor_sales" && call.args.p_action === "sell");
-    expect(launch.args.p_data).toMatchObject({ product: "p-1", quantity: 4, unit_cents: 2500 });
-    await page.click("#saleAdjust");
-    await expect(page.locator("#saleAdjustmentAmount")).toHaveValue("");
-    await page.fill("#saleAdjustmentAmount", "20,00");
-    await page.getByRole("button", { name: "Salvar retirada" }).click();
-    await expect(page.locator("#saleAdjustmentForm")).toBeVisible();
-    await page.fill("#saleAdjustmentNote", "Almoço");
-    await page.getByRole("button", { name: "Salvar retirada" }).click();
-    await expect(page.locator("#salesDayBalance")).toContainText(/R\$\s*80,00/);
-    await expect(page.locator("#salesWeekBalance")).toContainText(/R\$\s*80,00/);
-    await expect(page.locator("#salesDayTotal")).toHaveText(/R\$\s*100,00/);
-    await expect(page.locator("#salesAdjustments li").first()).toContainText(/Almoço.*-R\$\s*20,00/);
-    await page.click("#saleAdjust");
-    await page.fill("#saleAdjustmentAmount", "-5,00");
-    await page.fill("#saleAdjustmentNote", "Transporte");
-    await page.getByRole("button", { name: "Salvar retirada" }).click();
-    await expect(page.locator("#saleAdjustmentError")).toContainText("Informe um valor positivo");
-    await page.fill("#saleAdjustmentAmount", "5,00");
-    await page.getByRole("button", { name: "Salvar retirada" }).click();
-    await expect(page.locator("#salesDayBalance")).toContainText(/R\$\s*75,00/);
-    await expect(page.locator("#salesWeekBalance")).toContainText(/R\$\s*75,00/);
-    await expect(page.locator("#salesAdjustments li")).toHaveCount(2);
-    const withdrawals = (await page.chamadas()).filter(call => call.name === "app_vendor_sales" && call.args.p_action === "withdraw");
-    expect(withdrawals.map(call => call.args.p_data)).toEqual([
-        { id: expect.any(String), day: expect.any(String), amount_cents: 2000, reason: "Almoço" },
-        { id: expect.any(String), day: expect.any(String), amount_cents: 500, reason: "Transporte" },
-    ]);
+    await expect(page.locator("#sellerProducts")).toContainText("Bolo de laranja");
+    await expect(page.locator('.tab[data-tab="vendas"]')).toHaveCount(0);
+    await aba(page, "perfil");
+    await expect(page.getByRole("button", { name: /Pix de recebimento/ })).toBeVisible();
     expect(page.erros).toEqual([]);
+});
+
+test("cliente confirma o recebimento de uma solicitação já atendida", async ({ context }) => {
+    const conv = { id: "c-1", vendorId: "v-1", peerId: "v-user", name: "Ambulante", unread: 0, messages: [
+        { id: "call-1", kind: "call", own: true, text: "Pode me atender?", at: new Date().toISOString(), journey: { arrangedAt: new Date().toISOString() } },
+    ] };
+    const page = await abrirReal(context, real("consumer", { convs: [conv] }));
+    await aba(page, "conversas");
+    await page.getByRole("button", { name: /Ambulante/ }).click();
+    await page.getByRole("button", { name: "Confirmar recebimento" }).click();
+    await expect(page.locator("#chatJourneyStatus")).toHaveText("Recebimento confirmado pelo cliente.");
+    expect((await page.chamadas()).find(call => call.name === "app_journey_request" && call.args.p_action === "receive")?.args.p_request_id).toBe("call-1");
+    expect(page.erros).toEqual([]);
+});
+
+test("Super Admin vê as duas jornadas e filtra o período", async ({ context }) => {
+    const page = await abrirReal(context, real("admin"));
+    await aba(page, "jornadas");
+    await expect(page.getByRole("heading", { name: "Jornada do vendedor" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Jornada do cliente" })).toBeVisible();
+    await expect(page.locator("#painelJornadas")).toContainText("Clientes com recebimento confirmado");
+    await expect(page.locator("#painelJornadas")).toContainText("2 min");
+    await page.locator("#painelJornadas [data-periodo='7']").click();
+    await expect.poll(async () => (await page.chamadas()).find(c => c.name === "app_admin_journeys" && c.args.p_days === 7)?.args.p_days).toBe(7);
+    await expect(page.locator('.tab[data-tab="receita"]')).toHaveCount(0);
 });
 
 test("cliente não abre vendas e vê o sonar somente quando o mapa indica movimento", async ({ context }) => {
@@ -72,11 +63,11 @@ test("cliente não abre vendas e vê o sonar somente quando o mapa indica movime
     await expect(page.locator(".tachegando-map-marker.em-movimento")).toHaveCount(1);
     await page.evaluate(() => { window.__falso.markers[0].moving = false; location.hash = "#/vendas"; });
     await expect(page.locator(".tachegando-map-marker.em-movimento")).toHaveCount(0);
-    await expect(page.locator('[data-view="vendas"].tela')).toBeHidden();
+    await expect(page.locator('[data-view="vendas"].tela')).toHaveCount(0);
     await expect(page.locator('.tab[data-tab="vendas"]')).toHaveCount(0);
 });
 
-test("vendedor pausa o sonar ao abrir o registro de venda, mesmo com GPS em movimento", async ({ context }) => {
+test("o sonar acompanha o movimento e para quando o vendedor fica imóvel", async ({ context }) => {
     await context.addInitScript(() => {
         window.__parado = false;
         let latitude = -23.55;
@@ -95,16 +86,7 @@ test("vendedor pausa o sonar ao abrir o registro de venda, mesmo com GPS em movi
     await expect(buyer.locator(".tachegando-map-marker.em-movimento")).toHaveCount(1, { timeout: 12_000 });
     await vendor.evaluate(() => { window.__parado = true; });
     await expect(buyer.locator(".tachegando-map-marker.em-movimento")).toHaveCount(0, { timeout: 10_000 });
-    await vendor.evaluate(() => { window.__parado = false; });
-    await expect(buyer.locator(".tachegando-map-marker.em-movimento")).toHaveCount(1, { timeout: 10_000 });
-    await vendor.click("#saleOnRoute");
-    await expect(vendor.locator("#saleForm")).toBeVisible();
-    await expect(buyer.locator(".tachegando-map-marker.em-movimento")).toHaveCount(0);
-    await vendor.locator("#saleProduct").selectOption("33f21ad6-a609-42bf-a69d-22d09ee5fb94");
-    await vendor.fill("#saleQuantity", "5");
-    await vendor.getByRole("button", { name: "Concluir venda" }).click();
-    await aba(vendor, "vendas");
-    await expect(vendor.locator("#salesDayTotal")).toHaveText(/R\$\s*22,50/);
+
 });
 
 test("perfil real solicita troca de e-mail e salva senha após validação e código", async ({ context }) => {

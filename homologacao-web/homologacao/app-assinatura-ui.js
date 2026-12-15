@@ -47,21 +47,22 @@
         let mode = "pagar";       // "pagar" ou "trocar" (só cartão)
         let busy = false;
         let lastAviso = "";
+        let lpAberta = false;
+        let afterLp = null;
 
         // ---------- texto de cada estado ----------
         // Cartão fixo no Perfil (nunca fixo sobre o mapa).
         function faixa() {
             const diaFim = A.dia(st.venceEm || 0);
-            const vendas = "100% das vendas ficam com você";
             switch (st.code) {
-                case "teste": return { tom: "info", icone: "i-presente", titulo: "Você está no teste grátis", texto: "Aproveite tudo sem pagar nada. Depois, só R$ 49,90 por mês e " + vendas + ".", botao: "Conhecer o plano", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
-                case "teste_acabando": return { tom: "alerta", icone: "i-relogio", titulo: st.dias <= 1 ? "Último dia de teste grátis" : "Seu teste acaba em " + st.dias + " dias", texto: "Assine agora e continue no mapa sem pausa. Os dias grátis que faltam não se perdem.", botao: "Assinar por R$ 49,90", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
+                case "teste": return { tom: "info", icone: "i-presente", titulo: "Você está no teste grátis", texto: "Conheça os recursos do app durante o período de teste.", botao: "Conhecer o plano", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
+                case "teste_acabando": return { tom: "alerta", icone: "i-relogio", titulo: st.dias <= 1 ? "Último dia de teste grátis" : "Seu teste acaba em " + st.dias + " dias", texto: "Assine agora e continue no mapa sem pausa. Os dias grátis que faltam não se perdem.", botao: "Assinar", acao: openPlano, progresso: st.dias / A.TRIAL_DIAS };
                 case "vencendo": return { tom: "alerta", icone: "i-pix", titulo: "Sua mensalidade vence em " + plural(st.dias, "dia", "dias"), texto: "Pague o Pix agora e fique tranquilo até o próximo mês.", botao: "Pagar com Pix", acao: () => openPagamento() };
                 case "atrasado": return { tom: "atraso", icone: "i-alerta", titulo: "Pagamento pendente", texto: "Venceu em " + diaFim + ". Pague hoje para continuar aparecendo para os clientes.", botao: "Pagar agora", acao: () => openPagamento() };
-                case "ultimo_aviso": return { tom: "erro", icone: "i-alerta", titulo: "Em até " + st.horasParaBloquear + "h seu acesso será pausado", texto: "Pague agora e continue vendendo sem interrupção.", botao: "Pagar agora", acao: () => openPagamento() };
+                case "ultimo_aviso": return { tom: "erro", icone: "i-alerta", titulo: "Em até " + st.horasParaBloquear + "h seu acesso será pausado", texto: "Pague agora e continue disponível no mapa.", botao: "Pagar agora", acao: () => openPagamento() };
                 case "ativo": return st.cancelando ? { tom: "info", icone: "i-relogio", titulo: "Assinatura cancelada", texto: "Seu acesso vai até " + diaFim + ". Mudou de ideia? Volte com um toque.", botao: "Reativar assinatura", acao: reativar } : null;
-                case "bloqueado": return { tom: "erro", icone: "i-cadeado", titulo: "Seu acesso está pausado", texto: "Você não aparece no mapa até o pagamento cair. Pagou, libera na hora.", botao: "Pagar agora · R$ 49,90", acao: () => el("bloqueioPagar").click() };
-                case "cancelado": return { tom: "erro", icone: "i-cadeado", titulo: "Assinatura cancelada", texto: "O período pago terminou. Assine de novo para voltar ao mapa.", botao: "Assinar de novo · R$ 49,90", acao: () => el("bloqueioPagar").click() };
+                case "bloqueado": return { tom: "erro", icone: "i-cadeado", titulo: "Seu acesso está pausado", texto: "Você não aparece no mapa até o pagamento cair. Pagou, libera na hora.", botao: "Regularizar assinatura", acao: () => el("bloqueioPagar").click() };
+                case "cancelado": return { tom: "erro", icone: "i-cadeado", titulo: "Assinatura cancelada", texto: "O período pago terminou. Assine de novo para voltar ao mapa.", botao: "Renovar assinatura", acao: () => el("bloqueioPagar").click() };
                 default: return null;
             }
         }
@@ -80,7 +81,7 @@
                     "Vencimento em " + dataConta.format(st.venceEm) + ".", undefined, regularizar);
             }
             switch (st.code) {
-                case "teste": push("teste-" + dia, "i-relogio", "Teste grátis até " + dia, "Depois, R$ 49,90 por mês, sem comissão por venda."); break;
+                case "teste": push("teste-" + dia, "i-relogio", "Teste grátis até " + dia, "Confira o período de teste no Perfil."); break;
                 case "teste_acabando": push("acabando-" + st.dias, "i-relogio", st.dias <= 1 ? "Seu teste termina hoje" : "Seu teste termina em " + st.dias + " dias", "Assine para continuar aparecendo no mapa."); break;
                 case "atrasado": push("atrasado-" + st.venceEm, "i-alerta", "Pagamento pendente", "Regularize sua mensalidade para continuar usando o app.", st.venceEm, regularizar); break;
                 case "ultimo_aviso": push("ultimo-" + st.venceEm, "i-alerta", "Em até " + st.horasParaBloquear + "h você perde o acesso", "Regularize sua mensalidade para continuar usando o app.", undefined, regularizar); break;
@@ -133,8 +134,8 @@
                 el("bloqueioTitulo").textContent = cancelado ? "Sua assinatura foi cancelada" : "Seu acesso está pausado";
                 el("bloqueioTexto").textContent = cancelado
                     ? "O período que você pagou terminou. Assine de novo para voltar ao mapa, receber chamados e editar seus produtos."
-                    : "Não conseguimos confirmar o pagamento de R$ 49,90. Por enquanto você não aparece no mapa, não recebe chamados e não edita produtos. Pagou, libera na hora.";
-                el("bloqueioPagar").textContent = cancelado ? "Assinar de novo · R$ 49,90" : "Pagar agora · R$ 49,90";
+                    : "Não conseguimos confirmar a renovação. Por enquanto você não aparece no mapa, não recebe chamados e não edita produtos. Pagou, libera na hora.";
+                el("bloqueioPagar").textContent = cancelado ? "Renovar assinatura" : "Regularizar assinatura";
             }
             repaint();
             // Avisos do sino (mesmo formato dos avisos do app).
@@ -149,29 +150,14 @@
         }
 
         // ---------- plano ----------
-        function comparar() {
-            const value = Number(String(el("planoVendas").value).replace(/\D/g, ""));
-            const out = el("planoComparacao");
-            if (!value) { out.textContent = "Digite um valor para comparar com uma comissão de 20% por venda (exemplo)."; return; }
-            const comissao = value * 0.2 * 100;
-            const diff = comissao - A.PRECO_CENTAVOS;
-            out.textContent = diff > 0
-                ? "Vendendo " + A.brl(value * 100) + ", uma comissão de 20% custaria " + A.brl(comissao) + ". Aqui são " + A.brl(A.PRECO_CENTAVOS) + ": sobram " + A.brl(diff) + " no seu bolso."
-                : "Vendendo " + A.brl(value * 100) + ", uma comissão de 20% custaria " + A.brl(comissao) + ". A taxa fixa compensa a partir de " + A.brl(A.PRECO_CENTAVOS * 5) + " por mês.";
-        }
-        // Mini LP em tela cheia. Tem entrada no histórico para o botão voltar do celular fechar só ela.
-        let lpAberta = false;
-        let afterLp = null;
         function openPlano() {
             if (lpAberta) return;
-            el("planoVendas").value = "";
-            comparar();
             const trial = st.code === "teste" || st.code === "teste_acabando";
-            el("lpSub").textContent = trial ? "15 dias grátis. Sem comissão por venda." : "Sem comissão por venda. Cancele quando quiser.";
+            el("lpSub").textContent = trial ? "15 dias grátis para conhecer o app." : "Consulte sua assinatura no Perfil.";
             el("planoNota").textContent = trial
                 ? "Você não perde nenhum dia: o teste vai até " + A.dia(st.venceEm) + " e a cobrança só começa depois."
                 : "";
-            el("planoAssinar").textContent = st.bloqueado ? "Assinar de novo por R$ 49,90/mês" : "Assinar por R$ 49,90/mês";
+            el("planoAssinar").textContent = st.bloqueado ? "Renovar assinatura" : "Assinar";
             shell.sheet.close();
             // Espera a folha terminar de voltar no histórico antes de empilhar a LP.
             shell.sheet.afterClose(() => {
@@ -216,7 +202,7 @@
                 avisoAcao = () => openPagamento();
             } else {
                 el("avisoTitulo").textContent = "Seu teste grátis termina hoje";
-                el("avisoTexto").textContent = "Assine para continuar aparecendo no mapa e recebendo chamados. São R$ 49,90 por mês, sem comissão por venda.";
+                el("avisoTexto").textContent = "Assine para continuar aparecendo no mapa e recebendo chamados.";
                 el("avisoAcao").textContent = "Ver plano";
                 avisoAcao = openPlano;
             }
@@ -229,7 +215,7 @@
             for (const button of el("payMethod").children) button.setAttribute("aria-checked", String(button.dataset.metodo === metodo));
             el("payPix").hidden = metodo !== "pix";
             el("payCard").hidden = metodo !== "card";
-            el("cardPagar").textContent = mode === "trocar" ? "Salvar cartão" : "Pagar R$ 49,90";
+            el("cardPagar").textContent = mode === "trocar" ? "Salvar cartão" : "Continuar";
         }
         function resetPix() {
             clearInterval(pixTimer);
@@ -286,7 +272,6 @@
         function paid(payment) {
             payWatch = null;
             resetPix();
-            el("pagoValor").textContent = A.brl(payment.amountCents);
             el("pagoMetodo").textContent = metodoNome(payment);
             el("pagoProxima").textContent = A.dia(payment.validUntil || sub.paidUntil);
             // Fecha a folha de pagamento e mostra a tela cheia de aprovado (com o próprio passo no histórico).
@@ -340,8 +325,8 @@
                 atrasado: "Pendente desde " + A.dia(st.venceEm || 0), ultimo_aviso: "Em até " + st.horasParaBloquear + "h o acesso é pausado", bloqueado: "Acesso pausado", cancelado: "Assinatura cancelada" }[st.code];
             el("assinTitulo").textContent = titulo;
             el("assinTexto").textContent = (st.code === "teste" || st.code === "teste_acabando")
-                ? "Depois do teste: R$ 49,90 por mês, sem comissão por venda."
-                : "R$ 49,90 por mês, sem comissão por venda.";
+                ? "Consulte os detalhes da assinatura após o teste."
+                : "Consulte os detalhes da assinatura.";
             const actions = el("assinAcoes");
             const button = (label, kind, action) => { const b = text("button", label, "btn " + kind + " cheio"); b.type = "button"; b.addEventListener("click", action); return b; };
             const buttons = [];
@@ -355,7 +340,7 @@
             const history = sub.payments.map(payment => {
                 const li = document.createElement("li");
                 const left = document.createElement("div");
-                left.append(text("b", A.brl(payment.amountCents)), text("small", new Date(payment.at).toLocaleDateString("pt-BR") + " · " + (payment.method === "pix" ? "Pix" : (payment.card?.brand ?? "Cartão") + " final " + (payment.card?.last4 ?? ""))));
+                left.append(text("b", "Renovação"), text("small", new Date(payment.at).toLocaleDateString("pt-BR") + " · " + (payment.method === "pix" ? "Pix" : (payment.card?.brand ?? "Cartão") + " final " + (payment.card?.last4 ?? ""))));
                 li.append(left, text("span", "Pago", "selo ok"));
                 return li;
             });
@@ -377,7 +362,6 @@
         el("profileBilling").hidden = false;
         el("profileSim").hidden = !document.body.matches("[data-demo-access=enabled]");
         listen(el("profileSub"), "click", openAssinatura);
-        listen(el("planoVendas"), "input", comparar);
         listen(el("planoAssinar"), "click", assinarDaLp);
         listen(el("lpFechar"), "click", () => closeLp());
         listen(el("lpAgoraNao"), "click", () => closeLp());

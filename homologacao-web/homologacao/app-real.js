@@ -130,7 +130,10 @@
                 if (!chatListeners.size) { clearInterval(chatTimer); chatTimer = undefined; }
             };
         }
-        const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat };
+        const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat,
+            solicitar: abrir,
+            atendimento: (id, action = "status") => rpc("app_journey_request", { p_request_id: id, p_action: action }),
+        };
 
         // ---------- perfil (nome e foto do vendedor) ----------
         const profileListeners = new Set();
@@ -254,7 +257,7 @@
                 const list = await pilot("products", role === "vendor" ? {} : { vendor: forVendorId });
                 return list.map(item => {
                     extras.set(item.id, { cents: Number(item.cents) || 0, stock: Number(item.stock) || 0 });
-                    return { id: item.id, name: item.name, cents: Number(item.cents) || 0, photos: item.photos ?? [], revision: item.revision ?? 0 };
+                    return { id: item.id, name: item.name, photos: item.photos ?? [], revision: item.revision ?? 0 };
                 });
             },
             async saveProduct(_token, input) {
@@ -263,10 +266,10 @@
                 if (!Array.isArray(input.photos) || input.photos.length > photoLimit) throw Error("Escolha até 5 fotos por produto.");
                 const dataUrls = await Promise.all(input.photos.map(toDataUrl));
                 const extra = extras.get(input.id) ?? { cents: 0, stock: 0 };
-                const body = { name, cents: input.cents ?? extra.cents, stock: extra.stock, photos: dataUrls };
+                const body = { name, cents: extra.cents, stock: extra.stock, photos: dataUrls };
                 if (input.id) { body.id = input.id; body.revision = input.revision ?? 0; }
                 const saved = await pilot("product_save", body);
-                return { id: saved.id, name, cents: body.cents, photos: dataUrls, revision: (input.revision ?? 0) + 1 };
+                return { id: saved.id, name, photos: dataUrls, revision: (input.revision ?? 0) + 1 };
             },
             async removeProduct(_token, id, revision) {
                 await pilot("product_remove", { id, revision: revision ?? 0 });
@@ -335,6 +338,7 @@
         const accessListeners = new Set();
         let accessTimer;
         const admin = {
+            journeys: days => rpc("app_admin_journeys", { p_days: days }),
             // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 180 dias; o painel recorta o período.
             async metrics() {
                 const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -417,7 +421,8 @@
         }
 
         try { window.TCTrack?.flush?.(); } catch { /* registro nunca quebra o app */ }
-        return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose };
+        const observeNearby = id => rpc("app_journey_observe", { p_event: "nearby", p_vendor_id: id });
+        return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose, observeNearby };
     }
 
     window.TCRealBackend = { create };

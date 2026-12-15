@@ -78,7 +78,7 @@
             input.value = code ?? '';
             input.disabled = save.disabled = code === undefined;
             status.textContent = code === undefined ? 'Carregando…' : '';
-            sheet.open('vendor-pix-edit', 'Pix para receber vendas');
+            sheet.open('vendor-pix-edit', 'Pix de recebimento');
             if (code !== undefined) return;
             try {
                 const stored = await request('read');

@@ -20,8 +20,8 @@
     ];
     const PERFIS = {
         vendor: { icone: "i-bike", cor: "brand", titulo: "Vendedor",
-            texto: "Eu vendo produtos." },
-        consumer: { icone: "i-mapa", cor: "ink", titulo: "Comprador",
+            texto: "Quero mostrar meus produtos e atender na região." },
+        consumer: { icone: "i-mapa", cor: "ink", titulo: "Cliente",
             texto: "Quero receber um vendedor na minha casa." },
         support: { icone: "i-predio", cor: "grafite", titulo: "Rede de Apoio",
             texto: "Quero ajudar os vendedores a crescer." },
@@ -154,7 +154,7 @@
 
     const passoLocalizacao = () => ({
         id: "local", titulo: "Mostrar quem está por perto", rotulo: "Permitir localização", secundario: "Agora não",
-        lede: "Pra achar quem vende perto de você, o app precisa saber onde você está. Só usamos com o app aberto.",
+        lede: "Pra achar ambulantes perto de você, o app precisa saber onde você está. Só usamos com o app aberto.",
         montar: () => [
             h("div", { class: "onb-centro" }, h("span", { class: "onb-selo" }, icone("i-pino"))),
             h("p", { class: "onb-nota onb-nota-centro", text: "Você pode mudar isso depois, no Perfil." }),
@@ -191,8 +191,8 @@
     }
 
     const passoDocumento = () => ({
-        id: "documento", titulo: "Como você vende?",
-        lede: "Escolha pessoa física se você vende usando CPF, ou pessoa jurídica se usa CNPJ.",
+        id: "documento", titulo: "Qual documento você usa?",
+        lede: "Escolha pessoa física se usa CPF ou pessoa jurídica se usa CNPJ.",
         montar: () => {
             const opcoes = h("select", { id: "onbTipoPessoa" },
                 h("option", { value: "" }, "Selecione"),
@@ -231,11 +231,11 @@
     });
 
     const passoNegocio = () => ({
-        id: "negocio", titulo: "Seu negócio", lede: "O nome e o tipo do que você vende. O cliente vê isso no mapa.",
+        id: "negocio", titulo: "Seu negócio", lede: "O nome e a categoria do seu negócio. O cliente vê isso no mapa.",
         montar: () => [
             campo({ id: "onbNegocio", rotulo: "Nome do negócio", chave: "negocio", extra: { maxlength: 60, placeholder: "Ex.: Pão do Zé", autocomplete: "organization" } }),
             h("div", { class: "campo" },
-                h("span", { id: "onbCatRotulo", text: "O que você vende?" }),
+                h("span", { id: "onbCatRotulo", text: "Quais produtos você oferece?" }),
                 h("div", { class: "onb-chips", role: "radiogroup", "aria-labelledby": "onbCatRotulo", id: "onbCat" },
                     CATEGORIAS.map(nome => chip(nome, dados.categoria === nome, evento => {
                         dados.categoria = nome;
@@ -247,7 +247,7 @@
         ],
         validar: () => {
             if (limpo(dados.negocio).length < 2) return { id: "onbNegocio", texto: "Dê um nome ao seu negócio." };
-            if (!CATEGORIAS.includes(dados.categoria)) return { id: "onbCat", texto: "Escolha o que você vende." };
+            if (!CATEGORIAS.includes(dados.categoria)) return { id: "onbCat", texto: "Escolha a categoria do seu negócio." };
             if (limpo(dados.telefone) && !telefoneOk(dados.telefone)) return { id: "onbTelefone", texto: "Esse telefone está faltando número. Use o DDD." };
             return null;
         },
@@ -284,7 +284,7 @@
         return { caixa, adicionar };
     }
     const passoProdutos = () => ({
-        id: "produtos", titulo: "O que você vende?",
+        id: "produtos", titulo: "Quais produtos você oferece?",
         lede: "Coloque pelo menos 1 produto. É só o nome: a foto você adiciona depois, na aba Produtos.",
         rotulo: "Concluir",
         montar: () => {
@@ -620,8 +620,8 @@
         indice = -1;
         trocarTela(h("div", { class: "onb-passo" },
             h("span", { class: "onb-selo" }, icone("i-predio")),
-            h("h1", { text: "Você vende na rua?" }),
-            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que ajudam quem vende. Se você vende andando pela rua, escolha “Vendedor”." })));
+            h("h1", { text: "Você atende na rua?" }),
+            h("p", { class: "onb-lede", text: "A Rede de Apoio é para profissionais e empresas com endereço fixo que apoiam ambulantes. Se você atende andando pela rua, escolha “Vendedor”." })));
         el("onbRodape").hidden = false;
         el("onbContinuar").textContent = "Continuar para o cadastro";
         el("onbContinuar").onclick = () => comecar("support");
@@ -693,7 +693,7 @@
         if (/CPF do responsável inválido/i.test(texto)) return "Confira o CPF informado.";
         if (/CPF ou CNPJ inválido/i.test(texto)) return "Confira o CPF ou CNPJ informado.";
         if (/Invalid initial catalogue/i.test(texto)) return "Confira os produtos: de 1 a 30, sem nome repetido.";
-        if (/Invalid business profile/i.test(texto)) return "Confira o nome do negócio e o que você vende.";
+        if (/Invalid business profile/i.test(texto)) return "Confira o nome e a categoria do negócio.";
         if (/Confirmed account|confirmed/i.test(texto)) return "Confirme seu e-mail para continuar.";
         if (/já tem outro perfil|já está cadastrado|incompletos|Falta o seu nome/i.test(texto)) return texto;
         if (/network|fetch/i.test(texto)) return "Sem conexão agora. Confira a internet e tente de novo.";
