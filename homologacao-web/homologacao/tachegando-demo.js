@@ -18,6 +18,28 @@
         { id: "demo-vendor-acai", name: "Açaí do Zé", dx: -0.0013, dy: 0.0006 },
         { id: "demo-vendor-churros", name: "Churros do Léo", dx: 0.0004, dy: 0.0016 },
     ];
+    // Usuários só de exemplo, com último acesso variado (agora, minutos, horas, dias, semanas e nunca), para o Super Admin ver
+    // como a lista "Último acesso" e a tabela de Usuários se comportam. Não são contas: não entram, não conversam e não vão ao banco.
+    function exemploUsuarios() {
+        const min = 60_000, h = 60 * min, d = 24 * h, agora = Date.now();
+        const u = (id, name, role, atras, online = false) => ({
+            id: "demo-ex-" + id, name, email: id.replace(/-/g, ".") + "@exemplo.test", role,
+            onlineSince: online ? agora - 25 * min : null, lastLogin: atras == null ? null : agora - atras,
+            suspended: false, reason: "", history: [],
+        });
+        return [
+            u("doces-lia", "Doces da Lia", "vendor", 2 * min, true),
+            u("cuscuz-nena", "Cuscuz da Dona Nena", "vendor", 12 * min),
+            u("marina-costa", "Marina Costa", "consumer", 40 * min),
+            u("espetinho-beto", "Espetinho do Beto", "vendor", 3 * h),
+            u("tapioca-zefa", "Tapioca da Zefa", "vendor", 26 * h),
+            u("rafael-lima", "Rafael Lima", "consumer", 2 * d),
+            u("acai-ze", "Açaí do Zé", "vendor", 3 * d + 4 * h),
+            u("churros-leo", "Churros do Léo", "vendor", 9 * d),
+            u("beatriz-souza", "Beatriz Souza", "consumer", 21 * d),
+            u("carlos-mendes", "Carlos Mendes", "consumer", null),
+        ];
+    }
     const perfil = window.tachegandoPerfil;
     // Nome e foto editados pelo vendedor valem sobre os da conta de teste.
     async function withProfile(account) {
@@ -283,7 +305,10 @@
             accessEvents.addEventListener("message", listener);
             return () => accessEvents.removeEventListener("message", listener);
         },
-        listProfiles: async token => access.profiles(token, await Promise.all(accounts.filter(item => item.role !== "support").map(withProfile))),
+        listProfiles: async token => {
+            const lista = await access.profiles(token, await Promise.all(accounts.filter(item => item.role !== "support").map(withProfile)));
+            return lista.concat(exemploUsuarios());
+        },
         // Dados de exemplo do cadastro, para o Super Admin ver como fica no teste.
         async userDetail(id) {
             const conta = accounts.find(item => item.id === id);
