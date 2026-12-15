@@ -206,7 +206,8 @@
         const selo = document.createElement("span");
         selo.className = "sb-selo";
         selo.textContent = ROLES[role].label;
-        quem.append(nome, selo);
+        quem.append(nome);
+        if (role !== "admin") quem.append(selo);   // o Super Admin já sabe quem é: sem selo do papel na barra lateral
         eu.append(face, quem);
         rodape.append(eu);
         // Recolher: sem botão fixo; uma aba discreta na borda da sidebar aparece ao passar o mouse (ou Ctrl+B).
