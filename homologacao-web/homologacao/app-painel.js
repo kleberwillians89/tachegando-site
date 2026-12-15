@@ -13,7 +13,10 @@
     const NS = "http://www.w3.org/2000/svg";
     const DIA = 86_400_000;
     const TOTAL = 180;
-    const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [TOTAL, "180 dias"]];
+    // "Tudo": desde o primeiro dia com movimento (o servidor guarda até 400 dias por consulta).
+    const TUDO = 9999;
+    const HISTORICO = 400;
+    const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [TOTAL, "180 dias"], [TUDO, "Tudo"]];
     const TELAS = { inicio: "painelVisao", crescimento: "painelCrescimento", uso: "painelUso", rede: "painelRede", jornadas: "painelJornadas" };
     const PAPEIS = { vendedor: ["Vendedores", "var(--g1)"], cliente: ["Clientes", "var(--g2)"], empresa: ["Empresas de apoio", "var(--g3)"] };
     const KEY = "tc_admin_periodo";
@@ -34,11 +37,15 @@
     function exemplo() {
         const r = rng(20261209);
         const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-        const dias = Array.from({ length: TOTAL }, (_, i) => new Date(hoje.getTime() - (TOTAL - 1 - i) * DIA));
+        // exemplo: 400 dias, com o lançamento há 300 (antes disso, tudo zero)
+        const LANC = 300;
+        const dias = Array.from({ length: HISTORICO }, (_, i) => new Date(hoje.getTime() - (HISTORICO - 1 - i) * DIA));
         const m = { vendedor: [], cliente: [], empresa: [], ativos: [], aoVivo: [], horas: [], chamados: [], respondidos: [], tempo: [], mensagens: [] };
         let contas = 6, vend = 3;
         dias.forEach((d, i) => {
-            const cresce = 0.6 + (i / TOTAL) * 1.8;
+            const vida = i - (HISTORICO - LANC);
+            if (vida < 0) { for (const k of Object.keys(m)) m[k].push(0); return; }
+            const cresce = 0.6 + (vida / LANC) * 1.8;
             const fds = d.getDay() === 0 || d.getDay() === 6 ? 1.25 : 1;
             const v = Math.round(cresce * 0.38 * fds * (0.5 + r()));
             const c = Math.round(cresce * 1.1 * fds * (0.5 + r()));
@@ -51,7 +58,7 @@
             m.ativos.push(dau); m.aoVivo.push(live);
             m.horas.push(Math.round(live * (3.2 + 2 * r()) * 10) / 10);
             m.chamados.push(ch); m.respondidos.push(Math.round(ch * (0.62 + 0.18 * r())));
-            m.tempo.push(Math.round((5 + 7 * r() + (1 - i / TOTAL) * 4) * 10) / 10);
+            m.tempo.push(Math.round((5 + 7 * r() + (1 - vida / LANC) * 4) * 10) / 10);
             m.mensagens.push(Math.round(ch * (2.5 + 1.5 * r())));
         });
         const curva = [100, 54, 43, 38, 35, 33, 31, 30];
@@ -67,7 +74,7 @@
             if (v > 7) celulas.push({ lat: -23.5025 - y * 0.005, lng: -46.7275 + x * 0.005, v: Math.round(v * 6) });
         }
         return {
-            desde: dias[0].toISOString().slice(0, 10), dias, ...m, contasInicio: 6,
+            desde: dias[HISTORICO - LANC].toISOString().slice(0, 10), dias, ...m, contasInicio: 6,
             coortes,
             categorias: [["Pães", 31], ["Frutas", 22], ["Salgados", 18], ["Doces de padaria", 12], ["Lanches naturais", 9], ["Sorvetes", 6], ["Temperos", 3], ["Produtos de limpeza prontos", 2]].map(([nome, n]) => ({ nome, n })),
             cidades: [["São Paulo/SP", 46], ["Guarulhos/SP", 21], ["Osasco/SP", 14], ["Santo André/SP", 9], ["São Bernardo do Campo/SP", 6], ["Outras", 4]].map(([nome, n]) => ({ nome, n })),
@@ -91,9 +98,17 @@
     let ligado = false;
     let off = [];
 
-    const fatia = a => a.slice(-periodo);
-    const antes = a => (periodo >= TOTAL ? [] : a.slice(-2 * periodo, -periodo));
-    const rotuloPeriodo = () => (periodo >= TOTAL ? "desde o início" : "vs " + periodo + " dias antes");
+    // Primeiro dia com algum movimento (cadastros ou uso): "Tudo" começa nele, sem meses vazios no gráfico.
+    const inicio = () => {
+        if (!dados?.dias) return 0;
+        const n = dados.dias.length;
+        for (let i = 0; i < n; i++) if ((dados.vendedor[i] || 0) + (dados.cliente[i] || 0) + (dados.empresa[i] || 0) + (dados.ativos[i] || 0) > 0) return i;
+        return Math.max(0, n - 1);
+    };
+    const tudo = () => periodo === TUDO;
+    const fatia = a => (tudo() ? a.slice(inicio()) : a.slice(-periodo));
+    const antes = a => (tudo() ? [] : a.slice(-2 * periodo, -periodo));
+    const rotuloPeriodo = () => (tudo() ? "desde o início" : "vs " + periodo + " dias antes");
 
     // ---------- peças ----------
     function kpi(rotulo, valor, atualV, anteriorV, { baixoEhBom = false, pp = false, semDelta = false } = {}) {
@@ -101,7 +116,7 @@
         box.append(h("small", "", rotulo), h("b", "", valor));
         if (semDelta) return box;
         const d = h("span", "delta");
-        if (anteriorV != null && anteriorV > 0 && periodo < TOTAL) {
+        if (anteriorV != null && anteriorV > 0 && !tudo()) {
             const dif = pp ? atualV - anteriorV : ((atualV - anteriorV) / anteriorV) * 100;
             const arred = Math.round(dif * 10) / 10;
             const bom = baixoEhBom ? arred < 0 : arred > 0;
@@ -109,7 +124,7 @@
             d.textContent = (arred > 0 ? "+" : arred < 0 ? "−" : "") + dec(Math.abs(arred)) + (pp ? " p.p." : "%") + " " + rotuloPeriodo();
         } else {
             d.classList.add("neutro");
-            d.textContent = periodo >= TOTAL ? "desde o início" : "sem período anterior";
+            d.textContent = tudo() ? "desde o início" : "sem período anterior";
         }
         box.append(d);
         return box;
@@ -364,7 +379,7 @@
         const texto = "﻿" + linhas.map(l => l.map(esc).join(";")).join("\r\n");
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
-        a.download = "tachegando-" + atual + "-" + (periodo >= TOTAL ? "tudo" : periodo + "d") + ".csv";
+        a.download = "tachegando-" + atual + "-" + (tudo() ? "tudo" : periodo + "d") + ".csv";
         document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         window.appShell?.toast("Planilha baixada.");
@@ -431,7 +446,7 @@
         const taxaAtual = taxa(fatia(dados.respondidos), fatia(dados.chamados));
         c.append(
             resumoLinha("Agora na rede", itensAgora),
-            resumoLinha(periodo >= TOTAL ? "Desde o início" : "Últimos " + periodo + " dias", [
+            resumoLinha(tudo() ? "Desde o início" : "Últimos " + periodo + " dias", [
                 stat("Novos cadastros", num(totalCad), totalCad, totalAnt),
                 stat("Ativos por dia (média)", num(media(fatia(dados.ativos))), media(fatia(dados.ativos)), media(antes(dados.ativos)) || null),
                 stat("Chamados", num(soma(fatia(dados.chamados))), soma(fatia(dados.chamados)), soma(antes(dados.chamados)) || null),
@@ -452,7 +467,7 @@
         raiz.replaceChildren(g);
         csvAtual = csvDiario(["Vendedores", "Clientes", "Empresas", "Ativos", "Chamados", "Respondidos"], [dados.vendedor, dados.cliente, dados.empresa, dados.ativos, dados.chamados, dados.respondidos]);
     }
-    const rotuloLongo = () => (periodo >= TOTAL ? "desde o início" : "últimos " + periodo + " dias");
+    const rotuloLongo = () => (tudo() ? "desde o início" : "últimos " + periodo + " dias");
 
     function telaCrescimento(raiz) {
         const g = grade();
@@ -523,7 +538,7 @@
         const mapa = mapaCalor(dados.calor);
         const total = soma((dados.calor?.celulas ?? []).map(c => c.v));
         const leg = h("div", "calor-leg"); leg.append(h("span", "", "Menos"), h("i"), h("span", "", "Mais tempo ao vivo"));
-        if (total) leg.append(h("span", "calor-total", num((dados.calor.celulas ?? []).length) + " quadras · " + (total >= 60 ? dec(total / 60) + " h" : total + " min") + " ao vivo nos últimos " + TOTAL + " dias"));
+        if (total) leg.append(h("span", "calor-total", num((dados.calor.celulas ?? []).length) + " quadras · " + (total >= 60 ? dec(total / 60) + " h" : total + " min") + " ao vivo desde o início"));
         corpo.append(mapa, leg, h("p", "graf-nota", "Cada quadra tem cerca de 500 m e só aparece depois de 10 min ao vivo. Mostra o tempo somado de todos os vendedores: nunca o ponto de uma pessoa."));
         // Cidades: tocar numa cidade leva o mapa até ela.
         const cidades = ranking(dados.cidades);

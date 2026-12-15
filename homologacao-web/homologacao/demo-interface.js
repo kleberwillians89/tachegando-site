@@ -888,6 +888,7 @@
             }
             el("profilePhotoRemove").hidden = !url;
         }
+        el("profileEditHead")?.addEventListener("click", () => el("profileEdit").click());
         el("profileEdit").addEventListener("click", async () => {
             if (!session) return;
             const saved = await perfil.get(session.user.id);

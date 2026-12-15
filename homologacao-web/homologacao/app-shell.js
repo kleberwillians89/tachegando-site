@@ -425,6 +425,7 @@
         el("profileEmail").textContent = info.email || "";
         // Vendedor, cliente e Super Admin editam nome e foto (a Rede de Apoio edita os dados da empresa no próprio fluxo).
         el("profileBusiness").hidden = !(role === "vendor" || role === "consumer" || role === "admin");
+        el("profileEditHead").hidden = el("profileBusiness").hidden;
         el("profileForm").dataset.papel = role;
         el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;

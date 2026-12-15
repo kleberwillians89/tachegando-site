@@ -338,10 +338,10 @@
         let accessTimer;
         const admin = {
             journeys: days => rpc("app_admin_journeys", { p_days: days }),
-            // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 180 dias; o painel recorta o período.
+            // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 400 dias (limite do servidor); o painel recorta o período ou mostra tudo.
             async metrics() {
                 const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-                const hoje = new Date(), ate = dia(hoje), de = dia(new Date(hoje.getTime() - 179 * 86_400_000));
+                const hoje = new Date(), ate = dia(hoje), de = dia(new Date(hoje.getTime() - 399 * 86_400_000));
                 const [m, calor, funis] = await Promise.all([
                     rpc("app_admin_metrics", { p_from: de, p_to: ate }),
                     rpc("app_admin_heat", { p_from: de, p_to: ate }).catch(() => null),

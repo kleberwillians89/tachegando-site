@@ -23,7 +23,7 @@ body.app p { margin: 0; }
 img { max-width: 100%; display: block; }
 a { color: inherit; }
 button, input { font: inherit; color: inherit; }
-svg:not(.leaflet-zoom-animated) { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:where(svg:not(.leaflet-zoom-animated)) { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
@@ -625,12 +625,15 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 }
 :root[data-desk] .folha.aberta .folha-painel { transform: none; }
 /* confirmação (sair, apagar…) é uma pergunta de sim ou não: no computador vira diálogo centralizado, não painel lateral */
-:root[data-desk] .folha[data-pane="confirm"] .folha-painel {
+:root[data-desk] .folha[data-pane="confirm"] .folha-painel, :root[data-desk] .folha[data-pane="perfil-edicao"] .folha-painel {
   left: 50%; right: auto; top: 50%; bottom: auto; width: min(400px, 92vw); border-radius: var(--r-xl);
   transform: translate(-50%, -46%) scale(0.97); opacity: 0; box-shadow: 0 24px 60px rgba(23, 63, 60, 0.3);
   transition: transform var(--d-base) var(--ease-out), opacity var(--d-base) ease;
 }
-:root[data-desk] .folha[data-pane="confirm"].aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
+:root[data-desk] .folha[data-pane="confirm"].aberta .folha-painel, :root[data-desk] .folha[data-pane="perfil-edicao"].aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
+/* editar perfil também é janela central no computador (não painel lateral) */
+:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-painel { width: min(440px, 92vw); max-height: calc(100vh - 48px); }
+:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-corpo { padding-bottom: var(--s-5); }
 :root[data-desk] .folha[data-pane="confirm"] .folha-corpo { padding-bottom: var(--s-5); }
 :root[data-desk] .folha-alca { display: none; }
 :root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
@@ -1313,7 +1316,10 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 :root[data-desk] #faixaAssinatura { order: 2; margin: 0 var(--pm-x) var(--s-4) !important; }
 :root[data-desk] #profileBusiness, :root[data-desk] #vendorPixProfile, :root[data-desk] #profileBilling { margin: 0 var(--pm-x) var(--s-3) !important; }
 :root[data-desk] #vendorPixProfile { order: 3; }
-:root[data-desk] #profileBusiness { order: 3; }
+:root[data-desk] #profileBusiness { display: none; }   /* no computador, "Editar perfil" fica no cabeçalho (ao lado do nome) */
+.perfil-editar { display: none; }
+:root[data-desk] .perfil-editar:not([hidden]) { display: inline-flex; flex: none; margin-left: auto; gap: 6px; }
+:root[data-desk] .perfil-editar svg { width: 16px; height: 16px; }
 :root[data-desk] #profileBilling { order: 4; }
 /* seções: título discreto, linha fina em cima */
 :root[data-desk] .perfil-col .secao-titulo {
@@ -1485,7 +1491,8 @@ body.app .pago h2 { font: var(--t-title-1); color: var(--tc-creme); }
 :root:not([data-desk]) .shell[data-buscando] .topbar-busca-fechar { display: block; }
 /* computador e tablet: o campo fica sempre na barra, ao lado do sino */
 :root[data-desk] .topbar-lupa { display: none; }
-:root[data-desk] .topbar-busca { flex: 0 1 380px; margin-right: var(--s-3); }
+:root[data-desk] .topbar-busca { flex: 0 1 420px; margin: 0 auto 0 var(--s-6); }   /* logo depois do título, à esquerda */
+:root[data-desk] .shell[data-view="usuarios"] .topbar .topbar-pilula.vidro { flex: none; }
 :root[data-desk] .topbar-campo { flex: 1; min-width: 220px; }
 
 .u-filtros { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4) 0 var(--s-3); margin-top: 0 !important; }
