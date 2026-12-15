@@ -4,6 +4,14 @@
     const APOIO_ST = { pending: ["Em verificação", "", "i-relogio"], approved: ["Aprovada", "ok", "i-check"], rejected: ["Recusada", "erro", "i-alerta"] };
     const clock = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
+    // Texto curto para caber numa linha só: "Hoje, 15:04", "Ontem, 13:01" ou "12/12, 11:01".
+    function quando(ts) {
+        const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(ts);
+        const dia = d => new Date(d).setHours(0, 0, 0, 0), dias = Math.round((dia(Date.now()) - dia(ts)) / 86400000);
+        if (dias <= 0) return "Hoje, " + hora;
+        if (dias === 1) return "Ontem, " + hora;
+        return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(ts) + ", " + hora;
+    }
     function elapsed(start) {
         const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
         if (seconds < 60) return seconds + " s";
@@ -148,7 +156,7 @@
             const meta = document.createElement("div");
             meta.className = "usuario-meta";
             const areas = window.TCApoio?.nomeAreas?.(profile.apoio);
-            meta.append(apoioTag(profile), ...(areas ? [tag(areas, "", "i-caixa")] : []), tag([profile.apoio.city, profile.apoio.uf].filter(Boolean).join("/") || "Sem cidade", "", "i-pino"));
+            meta.append(apoioTag(profile), ...(areas ? [tag(areas)] : []), tag([profile.apoio.city, profile.apoio.uf].filter(Boolean).join("/") || "Sem cidade", "", "i-pino"));
             article.append(row, meta);
             if (profile.apoio.status === "pending") { const acts = document.createElement("div"); acts.className = "cartao-acoes"; acts.append(apoioAcao(profile, true)); article.append(acts); }
             return article;
@@ -177,13 +185,13 @@
             const mail = document.createElement("small");
             mail.textContent = roleNames[profile.role] + " · " + profile.email;
             text.append(name, mail);
-            row.append(badge, text, shell.icon("i-seta"));
+            row.append(badge, text);
             const meta = document.createElement("div");
             meta.className = "usuario-meta";
             meta.append(
-                profile.onlineSince ? tag("Conectado há " + elapsed(profile.onlineSince), "ok", "i-pino") : tag("Offline", "", "i-pino"),
-                profile.suspended ? tag("Suspenso", "erro") : tag("Ativo", "ok"),
-                tag(profile.lastLogin ? "Último login " + clock.format(profile.lastLogin) : "Ainda não entrou")
+                profile.onlineSince ? tag("Online " + elapsed(profile.onlineSince), "ok") : tag("Offline"),
+                ...(profile.suspended ? [tag("Suspenso", "erro")] : []),
+                profile.lastLogin ? tag(quando(profile.lastLogin), "", "i-relogio") : tag("Ainda não entrou")
             );
             const subChip = subTag(profile);
             if (subChip) meta.append(subChip);
@@ -193,24 +201,41 @@
                 reason.textContent = "Motivo: " + profile.reason;
                 article.append(reason);
             }
+            // O cartão todo abre os detalhes; "Suspender/Reativar acesso" fica no menu ⁝ (só vendedores).
+            article.classList.add("cartao-clic");
+            listen(article, "click", event => { if (!event.target.closest("button, a, .cartao-menu")) openUser(profile.id); });
             if (profile.role === "vendor") {
-                const actions = document.createElement("div");
-                actions.className = "cartao-acoes";
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "btn sm " + (profile.suspended ? "ink" : "perigo");
-                button.textContent = profile.suspended ? "Reativar acesso" : "Suspender acesso";
-                button.dataset.profileId = profile.id;
-                button.disabled = busy;
-                listen(button, "click", () => {
+                const more = document.createElement("button");
+                more.type = "button";
+                more.className = "icone-btn cartao-mais";
+                more.setAttribute("aria-label", "Mais ações de " + profile.name);
+                more.setAttribute("aria-haspopup", "menu");
+                more.setAttribute("aria-expanded", "false");
+                more.innerHTML = '<span class="tres-pontos" aria-hidden="true"></span>';
+                const menu = document.createElement("div");
+                menu.className = "cartao-menu";
+                menu.setAttribute("role", "menu");
+                menu.hidden = true;
+                const item = document.createElement("button");
+                item.type = "button";
+                item.setAttribute("role", "menuitem");
+                item.className = profile.suspended ? "" : "perigo";
+                item.textContent = profile.suspended ? "Reativar acesso" : "Suspender acesso";
+                item.dataset.profileId = profile.id;
+                item.disabled = busy;
+                const fechar = () => { menu.hidden = true; more.setAttribute("aria-expanded", "false"); };
+                listen(more, "click", () => { const abrir = menu.hidden; document.querySelectorAll(".cartao-menu").forEach(m => { m.hidden = true; }); menu.hidden = !abrir; more.setAttribute("aria-expanded", String(abrir)); });
+                listen(document, "click", event => { if (!menu.hidden && !event.target.closest(".cartao-menu, .cartao-mais")) fechar(); });
+                listen(item, "click", () => {
+                    fechar();
                     if (profile.suspended) changeAccess(profile, false);
                     else {
                         selected = profile;
                         shell.sheet.open("access", "Suspender " + profile.name);
                     }
                 });
-                actions.append(button);
-                article.append(actions);
+                menu.append(item);
+                article.append(more, menu);
             }
             return article;
         }
