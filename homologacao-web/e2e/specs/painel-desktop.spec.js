@@ -197,3 +197,49 @@ test("@desktop Visão geral: a atualização da presença não recria os gráfic
     await expect(page.locator("#painelVisao .graf-tabela").first()).toHaveAttribute("open", "");
     expect(page.erros).toEqual([]);
 });
+
+test("@desktop admin: título da aba segue a página (Super Admin | página)", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    await expect(page).toHaveTitle("Super Admin | Visão geral");
+    await page.click(".tab[data-tab=usuarios]");
+    await expect(page).toHaveTitle("Super Admin | Usuários");
+    await page.click(".tab[data-tab=rede]");
+    await expect(page).toHaveTitle("Super Admin | Mapa e categorias");
+});
+
+test("@desktop admin: Usuários com busca no topo, tipo Rede de Apoio e filtros", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    await page.click(".tab[data-tab=usuarios]");
+    // a busca fica na barra do topo, não no corpo da tela
+    const campo = page.locator("#adminSearch");
+    await expect(campo).toBeVisible();
+    expect(await campo.evaluate(el => !!el.closest(".topbar"))).toBe(true);
+    // Rede de Apoio é um tipo próprio da lista
+    await page.locator('#adminTipos [data-tipo=support]').click();
+    await expect(page.getByText("Seguros Boa Estrada")).toBeVisible();
+    await expect(page.locator("#adminProfiles tbody tr").first()).toContainText("Rede de Apoio");
+    // filtros em um botão só, com a contagem de ativos
+    await page.click("#adminFiltrosBtn");
+    await expect(page.locator("#adminFiltrosPop .u-pop-caixa")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#adminFiltrosPop")).toBeHidden();
+    // busca filtra a lista
+    await campo.fill("Boa Estrada");
+    await expect(page.locator("#adminProfiles tbody tr")).toHaveCount(1);
+});
+
+test("@desktop admin: período Tudo e perfil com Editar perfil no cabeçalho", async ({ context }) => {
+    const page = await abrir(context, "admin");
+    await expect(page.locator("[data-periodo]")).toHaveCount(5);
+    await page.click('[data-periodo="9999"]');
+    await expect(page.locator('[data-periodo="9999"]')).toHaveAttribute("aria-pressed", "true");
+    await page.click(".sb-eu");
+    const editar = page.locator("#profileEditHead");
+    await expect(editar).toBeVisible();
+    // o cabeçalho (avatar + nome) vem antes de qualquer bloco de conta
+    const topoEditar = (await editar.boundingBox()).y;
+    const topoConta = (await page.locator("#profileAccount").boundingBox()).y;
+    expect(topoEditar).toBeLessThan(topoConta);
+    await editar.click();
+    await expect(page.locator("#profileForm")).toBeVisible();   // abre como janela, não como painel lateral
+});

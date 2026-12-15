@@ -38,3 +38,30 @@ test("admin no celular: as seis telas, período na própria tela e Perfil pelo a
     await expect(a.locator("#appTitle")).toHaveText("Crescimento");
     expect(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("admin no celular: lupa abre a busca no topo e Esc fecha", async ({ context }) => {
+    const a = await abrir(context, "admin");
+    await aba(a, "usuarios");
+    await expect(a.locator("#topBuscaAbrir")).toBeVisible();
+    await expect(a.locator("#adminSearch")).toBeHidden();
+    await a.click("#topBuscaAbrir");
+    await expect(a.locator("#adminSearch")).toBeFocused();
+    await a.keyboard.type("Boa Estrada");
+    await expect(a.locator("#adminProfiles .cartao")).toHaveCount(1);
+    await a.keyboard.press("Escape");
+    await expect(a.locator("#adminSearch")).toBeHidden();
+    await expect.poll(() => a.locator("#adminProfiles .cartao").count()).toBeGreaterThan(1);   // busca limpa, lista volta
+});
+
+test("admin no celular: filtro Rede de Apoio com status e área", async ({ context }) => {
+    const a = await abrir(context, "admin");
+    await aba(a, "usuarios");
+    await a.locator("#adminTipos [data-tipo=support]").click();
+    await a.click("#adminFiltrosBtn");
+    await expect(a.locator("#adminFiltrosPop .u-pop-caixa")).toBeVisible();
+    await expect(a.locator("#adminFiltrosPop")).toContainText("Em verificação");
+    await a.locator("#adminFiltrosPop").getByText("Em verificação").click();
+    await expect(a.locator("#adminAtivos")).toContainText("Em verificação");
+    await expect(a.getByText("Contabilidade Prado")).toBeVisible();
+    expect(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
