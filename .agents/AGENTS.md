@@ -7,6 +7,7 @@
 - **Cadastro e login ficam dentro do app** (`app-entrar.js`, `app-onboarding.js`, `app-tour.js`, `app-apoio.js`); `/cadastro` e `/entrar` do site só redirecionam para `/app/`. A migração `20261210000000_cadastro_no_app.sql` (Rede de Apoio e `app_onboarding`) só se aplica com o ok do dono.
 - Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
 - Falar com o dono em português.
+- **Board de telas (artefato "Tá Chegando · Alterações para aprovar", slug `c93ffdff-95a6-4cd8-bc16-8923a6f34e92`):** novas telas nascem na página "Para aprovar". Quando o dono aprovar ou pedir para aplicar, mover as telas para a página "Aprovados", em uma seção por assunto, com título que traz a data de aprovação e aplicação (ex.: "· aprovado e aplicado em 15/12/2026").
 
 ## Painel dos sócios (Super Admin, tablet e computador)
 - Telas de dados (`app-painel.js`): Visão geral, Crescimento, Uso da rede, Mapa e categorias. Perfil de teste mostra dados de exemplo; conta real lê `app_admin_metrics` e `app_admin_heat` (`app-real.js`, `admin.metrics()`).
