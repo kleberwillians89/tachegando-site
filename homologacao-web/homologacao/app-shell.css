@@ -762,6 +762,10 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 /* controles de período e exportar, no cabeçalho de página */
 .topbar-painel { display: none; align-items: center; gap: var(--s-3); margin-right: var(--s-3); }
 :root[data-desk] .topbar-painel:not([hidden]) { display: flex; }
+/* período logo depois do título (como a busca em Usuários); exportar e o selo de exemplo ficam à direita */
+:root[data-desk] .shell:has(#painelAcoes:not([hidden])) .topbar .topbar-pilula.vidro { flex: none; }
+:root[data-desk] .topbar-painel:not([hidden]) { flex: 1; min-width: 0; margin-left: var(--s-6); }
+:root[data-desk] .topbar-painel .periodo { order: -1; margin-right: auto; }
 .chip-exemplo { font: var(--t-caption); font-weight: 800; padding: 4px 10px; border-radius: var(--r-pill); background: var(--c-warning-soft); color: var(--c-warning-text); white-space: nowrap; }
 .chip-exemplo[hidden] { display: none; }
 .periodo { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--c-surface-2); }
