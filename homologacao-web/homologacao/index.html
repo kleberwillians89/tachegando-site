@@ -34,6 +34,7 @@
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
     <symbol id="i-rota" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2Z"/></symbol>
     <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/></symbol>
     <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9m5 5 3.9 3.9m0-12.8-3.9 3.9m-5 5-3.9 3.9"/></symbol>
     <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/></symbol>
@@ -245,6 +246,12 @@
         </div>
       </div>
       <div class="topbar-painel" id="painelAcoes" hidden></div>
+      <div class="topbar-busca" id="topBusca">
+        <button type="button" class="icone-btn topbar-sino vidro topbar-lupa" id="topBuscaAbrir" aria-label="Buscar usuário" aria-expanded="false" aria-controls="topBuscaCampo"><svg><use href="#i-buscar"/></svg></button>
+        <label class="busca topbar-campo" id="topBuscaCampo"><svg><use href="#i-buscar"/></svg><span class="sr">Buscar usuário</span>
+          <input id="adminSearch" type="search" placeholder="Buscar por nome, e-mail ou empresa" autocomplete="off" enterkeyhint="search"></label>
+        <button type="button" class="topbar-busca-fechar" id="topBuscaFechar">Cancelar</button>
+      </div>
       <button type="button" class="icone-btn topbar-sino topbar-ajuda vidro" id="topAjuda" aria-label="Ajuda" hidden><svg><use href="#i-ajuda"/></svg></button>
       <button type="button" class="icone-btn topbar-sino vidro" id="topBell" aria-label="Avisos" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
     </header>
@@ -380,17 +387,14 @@
       <!-- Usuários (admin) -->
       <section class="tela tela-lista" data-view="usuarios" id="perfis" aria-labelledby="adminTitle" hidden>
         <h2 class="tela-titulo sr" id="adminTitle">Perfis e acessos</h2>
-        <label class="busca"><svg><use href="#i-buscar"/></svg><span class="sr">Buscar perfil</span>
-          <input id="adminSearch" type="search" placeholder="Buscar por nome ou e-mail" autocomplete="off"></label>
-        <div class="filtros" role="group" aria-label="Filtrar perfis" id="adminFilters">
-          <button type="button" class="filtro" data-filter="all" aria-pressed="true">Todos</button>
-          <button type="button" class="filtro" data-filter="vendor" aria-pressed="false">Vendedores</button>
-          <button type="button" class="filtro" data-filter="consumer" aria-pressed="false">Clientes</button>
-          <button type="button" class="filtro" data-filter="online" aria-pressed="false">Online</button>
-          <button type="button" class="filtro" data-filter="suspended" aria-pressed="false">Suspensos</button>
-          <button type="button" class="filtro" data-filter="atraso" aria-pressed="false">Em atraso</button>
+        <div class="u-filtros" id="adminFiltros">
+          <div class="u-tipos" role="group" aria-label="Tipo de perfil" id="adminTipos"></div>
+          <div class="u-mais">
+            <button type="button" class="btn claro sm u-filtros-btn" id="adminFiltrosBtn" aria-expanded="false" aria-controls="adminFiltrosPop" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-filtro"/></svg>Filtros<span class="u-conta" id="adminFiltrosConta" hidden></span></button>
+            <div class="u-pop" id="adminFiltrosPop" role="dialog" aria-labelledby="adminFiltrosTitulo" hidden></div>
+          </div>
         </div>
-        <div id="adminApoio"></div>
+        <div class="u-ativos" id="adminAtivos" hidden></div>
         <p id="adminStatus" class="aviso" role="status" hidden></p>
         <div class="lista" id="adminProfiles"></div>
       </section>

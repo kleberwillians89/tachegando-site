@@ -6,7 +6,7 @@
  *  - conta real: `backend.metrics()` (RPCs app_admin_metrics e app_admin_heat, em app-real.js). Sem ela, as telas dizem que o histórico ainda não é registrado.
  * Forma esperada de metrics(): { desde:'AAAA-MM-DD', dias:[ISO...], vendedor:[], cliente:[], empresa:[], contasInicio, ativos:[], aoVivo:[], horas:[],
  *   chamados:[], respondidos:[], tempo:[], mensagens:[], coortes:[{semana,tamanho,pct:[]}], categorias:[{nome,n}], cidades:[{nome,n}], areas:[{nome,n}],
- *   instalacoes:{android,ios,desktop}, calor:{colunas,linhas,celulas:[{x,y,v}]} } */
+ *   instalacoes:{android,ios,desktop}, calor:{passo,celulas:[{lat,lng,v}]} } (v = minutos ao vivo na quadra) */
 (() => {
     "use strict";
     const el = id => document.getElementById(id);
@@ -60,19 +60,20 @@
             return { semana: "Sem. de " + dm(ini), tamanho: Math.round(20 + k * 4 + r() * 6), pct: curva.slice(0, 8 - k).map((p, j) => (j === 0 ? 100 : Math.max(8, Math.round(p + (r() - 0.5) * 6)))) };
         });
         const gauss = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)));
+        // Quadras de exemplo no centro de São Paulo (passo de 0,005° ≈ 500 m), como as do servidor.
         const celulas = [];
         for (let y = 0; y < 18; y++) for (let x = 0; x < 28; x++) {
             const v = 100 * gauss(x, y, 8, 6, 3, 2.4) + 70 * gauss(x, y, 19, 11, 3.4, 2.8) + 45 * gauss(x, y, 6, 14, 2.2, 1.8) + r() * 6;
-            if (v > 7) celulas.push({ x, y, v: Math.round(v) });
+            if (v > 7) celulas.push({ lat: -23.5025 - y * 0.005, lng: -46.7275 + x * 0.005, v: Math.round(v * 6) });
         }
         return {
             desde: dias[0].toISOString().slice(0, 10), dias, ...m, contasInicio: 6,
             coortes,
             categorias: [["Pães", 31], ["Frutas", 22], ["Salgados", 18], ["Doces de padaria", 12], ["Lanches naturais", 9], ["Sorvetes", 6], ["Temperos", 3], ["Produtos de limpeza prontos", 2]].map(([nome, n]) => ({ nome, n })),
-            cidades: [["Campinas/SP", 46], ["Sorocaba/SP", 21], ["Jundiaí/SP", 14], ["Piracicaba/SP", 9], ["Americana/SP", 6], ["Outras", 4]].map(([nome, n]) => ({ nome, n })),
+            cidades: [["São Paulo/SP", 46], ["Guarulhos/SP", 21], ["Osasco/SP", 14], ["Santo André/SP", 9], ["São Bernardo do Campo/SP", 6], ["Outras", 4]].map(([nome, n]) => ({ nome, n })),
             areas: [["Seguros", 8], ["Mecânica", 6], ["Contabilidade", 5], ["Jurídico", 3], ["Saúde", 2], ["Crédito", 2]].map(([nome, n]) => ({ nome, n })),
             instalacoes: { android: 58, ios: 31, desktop: 11 }, exemplo: true,
-            calor: { colunas: 28, linhas: 18, celulas },
+            calor: { passo: 0.005, celulas },
         };
     }
 
@@ -298,29 +299,60 @@
         const w = h("div", "coortes-rolagem"); w.append(t);
         return w;
     }
+    // Mapa de calor sobre o mapa de verdade (Google nos domínios liberados; OpenStreetMap como reserva).
+    // Cada quadra (~500 m) vira um retângulo mais forte onde os vendedores ficaram mais tempo ao vivo.
+    let mapaVivo = null;
+    function soltarMapa() {
+        if (mapaVivo) { try { window.tachegandoMap?.release(mapaVivo); } catch { /* ok */ } mapaVivo = null; }
+    }
+    const centrosCidade = new Map();
+    async function centroDaCidade(nome) {
+        if (centrosCidade.has(nome)) return centrosCidade.get(nome);
+        // Só o nome da cidade vai para a busca do OpenStreetMap (nenhum dado de pessoa).
+        const q = new URLSearchParams({ q: nome.replace("/", ", ") + ", Brasil", format: "json", limit: "1" });
+        const p = fetch("https://nominatim.openstreetmap.org/search?" + q, { headers: { Accept: "application/json" } })
+            .then(r => (r.ok ? r.json() : [])).then(a => (a[0] ? [Number(a[0].lat), Number(a[0].lon)] : null)).catch(() => null);
+        centrosCidade.set(nome, p);
+        return p;
+    }
     function mapaCalor(calor) {
-        const C = calor.colunas, Ln = calor.linhas, cel = 22;
-        const wrap = h("div", "graf");
-        const svg = s("svg", { viewBox: `0 0 ${C * cel} ${Ln * cel}`, class: "calor", role: "img", "aria-label": "Mapa de calor: onde os vendedores ficaram ao vivo" });
-        svg.append(s("rect", { x: 0, y: 0, width: C * cel, height: Ln * cel, class: "calor-fundo", rx: 10 }));
-        const max = Math.max(1, ...calor.celulas.map(c => c.v));
-        const mapa = new Map();
-        for (const c of calor.celulas) {
-            const r = s("rect", { x: c.x * cel + 1, y: c.y * cel + 1, width: cel - 2, height: cel - 2, rx: 4, class: "calor-celula" });
-            r.style.opacity = String(0.12 + 0.88 * (c.v / max));
-            svg.append(r);
-            mapa.set(c.x + "," + c.y, c);
+        const wrap = h("div", "calor-mapa");
+        const alvo = h("div", "calor-mapa-alvo");
+        wrap.append(alvo);
+        const celulas = calor?.celulas ?? [];
+        const passo = Number(calor?.passo) || 0.005;
+        const max = Math.max(1, ...celulas.map(c => c.v));
+        const fmtMin = v => (v >= 60 ? dec(v / 60) + " h" : num(v) + " min");
+        const zonas = celulas.map(c => ({
+            bounds: [[c.lat - passo / 2, c.lng - passo / 2], [c.lat + passo / 2, c.lng + passo / 2]],
+            intensity: 0.15 + 0.85 * (c.v / max), color: "#BB4938", label: "Quadra de ~500 m · " + fmtMin(c.v) + " ao vivo",
+        }));
+        if (!celulas.length) {
+            const aviso = h("div", "calor-vazio");
+            aviso.append(h("b", "", "Ainda sem quadras com 10 min ao vivo"), h("span", "", "O mapa enche conforme os vendedores trabalham com a rota ligada."));
+            wrap.append(aviso);
         }
-        wrap.append(svg);
-        const d = dica(wrap);
-        svg.addEventListener("mousemove", ev => {
-            const b = svg.getBoundingClientRect();
-            const x = Math.floor(((ev.clientX - b.left) / b.width) * C), y = Math.floor(((ev.clientY - b.top) / b.height) * Ln);
-            const c = mapa.get(x + "," + y);
-            if (!c) { d.esconde(); return; }
-            d.mostra(((ev.clientX - b.left) / b.width) * 100, "Quadra de ~500 m", [["var(--g1)", "Ao vivo", c.v + " min"]]);
+        const api = window.tachegandoMap;
+        if (!api) { alvo.textContent = "Mapa indisponível. Recarregue a página."; return wrap; }
+        soltarMapa();
+        mapaVivo = alvo;
+        // Monta depois de entrar na página (o mapa precisa do tamanho real do elemento).
+        requestAnimationFrame(() => {
+            if (mapaVivo !== alvo || !alvo.isConnected) return;
+            api.mount(alvo, () => {}, () => {});
+            api.update(alvo, JSON.stringify({ user: null, vendors: [], route: [], traveled: [], locations: [], heatZones: zonas }));
+            if (celulas.length) api.fit(alvo, celulas.map(c => [c.lat, c.lng]));
+            else {
+                const cidade = (dados?.cidades ?? []).find(x => x.nome && x.nome !== "Outras");
+                api.focus(alvo, [-23.5505, -46.6333], 11);
+                if (cidade) centroDaCidade(cidade.nome).then(p => { if (p && mapaVivo === alvo) api.focus(alvo, p, 12); });
+            }
         });
-        svg.addEventListener("mouseleave", () => d.esconde());
+        wrap.focarCidade = async nome => {
+            const p = await centroDaCidade(nome);
+            if (p && mapaVivo === alvo) api.focus(alvo, p, 12);
+            else if (p === null && window.appShell?.toast) window.appShell.toast("Não deu para localizar " + nome + " no mapa agora.", true);
+        };
         return wrap;
     }
 
@@ -357,10 +389,15 @@
     function pendenciasCard() {
         const itens = [["Empresas da Rede de Apoio em verificação", pendencias.apoio], ["Contas suspensas", pendencias.suspensos], ["Assinaturas em atraso", pendencias.atraso]];
         const l = h("ul", "pendencias");
-        for (const [nome, n] of itens) {
+        const filtros = [["support", { apoio: "pending" }], ["all", { suspended: true }], ["vendor", { atraso: true }]];
+        for (const [i, [nome, n]] of itens.entries()) {
             const li = h("li", n ? "tem" : "");
             li.append(h("span", "", nome), h("b", "", num(n)));
-            if (n) { const a = h("a", "btn sm claro", "Ver"); a.href = "#/usuarios"; li.append(a); }
+            if (n) {
+                const a = h("a", "btn sm claro", "Ver"); a.href = "#/usuarios";
+                a.addEventListener("click", () => setTimeout(() => window.TCUsuarios?.filtrar(...filtros[i]), 0));
+                li.append(a);
+            }
             l.append(li);
         }
         return cartao("Precisa de atenção", "O que espera uma decisão sua", l, 12);
@@ -483,11 +520,22 @@
     function telaRede(raiz) {
         const g = grade();
         const corpo = h("div", "calor-corpo");
-        corpo.append(mapaCalor(dados.calor));
-        if (dados.real && !dados.calor.celulas.length) corpo.append(h("p", "graf-nota", "Ainda sem quadras com tempo suficiente ao vivo. O mapa começa a encher conforme os vendedores trabalham."));
+        const mapa = mapaCalor(dados.calor);
+        const total = soma((dados.calor?.celulas ?? []).map(c => c.v));
         const leg = h("div", "calor-leg"); leg.append(h("span", "", "Menos"), h("i"), h("span", "", "Mais tempo ao vivo"));
-        corpo.append(leg, h("p", "graf-nota", "Cada quadra tem cerca de 500 m. Mostra onde os vendedores ficaram ao vivo, somado: nunca o ponto de uma pessoa. Ainda sem mapa de fundo."));
-        g.append(cartao("Onde a rede circula", "Tempo ao vivo por quadra", corpo, 8), cartao("Cidades", "Vendedores por cidade", ranking(dados.cidades), 4));
+        if (total) leg.append(h("span", "calor-total", num((dados.calor.celulas ?? []).length) + " quadras · " + (total >= 60 ? dec(total / 60) + " h" : total + " min") + " ao vivo nos últimos " + TOTAL + " dias"));
+        corpo.append(mapa, leg, h("p", "graf-nota", "Cada quadra tem cerca de 500 m e só aparece depois de 10 min ao vivo. Mostra o tempo somado de todos os vendedores: nunca o ponto de uma pessoa."));
+        // Cidades: tocar numa cidade leva o mapa até ela.
+        const cidades = ranking(dados.cidades);
+        [...cidades.children].forEach((li, k) => {
+            const nome = dados.cidades[k]?.nome;
+            if (!nome || nome === "Outras") return;
+            const b = document.createElement("button"); b.type = "button"; b.className = "rk-botao";
+            b.setAttribute("aria-label", "Ver " + nome + " no mapa");
+            b.append(...li.childNodes); li.append(b);
+            b.addEventListener("click", () => { mapa.focarCidade?.(nome); mapa.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+        });
+        g.append(cartao("Onde a rede circula", "Tempo ao vivo por quadra", corpo, 8), cartao("Cidades", "Vendedores por cidade · toque para ver no mapa", cidades, 4));
         g.append(cartao("Vendedores por categoria", "Categoria escolhida no cadastro", ranking(dados.categorias), 6), cartao("Rede de Apoio por área", "Empresas aprovadas, por área de atuação", ranking(dados.areas), 6));
         raiz.replaceChildren(g);
         csvAtual = () => [["Tipo", "Nome", "Quantidade"], ...dados.cidades.map(x => ["Cidade", x.nome, x.n]), ...dados.categorias.map(x => ["Categoria", x.nome, x.n]), ...dados.areas.map(x => ["Área de apoio", x.nome, x.n])];
@@ -604,6 +652,7 @@
         if (!ligado || !atual || !TELAS[atual]) return;
         const raiz = el(TELAS[atual]);
         if (!raiz) return;
+        if (atual !== "rede") soltarMapa();
         if (atual === "jornadas") telaJornadas(raiz);
         else if (!dados) vazio(raiz); else TELA_FN[atual](raiz);
         if (!document.documentElement.hasAttribute("data-desk")) {
@@ -663,6 +712,7 @@
         } else { carregando = false; desenhar(); }
         return () => {
             ligado = false;
+            soltarMapa();
             journeyApi = null;
             journeyCache = new Map();
             off.forEach(f => f()); off = [];

@@ -125,9 +125,12 @@
                 ...locations.map(location => new api.Circle({
                     map, center: point(location), radius: 12, strokeColor: '#ff6b00'
                 })),
-                ...heatZones.map(zone => new api.Circle({
+                ...heatZones.map(zone => zone.bounds ? new api.Rectangle({
+                    map, bounds: { south: zone.bounds[0][0], west: zone.bounds[0][1], north: zone.bounds[1][0], east: zone.bounds[1][1] },
+                    strokeWeight: 0, fillColor: zone.color || '#ef476f', fillOpacity: zone.intensity * 0.75, clickable: false
+                }) : new api.Circle({
                     map, center: point(zone.location), radius: zone.radius,
-                    strokeColor: '#ef476f', fillColor: '#ef476f',
+                    strokeColor: zone.color || '#ef476f', fillColor: zone.color || '#ef476f',
                     fillOpacity: zone.intensity * 0.6, clickable: false
                 }))
             ];
@@ -140,7 +143,15 @@
             for (const layer of [routeLine, trailLine, ...layers]) layer.setMap(null);
             element.replaceChildren();
         }
-        return { update, focus, release };
+        function fit(points, maxZoom = 15) {
+            if (!points?.length) return;
+            centered = true;
+            const bounds = new api.LatLngBounds();
+            for (const p of points) bounds.extend(point(p));
+            map.fitBounds(bounds, 28);
+            api.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() > maxZoom) map.setZoom(maxZoom); });
+        }
+        return { update, focus, fit, release };
     }
 
     function mount(element, onMapClick, onVendorClick) {
@@ -149,7 +160,8 @@
         instances.set(element, state);
         function replay() {
             if (state.data !== undefined) state.adapter.update(state.data);
-            if (state.position) state.adapter.focus(state.position);
+            if (state.position) state.adapter.focus(...state.position);
+            if (state.fit) state.adapter.fit?.(...state.fit);
         }
 
         function useFallback() {
@@ -161,7 +173,8 @@
             fallback.mount(element, onMapClick, onVendorClick);
             state.adapter = {
                 update: data => fallback.update(element, data),
-                focus: position => fallback.focus(element, position),
+                focus: (position, zoom) => fallback.focus(element, position, zoom),
+                fit: (points, maxZoom) => fallback.fit(element, points, maxZoom),
                 release: () => fallback.release(element)
             };
             replay();
@@ -184,11 +197,19 @@
             state.data = data;
             state.adapter?.update(data);
         },
-        focus(element, position) {
+        focus(element, position, zoom) {
             const state = instances.get(element);
             if (!state) return;
-            state.position = position;
-            state.adapter?.focus(position);
+            state.position = zoom ? [position, zoom] : [position];
+            state.fit = null;
+            state.adapter?.focus(position, zoom);
+        },
+        fit(element, points, maxZoom) {
+            const state = instances.get(element);
+            if (!state) return;
+            state.fit = [points, maxZoom];
+            state.position = null;
+            state.adapter?.fit?.(points, maxZoom);
         },
         release(element) {
             const state = instances.get(element);

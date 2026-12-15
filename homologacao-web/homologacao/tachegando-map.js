@@ -136,8 +136,16 @@
             L.circleMarker(location, { color: '#ff6b00', radius: 7 }).addTo(state.otherLayers);
         }
         for (const zone of heatZones) {
+            // Quadra (bounds) vira retângulo sem borda; zona com raio continua como círculo.
+            if (zone.bounds) {
+                const r = L.rectangle(zone.bounds, {
+                    stroke: false, fillColor: zone.color || '#ef476f', fillOpacity: zone.intensity * 0.75, interactive: Boolean(zone.label)
+                }).addTo(state.otherLayers);
+                if (zone.label) r.bindTooltip(zone.label);
+                continue;
+            }
             L.circle(zone.location, {
-                radius: zone.radius, color: '#ef476f', fillOpacity: zone.intensity * 0.6, interactive: false
+                radius: zone.radius, color: zone.color || '#ef476f', fillOpacity: zone.intensity * 0.6, interactive: false
             }).addTo(state.otherLayers);
         }
         updateVendors(state, vendors);
@@ -152,9 +160,17 @@
         maps.delete(element);
     }
 
-    function focus(element, position) {
-        maps.get(element)?.map.setView(position, 16);
+    function focus(element, position, zoom = 16) {
+        maps.get(element)?.map.setView(position, zoom);
     }
 
-    window.tachegandoMap = { mount, update, focus, release };
+    // Enquadra uma lista de pontos [lat, lng] (ex.: todas as quadras do mapa de calor).
+    function fit(element, points, maxZoom = 15) {
+        const state = maps.get(element);
+        if (!state || !points?.length) return;
+        state.centered = true;
+        state.map.fitBounds(L.latLngBounds(points), { padding: [28, 28], maxZoom });
+    }
+
+    window.tachegandoMap = { mount, update, focus, fit, release };
 })();

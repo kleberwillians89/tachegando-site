@@ -339,7 +339,9 @@
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
         // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
         el("topBell").hidden = pushed || (current === "perfil" && !isDesk());
-        document.title = pushed && peer ? peer.name + " | Tá Chegando" : base === config.home ? "Tá Chegando" : config.titles[base] + " | Tá Chegando";
+        // Super Admin: "Super Admin | página" (todas as abas, inclusive a Visão geral). Demais papéis: "página | Tá Chegando".
+        document.title = role === "admin" ? "Super Admin | " + (pushed && peer ? peer.name : config.titles[base])
+            : pushed && peer ? peer.name + " | Tá Chegando" : base === config.home ? "Tá Chegando" : config.titles[base] + " | Tá Chegando";
     }
 
     // Descrição da página: no painel ela mora na página (a barra do topo fica só com o título).
@@ -421,8 +423,8 @@
         const config = ROLES[role];
         shell().dataset.role = role;
         el("profileEmail").textContent = info.email || "";
-        // Vendedor e cliente editam nome e foto.
-        el("profileBusiness").hidden = !(role === "vendor" || role === "consumer");
+        // Vendedor, cliente e Super Admin editam nome e foto (a Rede de Apoio edita os dados da empresa no próprio fluxo).
+        el("profileBusiness").hidden = !(role === "vendor" || role === "consumer" || role === "admin");
         el("profileForm").dataset.papel = role;
         el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;

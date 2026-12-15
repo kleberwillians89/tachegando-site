@@ -143,7 +143,8 @@
         let transport = "bicycle";
 
         async function loadOwn() {
-            if (role === "consumer") { ownPhoto = asPhoto(await rpc("app_get_consumer_photo")); return; }
+            // Cliente e Super Admin guardam a foto no mesmo lugar (app_consumer_profiles, por usuário; nenhuma contagem do painel lê essa tabela).
+            if (role === "consumer" || role === "admin") { ownPhoto = asPhoto(await rpc("app_get_consumer_photo")); return; }
             if (role !== "vendor") return;
             const data = await rpc("app_get_vendor_profile");
             transport = data?.transport || "bicycle";
@@ -155,7 +156,7 @@
                 if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
                 return { name: me.name, photo: ownPhoto ?? "" };
             }
-            if (role === "consumer" && id === me.userId) {
+            if ((role === "consumer" || role === "admin") && id === me.userId) {
                 if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
                 return { name: me.name, photo: ownPhoto ?? "" };
             }
@@ -183,7 +184,7 @@
                     ownPhoto = photo || "";
                 }
             }
-            if (role === "consumer") {
+            if (role === "consumer" || role === "admin") {
                 if (ownPhoto === undefined) await loadOwn().catch(() => {});
                 const changed = (photo || "") !== (ownPhoto || "");
                 if (changed && photo && !/^data:image\/jpeg;base64,/.test(photo)) throw Error("Foto inválida.");
@@ -324,14 +325,12 @@
             },
         };
 
-        // Células do servidor (lat/lng) viram a grade do desenho; o norte fica em cima.
+        // Quadras do servidor (centro lat/lng, passo em graus) vão direto para o mapa de calor.
         function grade(calor) {
-            const celulas = Array.isArray(calor?.celulas) ? calor.celulas : [];
-            if (!celulas.length) return { colunas: 28, linhas: 18, celulas: [] };
-            const passo = Number(calor.passo) || 0.005;
-            const pts = celulas.map(c => ({ cx: Math.round(c.lng / passo - 0.5), cy: Math.round(c.lat / passo - 0.5), v: c.v }));
-            const minX = Math.min(...pts.map(p => p.cx)), maxY = Math.max(...pts.map(p => p.cy)), minY = Math.min(...pts.map(p => p.cy)), maxX = Math.max(...pts.map(p => p.cx));
-            return { colunas: Math.min(60, maxX - minX + 1), linhas: Math.min(40, maxY - minY + 1), celulas: pts.map(p => ({ x: p.cx - minX, y: maxY - p.cy, v: p.v })).filter(c => c.x < 60 && c.y < 40) };
+            const celulas = (Array.isArray(calor?.celulas) ? calor.celulas : [])
+                .map(c => ({ lat: Number(c.lat), lng: Number(c.lng), v: Number(c.v) || 0 }))
+                .filter(c => Number.isFinite(c.lat) && Number.isFinite(c.lng) && c.v > 0);
+            return { passo: Number(calor?.passo) || 0.005, celulas };
         }
 
         // ---------- Super Admin ----------

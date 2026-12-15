@@ -42,6 +42,8 @@
     const fila = [
         { id: "d-a", company_name: "Seguros Boa Estrada", cnpj: "11222333000181", areas: ["seguros"], city: "Campinas", uf: "SP", scope: "estado", status: "pending", responsible: "Ana Lima", email: "ana@exemplo.com" },
         { id: "d-b", company_name: "Oficina do Beto", cnpj: "45723174000110", areas: ["oficina-mecanica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, status: "approved", responsible: "Beto", email: "beto@exemplo.com" },
+        { id: "d-c", company_name: "Contabilidade Prado", cnpj: "33444555000190", areas: ["contabilidade"], city: "Guarulhos", uf: "SP", scope: "cidade", status: "pending", responsible: "Marina Prado", email: "contato@pradocontabil.com.br" },
+        { id: "d-d", company_name: "Vitrine Digital", cnpj: "22333444000155", areas: ["marketing"], city: "São Paulo", uf: "SP", scope: "brasil", status: "rejected", responsible: "Caio Souza", email: "caio@vitrinedigital.com.br", review_note: "O CNPJ não confere." },
     ];
     function demo() {
         return {
@@ -353,25 +355,18 @@
 
     // ---------- 4. Super Admin: fila de candidaturas ----------
     function admin(client) {
-        const raiz = el("adminApoio");
-        if (!raiz) return () => {};
+        // A fila da Rede de Apoio entra na lista de Usuários (tipo "Rede de Apoio"): aqui só carregamos os dados
+        // e abrimos o cadastro da empresa para decidir.
         const api = client ? real(client) : demo();
-        let ativo = true, filtro = "pending";
-        const NOMES = { pending: "Em verificação", approved: "Aprovadas", rejected: "Recusadas" };
+        let ativo = true, lista = [], todas = [];
         const carregar = async () => {
-            let lista = [];
             try { lista = await api.adminList(); } catch { lista = []; }
-            let todas = [];
             try { todas = await api.areas(); } catch { todas = []; }
             if (!ativo) return;
             document.dispatchEvent(new CustomEvent("tc:apoio-fila", { detail: { pendentes: lista.filter(x => x.status === "pending").length } }));
-            const f = h("div", "filtros"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtrar empresas");
-            for (const k of Object.keys(NOMES)) {
-                const b = h("button", "filtro", NOMES[k] + " (" + lista.filter(x => x.status === k).length + ")");
-                b.type = "button"; b.setAttribute("aria-pressed", String(filtro === k));
-                b.addEventListener("click", () => { filtro = k; carregar(); });
-                f.append(b);
-            }
+            document.dispatchEvent(new CustomEvent("tc:apoio-lista", { detail: { lista, areas: todas } }));
+        };
+        {
             const nomeAreas = e => (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ");
             const decidir = async (e, acao, note, botoes) => {
                 botoes.forEach(b => { b.disabled = true; });
@@ -406,22 +401,11 @@
                 el("apoioAdminCorpo").replaceChildren(...corpo);
                 sh().sheet.open("apoioAdmin", "Cadastro da empresa");
             };
-            const cards = lista.filter(x => x.status === filtro).map(e => {
-                const c = h("article", "cartao");
-                const ver = h("button", "apoio-ver", ""); ver.type = "button"; ver.setAttribute("aria-label", "Ver cadastro de " + e.company_name);
-                ver.append(h("b", "", e.company_name), h("p", "", (e.cnpj ? "CNPJ " + cnpjFmt(e.cnpj) : "CPF cadastrado") + " · " + (e.responsible || e.email || "")), h("p", "", nomeAreas(e) + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
-                if (e.site) ver.append(h("p", "", e.site));
-                ver.addEventListener("click", () => abrirEmpresa(e));
-                const acao = h("button", e.status === "pending" ? "btn brand sm" : "btn claro sm", e.status === "pending" ? "Ver cadastro e decidir" : "Ver cadastro");
-                acao.type = "button";
-                acao.addEventListener("click", () => abrirEmpresa(e));
-                c.append(ver, acao);
-                return c;
-            });
-            raiz.replaceChildren(h("h3", "secao-titulo", "Rede de Apoio"), f, ...(cards.length ? cards : [h("p", "tela-sub", "Nenhuma empresa aqui.")]));
-        };
+            window.TCApoio.abrirEmpresa = id => { const e = lista.find(x => x.id === id); if (e) abrirEmpresa(e); };
+            window.TCApoio.nomeAreas = nomeAreas;
+        }
         carregar();
-        return () => { ativo = false; raiz.replaceChildren(); };
+        return () => { ativo = false; window.TCApoio.abrirEmpresa = null; };
     }
 
     window.TCApoio = { abrirStatus, conectarEmpresa, ligarAjuda, admin };
