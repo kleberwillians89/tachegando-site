@@ -8,7 +8,7 @@ module.exports = defineConfig({
     testDir: "./specs",
     timeout: 60_000,
     expect: { timeout: 8_000 },
-    workers: 1,
+    workers: process.env.CI ? 2 : 3,   // 3 trabalhadores: a suíte cai de ~5 min para ~2 min (97 testes, estável em 2 rodadas)
     reporter: [["list"]],
     webServer: { command: "python3 -m http.server 4173 --directory ../../novo", url: "http://localhost:4173/homologacao/", reuseExistingServer: true },
     projects: [

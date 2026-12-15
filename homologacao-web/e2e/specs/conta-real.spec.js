@@ -111,6 +111,7 @@ test("/app sem sessão mostra o login do app e não manda para o site", async ({
     let foiParaOSite = false;
     await page.route(/\/cadastro/, route => { foiParaOSite = true; route.fulfill({ contentType: "text/html", body: "<title>site</title>" }); });
     await page.goto("/app/");
+    await page.locator("#acessoJaTemConta").click();
     await expect(page.locator("#acessoForm")).toBeVisible();
     await expect(page).toHaveURL(/\/app\/$/);
     expect(foiParaOSite).toBe(false);

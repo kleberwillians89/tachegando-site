@@ -168,13 +168,23 @@
         const logo = document.createElement("img");
         logo.className = "sb-logo";
         logo.alt = "Tá Chegando";
-        logo.src = "/marca/logo/logo-compacta-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
+        const cor = () => (window.TCTema?.escuro ? "creme" : "tomate");
+        logo.src = "/marca/logo/logo-compacta-" + cor() + ".svg";
         logo.width = 150; logo.height = 30;
         const simbolo = document.createElement("img");
         simbolo.className = "sb-simbolo";
         simbolo.alt = "Tá Chegando";
-        simbolo.src = "/marca/simbolo-" + (window.TCTema?.escuro ? "creme" : "tomate") + ".svg";
+        simbolo.src = "/marca/simbolo-" + cor() + ".svg";
         simbolo.width = 32; simbolo.height = 32;
+        // A logo acompanha o tema escolhido depois de montada (e não só o da hora em que a barra nasceu).
+        const aplicarTema = () => {
+            if (!logo.isConnected && brand.dataset.vivo) { document.removeEventListener("tc:tema", aplicarTema); return; }
+            logo.src = "/marca/logo/logo-compacta-" + cor() + ".svg";
+            simbolo.src = "/marca/simbolo-" + cor() + ".svg";
+        };
+        document.addEventListener("tc:tema", aplicarTema);
+        aplicarTema();
+        brand.dataset.vivo = "1";
         brand.append(logo, simbolo);
         for (const tab of nav.querySelectorAll(".tab")) { tab.dataset.dica = tab.textContent; tab.setAttribute("aria-label", tab.textContent); }
         // Rodapé: avatar + nome e, embaixo, o selo do papel.
@@ -499,6 +509,7 @@
             hideToast();
             const wasOpen = pane !== null;
             pane = name;
+            root.dataset.pane = name;
             el("sheetTitle").textContent = title || "";
             for (const body of root.querySelectorAll("[data-pane]")) body.hidden = body.dataset.pane !== name;
             if (!wasOpen) {

@@ -117,44 +117,66 @@
   <main id="login" class="entrada" hidden>
     <section class="entrada-hero">
       <div class="entrada-topo">
+        <button type="button" class="entrada-voltar" id="acessoVoltar" aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
         <a class="entrada-logo" href="/"><img src="/marca/logo/logo-compacta-creme.svg" alt="Tá Chegando" width="196" height="38"></a>
         <span class="chip-teste no-escuro">Modo teste</span>
       </div>
       <h1>Quem atende, <span class="sublinhado">circula</span>.<br>Quem procura, <span class="sublinhado">descobre</span>.</h1>
+      <div class="entrada-form-cab">
+        <h2 id="acessoTitulo">Entrar na sua conta</h2>
+        <p id="acessoSub">Use o e-mail e a senha que você cadastrou.</p>
+      </div>
+      <p class="entrada-sub">Encontre ambulantes no mapa e combine um atendimento. Se você é ambulante, compartilhe sua rota pelo bairro.</p>
+      <div class="entrada-mapa" aria-hidden="true">
+        <svg class="entrada-ruas" viewBox="0 0 342 240" preserveAspectRatio="none">
+          <g class="rua"><path d="M-10 60 H352"/><path d="M-10 170 H352"/><path d="M70 -10 V250"/><path d="M230 -10 V250"/><path d="M-10 250 L150 -10"/></g>
+          <g class="rua fina"><path d="M-10 115 H352"/><path d="M150 -10 V250"/><path d="M300 -10 V250"/></g>
+          <path class="rota" d="M70 170 C 120 170, 150 120, 150 115 S 200 60, 230 60"/>
+        </svg>
+        <span class="em-voce"><span class="em-pulso"></span><span class="em-ponto"></span></span>
+        <span class="em-rotulo">Você</span>
+        <span class="em-vendedor"><span class="em-ico"><svg><use href="#i-loja"/></svg></span><span class="em-tx"><b>Pães do Bairro</b><small>Tá chegando · 3 min</small></span></span>
+        <span class="em-pin em-pin-a"><svg><use href="#i-bike"/></svg></span>
+        <span class="em-pin em-pin-b"><svg><use href="#i-mapa"/></svg></span>
+      </div>
     </section>
     <section class="entrada-folha">
-      <div class="acesso" id="acessoConta" data-modo="entrar">
-        <div class="acesso-cab">
-          <h2 id="acessoTitulo">Que bom te ver de volta</h2>
-          <p id="acessoSub">Entre para continuar.</p>
-        </div>
+      <div class="acesso" id="acessoEscolha">
+        <button type="button" class="btn brand cheio" id="acessoPrimeiraVez">Criar conta</button>
+        <button type="button" class="btn claro cheio" id="acessoJaTemConta">Já tenho conta</button>
+        <p class="entrada-termos">Ao continuar, você aceita os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a>.</p>
+      </div>
+      <div class="acesso" id="acessoConta" data-modo="entrar" hidden>
         <div class="acesso-google-bloco">
           <span class="selo acesso-embreve">Em breve</span>
           <button type="button" class="btn claro cheio acesso-google" id="acessoGoogle" disabled aria-disabled="true"><img src="/img/google-g.png" alt="" width="20" height="20">Continuar com o Google</button>
         </div>
         <p class="acesso-ou" aria-hidden="true"><span>ou</span></p>
         <form class="form-app" id="acessoForm" novalidate>
-          <label class="campo" for="acessoEmail"><span>E-mail</span><input id="acessoEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" maxlength="254"></label>
+          <label class="campo" for="acessoEmail"><span>E-mail</span><span class="campo-ico"><svg aria-hidden="true"><use href="#i-email"/></svg><input id="acessoEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="voce@email.com" maxlength="254"></span></label>
           <label class="campo" for="acessoSenha"><span>Senha</span>
-            <span class="senha-campo"><input id="acessoSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="Sua senha"><button type="button" class="senha-olho" id="acessoOlho" aria-label="Mostrar senha" aria-pressed="false"><svg><use href="#i-olho"/></svg></button></span>
-            <small id="acessoDica" hidden>Use pelo menos 8 caracteres.</small>
+            <span class="senha-campo campo-ico"><svg aria-hidden="true"><use href="#i-cadeado"/></svg><input id="acessoSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="Sua senha"><button type="button" class="senha-olho" id="acessoOlho" aria-label="Mostrar senha" aria-pressed="false"><svg><use href="#i-olho"/></svg></button></span>
           </label>
+          <p class="senha-regra" id="acessoDica" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><span id="acessoDicaTx">Pelo menos 8 caracteres</span></p>
+          <button type="button" class="link-btn forte acesso-esqueci" id="acessoEsqueci">Esqueci a senha</button>
           <label class="check" id="acessoTermosLinha" hidden><input type="checkbox" id="acessoTermos"><span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Privacidade</a>.</span></label>
           <p id="acessoMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
           <button type="submit" class="btn brand cheio" id="acessoEnviar">Entrar</button>
         </form>
-        <button type="button" class="link-btn" id="acessoEsqueci">Esqueci minha senha</button>
         <p class="acesso-troca"><span id="acessoTrocaTx">Ainda não tem conta?</span> <button type="button" class="link-btn forte" id="acessoTroca">Criar conta</button></p>
       </div>
 
       <div class="acesso acesso-confirme" id="acessoConfirme" hidden>
-        <span class="confirme-ico" aria-hidden="true"><svg><use href="#i-email"/></svg></span>
-        <h2>Confira seu e-mail</h2>
-        <p>Enviamos um link para <b id="confirmeEmail"></b>. Toque nele para ativar sua conta e voltar para o app.</p>
-        <p class="acesso-nota">Não achou? Olhe também no spam. Se você já tem conta, é só entrar.</p>
-        <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+        <div class="confirme-corpo">
+          <span class="confirme-ico" aria-hidden="true"><svg><use href="#i-email"/></svg><b>1</b></span>
+          <h2>Confira seu e-mail</h2>
+          <p>Mandamos um link para <b id="confirmeEmail"></b>. Toque nele para ativar sua conta e voltar para o app.</p>
+          <p class="acesso-nota">Não chegou? Olhe também na caixa de spam.</p>
+          <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+        </div>
+        <a class="btn brand cheio" id="confirmeAbrir" href="#" target="_blank" rel="noopener" hidden><svg aria-hidden="true"><use href="#i-email"/></svg>Abrir meu e-mail</a>
         <button type="button" class="btn claro cheio" id="confirmeReenviar">Reenviar e-mail</button>
-        <button type="button" class="link-btn forte" id="confirmeVoltar">Usar outro e-mail</button>
+        <p class="acesso-troca">Digitou errado? <button type="button" class="link-btn forte" id="confirmeVoltar">Usar outro e-mail</button></p>
       </div>
 
       <div class="teste-bloco" id="testeBloco" hidden>
@@ -223,7 +245,7 @@
         </div>
       </div>
       <div class="topbar-painel" id="painelAcoes" hidden></div>
-      <button type="button" class="btn claro topbar-ajuda" id="topAjuda" hidden><svg><use href="#i-ajuda"/></svg>Ajuda</button>
+      <button type="button" class="icone-btn topbar-sino topbar-ajuda vidro" id="topAjuda" aria-label="Ajuda" hidden><svg><use href="#i-ajuda"/></svg></button>
       <button type="button" class="icone-btn topbar-sino vidro" id="topBell" aria-label="Avisos" hidden><svg><use href="#i-sino"/></svg><span class="badge" id="topBellBadge" hidden></span></button>
     </header>
 
@@ -429,9 +451,6 @@
           <button type="button" class="linha" id="profileChangeEmail"><span class="linha-ico"><svg><use href="#i-lapis"/></svg></span><span class="linha-tx">Alterar e-mail</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
           <button type="button" class="linha" id="profileChangePassword"><span class="linha-ico"><svg><use href="#i-cadeado"/></svg></span><span class="linha-tx">Alterar senha</span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
-        <div class="grupo perfil-sair">
-          <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
-        </div>
         </div>
           <div class="perfil-col perfil-col-b">
         <h3 class="secao-titulo">Preferências</h3>
@@ -445,12 +464,15 @@
           <button type="button" class="linha" id="profileLocation"><span class="linha-ico"><svg><use href="#i-pino"/></svg></span><span class="linha-tx">Localização exata</span><span class="linha-valor" id="profileLocationValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <h3 class="secao-titulo">Ajuda e informações</h3>
-        <div class="grupo">
+        <div class="grupo" id="profileHelp">
           <a class="linha" href="https://wa.me/5511919208046?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20o%20app%20T%C3%A1%20Chegando." target="_blank" rel="noopener">
             <span class="linha-ico"><svg><use href="#i-ajuda"/></svg></span><span class="linha-tx">Falar com o suporte</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
           <a class="linha" href="/termos"><span class="linha-ico"><svg><use href="#i-documento"/></svg></span><span class="linha-tx">Termos de uso</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
           <a class="linha" href="/privacidade"><span class="linha-ico"><svg><use href="#i-escudo"/></svg></span><span class="linha-tx">Privacidade</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
           <a class="linha so-navegador" href="/"><span class="linha-ico"><svg><use href="#i-globo"/></svg></span><span class="linha-tx">Voltar ao site</span><svg class="linha-seta"><use href="#i-seta"/></svg></a>
+        </div>
+        <div class="grupo perfil-sair">
+          <button type="button" class="linha perigo" id="signOut"><span class="linha-ico"><svg><use href="#i-sair"/></svg></span><span class="linha-tx">Sair da conta</span></button>
         </div>
         <div id="profileSim" hidden>
           <h3 class="secao-titulo">Simular assinatura (só no teste)</h3>

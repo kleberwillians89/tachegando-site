@@ -70,7 +70,7 @@ test("vendedor ao vivo: a tela fica acesa e é liberada ao parar", async ({ cont
         } });
     });
     const v = await abrir(context, "vendor");
-    await expect(v.locator(".jornada-nota")).toContainText("tela fica acesa");
+    await expect(v.locator(".jornada-nota")).toContainText("Mantenha o app aberto durante a rota");
     await v.click("#startGps");
     await expect(v.locator("#sellerControls")).toHaveAttribute("data-state", "live");
     await expect.poll(() => v.evaluate(() => window.__tela)).toEqual(["acesa"]);

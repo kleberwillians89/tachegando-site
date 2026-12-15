@@ -29,6 +29,8 @@ async function abrirReal(context, estado, espera = "#tabbar") {
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>
         route.fulfill({ contentType: "application/javascript", body: "window.supabase = { createClient: () => window.__fakeClient() };" }));
     await page.goto("/app/");
+    // Tela inicial tem a escolha "Primeira vez? / Já tem conta?": para chegar ao formulário de entrada, toca em "Já tem conta?".
+    if (espera === "#acessoForm") await page.locator("#acessoJaTemConta").click();
     await page.locator(espera).waitFor();
     page.erros = erros;
     page.chamadas = () => page.evaluate(() => window.__rpc);

@@ -385,8 +385,8 @@
             queueMicrotask(() => {
                 mapaCtx = { caixa: caixaMapa, nota };
                 ligarEndereco();
-                if (dados.pinOk) revelarMapa();
-                else nota.textContent = "Toque em “Usar minha localização” e o mapa aparece pra você confirmar o ponto.";
+                if (dados.pinOk) colocarPino(dados.lat, dados.lng);
+                else nota.textContent = "Digite o CEP para encontrar o endereço no mapa.";
             });
             return [
                 campo({ id: "onbCep", rotulo: "CEP", chave: "cep", mascara: mascaraCep, extra: { inputmode: "numeric", autocomplete: "postal-code", placeholder: "00000-000" } }),
@@ -406,7 +406,7 @@
             if (!limpo(dados.numero)) return { id: "onbNumero", texto: "Falta o número. Se não tem, escreva S/N." };
             if (!/^[A-Z]{2}$/.test(dados.uf ?? "")) return { id: "onbUf", texto: "Use a sigla do estado, tipo SP." };
             if (limpo(dados.cidade).length < 2) return { id: "onbCidade", texto: "Falta a cidade." };
-            if (!dados.pinOk) return { id: "onbMapa", texto: "Toque em “Usar minha localização” e confirme o ponto no mapa." };
+            if (!dados.pinOk) return { id: "onbMapa", texto: "Confira o endereço no mapa ou toque em “Usar minha localização”." };
             return null;
         },
         depois: () => { dados.endereco = limpo(dados.rua) + ", " + limpo(dados.numero) + (dados.bairro ? " - " + dados.bairro : ""); },
@@ -476,49 +476,49 @@
     };
 
     // ---------- mapa do endereço (Rede de Apoio) ----------
-    const CENTRO_PADRAO = [-14.235, -51.925];
-    function pino() {
-        return window.L.divIcon({ className: "onb-pin", html: '<svg viewBox="0 0 24 24"><use href="#i-pino"/></svg>', iconSize: [38, 38], iconAnchor: [19, 36] });
-    }
-    function colocarPino(lat, lng, { zoom = 17, texto = "Ponto confirmado. Se precisar, arraste o pin." } = {}) {
+    let mapaCtx = null;
+    let buscaEndereco = 0;
+
+    function colocarPino(lat, lng, texto = "Ponto confirmado. Toque no mapa se precisar ajustar.") {
         dados.lat = lat;
         dados.lng = lng;
         dados.pinOk = true;
+        revelarMapa();
         if (!mapa) return;
-        mapa.marcador.setOpacity(1);
-        mapa.marcador.setLatLng([lat, lng]);
-        mapa.mapa.setView([lat, lng], zoom);
-        mapa.nota.textContent = texto;
+        const ponto = [lat, lng];
+        mapa.update(mapaCtx.caixa, JSON.stringify({ user: ponto, vendors: [], route: [], locations: [], heatZones: [] }));
+        mapa.focus(mapaCtx.caixa, ponto);
+        mapaCtx.nota.textContent = texto;
     }
-    let mapaCtx = null;
     function revelarMapa() {
-        if (!mapaCtx || mapa) return;
+        if (!mapaCtx?.caixa.isConnected || mapa || !window.tachegandoMap) return;
         mapaCtx.caixa.hidden = false;
-        montarMapa(mapaCtx.caixa, mapaCtx.nota);
-    }
-    function montarMapa(caixa, nota) {
-        if (!window.L || !caixa.isConnected) { nota.textContent = "O mapa não carregou. Use “Usar minha localização”."; return; }
-        const telhas = document.querySelector('meta[name="tachegando-map-tiles"]')?.content;
-        const centro = dados.lat != null ? [dados.lat, dados.lng] : CENTRO_PADRAO;
-        const instancia = window.L.map(caixa, { zoomControl: true, attributionControl: true }).setView(centro, dados.lat != null ? 17 : 4);
-        if (telhas) window.L.tileLayer(telhas, { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(instancia);
-        const marcador = window.L.marker(centro, { draggable: true, icon: pino(), opacity: dados.lat != null ? 1 : 0 }).addTo(instancia);
-        mapa = { mapa: instancia, marcador, nota };
-        nota.textContent = dados.pinOk ? "Ponto confirmado. Se precisar, arraste o pin." : "Preencha o CEP e o número. O pin aparece aqui.";
-        marcador.on("dragend", () => { const p = marcador.getLatLng(); dados.lat = p.lat; dados.lng = p.lng; dados.pinOk = true; nota.textContent = "Ponto confirmado."; });
-        instancia.on("click", evento => colocarPino(evento.latlng.lat, evento.latlng.lng, { zoom: instancia.getZoom() }));
-        requestAnimationFrame(() => instancia.invalidateSize());
+        mapa = window.tachegandoMap;
+        mapa.mount(mapaCtx.caixa, (lat, lng) => {
+            ++buscaEndereco;
+            colocarPino(lat, lng);
+        }, () => {});
     }
     function destruirMapa() {
-        if (mapa) { mapa.mapa.remove(); mapa = null; }
+        ++buscaEndereco;
+        if (mapa && mapaCtx) mapa.release(mapaCtx.caixa);
+        mapa = null;
         mapaCtx = null;
     }
     function usarMinhaLocalizacao() {
         if (!navigator.geolocation) { erroRodape("Este aparelho não informa a localização."); return; }
-        if (mapaCtx) mapaCtx.nota.textContent = "Procurando você…";
+        if (!mapaCtx) return;
+        const busca = ++buscaEndereco;
+        mapaCtx.nota.textContent = "Procurando você…";
         navigator.geolocation.getCurrentPosition(
-            posicao => { revelarMapa(); colocarPino(posicao.coords.latitude, posicao.coords.longitude); },
-            () => { revelarMapa(); if (mapa) mapa.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar o ponto."; },
+            posicao => {
+                if (busca === buscaEndereco) colocarPino(posicao.coords.latitude, posicao.coords.longitude);
+            },
+            () => {
+                if (busca !== buscaEndereco) return;
+                revelarMapa();
+                mapaCtx.nota.textContent = "Não conseguimos pegar sua localização. Toque no mapa para marcar o ponto.";
+            },
             { enableHighAccuracy: true, timeout: 10000 });
     }
     async function buscar(url) {
@@ -527,40 +527,52 @@
         return resposta.json();
     }
     async function achaCep() {
+        const busca = ++buscaEndereco;
         const cep = digitos(dados.cep);
-        if (cep.length !== 8) return;
-        if (mapa) mapa.nota.textContent = "Procurando o CEP…";
+        dados.pinOk = false;
+        dados.bairro = "";
+        if (cep.length !== 8) { mapaCtx.nota.textContent = "Digite os 8 números do CEP."; return; }
+        mapaCtx.nota.textContent = "Procurando o CEP…";
         try {
             const dadosCep = await buscar("https://viacep.com.br/ws/" + cep + "/json/");
-            if (dadosCep.erro) { if (mapa) mapa.nota.textContent = "Não achamos esse CEP. Preencha o endereço."; return; }
-            const preenche = (id, chave, valor) => { if (valor && el(id)) { el(id).value = valor; dados[chave] = valor; } };
-            preenche("onbRua", "rua", dadosCep.logradouro);
-            preenche("onbCidade", "cidade", dadosCep.localidade);
-            preenche("onbUf", "uf", dadosCep.uf);
+            if (busca !== buscaEndereco) return;
+            if (dadosCep.erro) { mapaCtx.nota.textContent = "Não achamos esse CEP. Preencha o endereço."; return; }
+            for (const [id, chave, valor] of [["onbRua", "rua", dadosCep.logradouro], ["onbCidade", "cidade", dadosCep.localidade], ["onbUf", "uf", dadosCep.uf]]) {
+                el(id).value = dados[chave] = valor || "";
+            }
             dados.bairro = dadosCep.bairro || "";
-            el("onbNumero")?.focus();
             await achaNoMapa();
         } catch {
-            if (mapa) mapa.nota.textContent = "Não deu pra buscar o CEP agora. Preencha o endereço.";
+            if (busca === buscaEndereco) mapaCtx.nota.textContent = "Não deu pra buscar o CEP agora. Preencha o endereço.";
         }
     }
     async function achaNoMapa() {
-        if (!mapa || !limpo(dados.cidade) || !limpo(dados.rua)) return;
-        mapa.nota.textContent = "Procurando no mapa…";
-        const busca = [limpo(dados.rua) + (limpo(dados.numero) ? ", " + limpo(dados.numero) : ""), dados.bairro, limpo(dados.cidade), dados.uf, "Brasil"].filter(Boolean).join(", ");
-        try {
-            const achados = await buscar("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=" + encodeURIComponent(busca));
-            if (!mapa) return;
-            if (achados[0]) {
-                colocarPino(Number(achados[0].lat), Number(achados[0].lon), { texto: "Achamos aqui. Se não for o lugar certo, arraste o pin." });
-            } else mapa.nota.textContent = "Não achamos no mapa. Toque no lugar certo ou use sua localização.";
-        } catch {
-            if (mapa) mapa.nota.textContent = "Não deu pra achar no mapa. Toque no lugar certo ou use sua localização.";
+        const busca = ++buscaEndereco;
+        dados.pinOk = false;
+        if (!limpo(dados.cidade) || !limpo(dados.rua)) {
+            mapaCtx.nota.textContent = "Preencha a rua e a cidade para encontrar o ponto.";
+            return;
         }
+        mapaCtx.nota.textContent = "Procurando no mapa…";
+        const rua = [limpo(dados.rua), limpo(dados.numero)].filter(Boolean).join(", ");
+        const endereco = [rua, limpo(dados.cidade), dados.uf, "Brasil"].filter(Boolean).join(", ");
+        try {
+            const achados = await buscar("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=" + encodeURIComponent(endereco));
+            if (busca !== buscaEndereco) return;
+            if (achados[0]) {
+                colocarPino(Number(achados[0].lat), Number(achados[0].lon), "Endereço encontrado. Confira o ponto e toque no mapa se precisar ajustar.");
+                return;
+            }
+        } catch { /* O ponto ainda pode ser marcado no mapa. */ }
+        if (busca !== buscaEndereco) return;
+        revelarMapa();
+        mapaCtx.nota.textContent = "Não encontramos o endereço no mapa. Marque o ponto ou use sua localização.";
     }
     function ligarEndereco() {
-        el("onbCep")?.addEventListener("input", () => { if (digitos(el("onbCep").value).length === 8) achaCep(); });
-        el("onbNumero")?.addEventListener("change", achaNoMapa);
+        el("onbCep").addEventListener("input", achaCep);
+        for (const id of ["onbRua", "onbNumero", "onbUf", "onbCidade"]) {
+            el(id).addEventListener("change", achaNoMapa);
+        }
     }
 
     // ---------- navegação ----------

@@ -16,6 +16,8 @@ body.app {
 }
 /* dentro do app, o fundo da página é o mesmo das telas: a barra de status (relógio, bateria) fica da mesma cor */
 body.app:has(#dashboard:not([hidden])) { background: var(--c-bg-2); }
+/* tela de entrada: herói tomate até o topo, sem faixa escura atrás do relógio */
+html:has(#login:not([hidden])), body.app:has(#login:not([hidden])) { background: var(--tc-tomate-500); }
 body.app h1, body.app h2, body.app h3 { margin: 0; color: var(--c-ink); }
 body.app p { margin: 0; }
 img { max-width: 100%; display: block; }
@@ -69,6 +71,38 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
 .entrada-logo img { height: 32px; width: auto; }
 .entrada-hero h1 { margin-top: var(--s-8) !important; font: var(--t-hero); color: var(--tc-creme) !important; }
 .sublinhado { background: linear-gradient(var(--c-accent), var(--c-accent)) 0 92% / 100% 0.14em no-repeat; padding-bottom: 0.04em; }
+/* proposta A (aprovada em 14/12): frase + o que é, mapa ilustrado no meio, botões na zona do polegar */
+.entrada-hero { flex: 1; display: flex; flex-direction: column; }
+.entrada:has(#acessoEscolha:not([hidden])) .entrada-hero h1 { margin-top: var(--s-6) !important; }
+.entrada-sub { margin-top: var(--s-4) !important; font: 600 1.06rem/1.45 var(--font-text); color: var(--tc-creme); max-width: 34ch; }
+.entrada-mapa { position: relative; flex: 1; min-height: 150px; max-height: 300px; margin: var(--s-5) 0 calc(var(--s-10) * -1 + var(--s-4)); }
+.entrada-ruas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.entrada-ruas path { vector-effect: non-scaling-stroke; }
+.entrada-ruas .rua { stroke: var(--tc-creme); stroke-opacity: 0.16; stroke-width: 14; stroke-linecap: round; fill: none; }
+.entrada-ruas .rua.fina { stroke-opacity: 0.08; stroke-width: 6; }
+.entrada-ruas .rota { stroke: var(--c-accent); stroke-width: 3.5; stroke-dasharray: 2 9; stroke-linecap: round; fill: none; }
+.em-voce { position: absolute; left: calc(67.25% - 18px); top: calc(25% - 18px); width: 36px; height: 36px; }
+.em-pulso { position: absolute; inset: 0; border-radius: 50%; background: var(--c-accent); animation: em-pulso 1.8s ease-out infinite; }
+.em-ponto { position: absolute; inset: 6px; border-radius: 50%; background: var(--tc-petroleo-500); box-shadow: 0 0 0 3px var(--tc-creme); }
+@keyframes em-pulso { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+.em-rotulo { position: absolute; left: calc(67.25% + 20px); top: calc(25% - 42px); padding: 6px 10px; border-radius: var(--r-pill); background: var(--tc-creme); color: var(--tc-petroleo-500); font: 800 0.82rem/1 var(--font-text); box-shadow: 0 6px 16px rgba(14, 40, 38, 0.25); }
+.em-vendedor { position: absolute; left: calc(20.5% - 24px); top: calc(70.8% - 24px); display: flex; align-items: center; gap: var(--s-2); padding: 6px 12px 6px 6px; border-radius: var(--r-pill); background: var(--tc-creme); box-shadow: 0 8px 20px rgba(14, 40, 38, 0.28); }
+.em-ico { width: 36px; height: 36px; border-radius: 50%; background: var(--tc-tomate-500); display: grid; place-items: center; color: var(--tc-creme); }
+.em-ico svg { width: 20px; height: 20px; }
+.em-tx { display: grid; line-height: 1.15; }
+.em-tx b { font: 800 0.88rem/1.15 var(--font-text); color: var(--tc-grafite); }
+.em-tx small { font: 700 0.78rem/1.2 var(--font-text); color: var(--tc-cinza-600); }
+.em-pin { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--tc-creme); color: var(--tc-tomate-500); display: grid; place-items: center; box-shadow: 0 6px 14px rgba(14, 40, 38, 0.25); }
+.em-pin svg { width: 18px; height: 18px; }
+.em-pin-a { left: 82%; top: 58%; } .em-pin-b { left: 30%; top: 2%; }
+/* tela baixa (iPhone SE e afins): sem o mapa, para os botões não saírem da tela */
+@media (max-height: 640px) { .entrada-mapa { display: none; } .entrada-sub { margin-bottom: var(--s-4) !important; } }
+.entrada:has(#acessoEscolha[hidden]) .entrada-mapa, .entrada:has(#acessoEscolha[hidden]) .entrada-sub { display: none; }
+.entrada:has(#acessoEscolha[hidden]) .entrada-hero { flex: none; }
+.entrada:has(#acessoEscolha:not([hidden])) .entrada-folha { flex: none; position: relative; }
+.entrada-termos { font: var(--t-footnote); color: var(--c-text-2); text-align: center; margin-top: var(--s-1) !important; }
+.entrada-termos a { color: var(--c-ink); font-weight: 800; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .em-pulso { animation: none; } }
 .entrada-folha {
   flex: 1; display: grid; align-content: start; gap: var(--s-3); padding: var(--s-6) var(--s-5) calc(var(--s-6) + var(--sa-b));
   background: var(--c-bg); border-radius: var(--r-xl) var(--r-xl) 0 0;
@@ -107,13 +141,23 @@ svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; s
   pointer-events: none;
 }
 .topbar > * { pointer-events: auto; }
-/* nas telas de conteúdo, o que rola por baixo some num esmaecido (efeito de borda de rolagem) */
-.topbar::before {
-  content: ""; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, var(--c-bg-2) 55%, color-mix(in srgb, var(--c-bg-2) 0%, transparent));
+/* Barra do topo, duas formas (mesma regra do computador):
+ *  - telas de fundo normal: barra fixa e lisa, cor sólida da tela, filete embaixo, sem vidro nem degradê;
+ *  - telas com conteúdo por baixo (o mapa): peças flutuantes em vidro. */
+.topbar { background: var(--c-bg-2); box-shadow: 0 1px 0 var(--c-separator); pointer-events: auto; }
+.topbar::before { display: none; }
+.topbar .vidro { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 0; }
+.topbar .topbar-sino .badge { box-shadow: 0 0 0 2px var(--c-bg-2); }
+/* barra lisa: Ajuda e sino ficam juntos (o espaçamento largo só faz sentido nas peças flutuantes) */
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-sino { width: 44px; height: 44px; margin-top: 4px; }
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-ajuda { margin-right: calc(var(--s-3) * -1 + 2px); }
+:root:not([data-desk]) .shell:not([data-view="mapa"]) .topbar .topbar-sino .badge { top: -1px; right: -1px; }
+.shell[data-view="mapa"] .topbar { background: none; box-shadow: none; pointer-events: none; }
+.shell[data-view="mapa"] .topbar .vidro {
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--glass-shadow), var(--glass-highlight); border: 1px solid var(--glass-border);
 }
-.shell[data-view="mapa"] .topbar::before { display: none; }
-.topbar .vidro { background: var(--glass-bg-strong); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+.shell[data-view="mapa"] .topbar .topbar-sino .badge { box-shadow: 0 0 0 2px var(--c-bg); }
 /* Perfil: sem barra do topo (o cabeçalho do perfil já identifica a tela) */
 .shell[data-view="perfil"]:not([data-pushed]) .topbar { height: var(--sa-t); padding: 0; }
 .shell[data-view="perfil"]:not([data-pushed]) .topbar > * { display: none; }
@@ -576,6 +620,14 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
 }
 :root[data-desk] .folha.aberta .folha-painel { transform: none; }
+/* confirmação (sair, apagar…) é uma pergunta de sim ou não: no computador vira diálogo centralizado, não painel lateral */
+:root[data-desk] .folha[data-pane="confirm"] .folha-painel {
+  left: 50%; right: auto; top: 50%; bottom: auto; width: min(400px, 92vw); border-radius: var(--r-xl);
+  transform: translate(-50%, -46%) scale(0.97); opacity: 0; box-shadow: 0 24px 60px rgba(23, 63, 60, 0.3);
+  transition: transform var(--d-base) var(--ease-out), opacity var(--d-base) ease;
+}
+:root[data-desk] .folha[data-pane="confirm"].aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
+:root[data-desk] .folha[data-pane="confirm"] .folha-corpo { padding-bottom: var(--s-5); }
 :root[data-desk] .folha-alca { display: none; }
 :root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
 /* tablet (768–1099 px): menu sempre recolhido, margens menores, colunas empilhadas */
