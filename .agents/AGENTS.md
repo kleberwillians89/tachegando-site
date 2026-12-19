@@ -18,6 +18,8 @@
 - Perfil do Super Admin: janela (modal) no computador/tablet; no celular abre pelo avatar do topo como tela com Voltar. Detalhe de usuário/apoio lê `app_admin_user` (migração `20261210030000_admin_detalhe_usuario.sql`, aplicada). Cores de aviso seguem o contexto via `data-tom` (success/warning/danger/info), não só o tomate da marca. No computador o carregamento usa o esqueleto `.boot-painel`.
 - Layout: modo painel liga a partir de 768 px (menu só com ícones até 1099 px). A splash só aparece abaixo de 768 px (celular).
 
+- **Foto da Rede de Apoio:** a empresa adiciona, troca e remove a foto na tela dela (`app-apoio.js`, abaixo de "Como os vendedores te veem"); aparece no cartão da prévia e no resultado da Ajuda do vendedor, no lugar do ícone de prédio. Migração `20261219400000_foto_rede_apoio.sql` **aplicada** em 19/12/2026 (colunas `avatar` e `avatar_revision` em `private.tc_web_apoio`, `app_support_save_photo`, e `photo` em `app_support_status` e `app_support_nearby`). Ainda não testada com conta real.
+
 ## Notificações push (fase 1 pronta em 19/12/2026; plano em `docs/plano-notificacoes-push.md`)
 - App: `app-push.js` e `app-push.css`. Tela inteira de "último passo" no fim do cadastro (`TCPush.ultimoPasso`, chamada em `app-onboarding.js` antes de `ctx.concluir`) e Perfil › Notificações (`TCPush.conectar`, linha `profileNotif` e folha `notificacoes`). `sw.js` trata `push`, `notificationclick` e `pushsubscriptionchange`.
 - Perfis de teste: permissão do navegador de verdade, inscrição e preferências só no navegador. Conta real: usa `TCRealConfig.vapidPublicKey` (em `novo/js/config-real.js`) e só mostra a tela se `app_push_prefs` responder.
