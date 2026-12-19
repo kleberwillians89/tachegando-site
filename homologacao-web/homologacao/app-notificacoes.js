@@ -229,7 +229,7 @@
                 carregar();
             } catch (e) {
                 er.hidden = false;
-                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : /horário|8h/i.test(String(e?.message)) ? "Os admins só enviam entre 8h e 21h." : "Não deu para enviar agora. Tente de novo.";
+                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : /horário|6h/i.test(String(e?.message)) ? "Os admins só enviam entre 6h e 21h." : "Não deu para enviar agora. Tente de novo.";
                 pintar();
             }
         };

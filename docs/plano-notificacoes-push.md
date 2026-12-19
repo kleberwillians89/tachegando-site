@@ -122,7 +122,7 @@ Sempre enviados na hora, inclusive no horário silencioso (exceto onde indicado)
 
 Rodam no cron de hora em hora. Regras gerais:
 
-- Só fora do **horário silencioso: 21h às 6h (horário de Brasília)**; o que cair nele espera as 6h. (Transacionais chegam a qualquer hora; envios dos admins esperam as 8h.)
+- Só fora do **horário silencioso: 21h às 6h (horário de Brasília)**; o que cair nele espera as 6h. (Transacionais chegam a qualquer hora; envios dos admins só saem a partir das 6h.)
 - **Limites por tipo de aviso** (decisão do dono: seguir o que outros apps já fazem), na seção 3.3.
 - Cada regra dispara **uma vez por janela** (registrada em `tc_web_lifecycle_sent`) e **para assim que a pessoa faz a ação**.
 - Categoria "Dicas para vender mais"/"Novidades": a pessoa pode desligar.
@@ -167,7 +167,7 @@ Rodam no cron de hora em hora. Regras gerais:
 | Primeiros passos (LV1–LV4, LC1, LC2) | Cada regra só nas vezes da tabela; somando tudo, no máximo 1 por dia | 6h às 21h |
 | Volte ao app (LV5, LC3) | No máximo 1 por semana | 6h às 21h |
 | Resumos (LV7 semanal, AD4 diário) | Fixos: 1 por semana / 1 por dia, só se houve movimento | Segunda 9h / 8h |
-| Envios dos admins | 4 por dia somando todos os admins (Todos + os 3 tipos de conta); a mesma pessoa recebe no máximo 1 por dia e 3 por semana (acima disso, vai só para o sino) | 8h às 21h |
+| Envios dos admins | 4 por dia somando todos os admins (Todos + os 3 tipos de conta); a mesma pessoa recebe no máximo 1 por dia e 3 por semana (acima disso, vai só para o sino) | 6h às 21h |
 | Teto geral do que não é transacional | 1 por dia e 4 por semana por pessoa (resumos e admins incluídos) | — |
 | Pausa automática | 3 lembretes seguidos sem abrir: "Dicas" pausa por 30 dias para aquela pessoa | — |
 
@@ -192,7 +192,7 @@ Tabela com cada regra da seção 3 (V1…LR2): ligada/desligada, enviadas, % abe
 - **Prévia** de como fica no Android e no iPhone.
 - **"Testar em mim"** (envia só para o próprio aparelho). **Todos os Super Admins podem enviar** (decisão do dono).
 - **Confirmação** mostrando o alcance: "Vai chegar a 132 pessoas com push ligado e aparecer no sino de 410."
-- **Limites:** no máximo 4 envios por dia somando todos os admins (pensando em Todos + vendedores, clientes e Rede de Apoio); cada pessoa recebe no máximo 1 por dia e 3 por semana (o resto vai só para o sino); não envia entre 21h e 8h (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
+- **Limites:** no máximo 4 envios por dia somando todos os admins (pensando em Todos + vendedores, clientes e Rede de Apoio); cada pessoa recebe no máximo 1 por dia e 3 por semana (o resto vai só para o sino); não envia entre 21h e 6h (recusado, com aviso). Respeita quem desligou "Novidades".
 - Cada envio também vira aviso no sino (tipo `admin`), para quem não tem push.
 
 ### 4.4 Histórico (de todos os admins)

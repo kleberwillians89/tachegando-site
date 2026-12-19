@@ -4,7 +4,7 @@
 -- O que faz:
 --   1. Tabela private.tc_web_push_admin_sends: um registro por envio de admin (não pode ser apagado pelo app).
 --   2. public.app_admin_push_send(título, texto, público, tela): só Super Admin. Limites: título <= 45, texto <= 120,
---      4 envios por dia (soma de todos os admins) e só entre 8h e 21h (horário de Brasília). Cria o aviso do sino
+--      4 envios por dia (soma de todos os admins) e só entre 6h e 21h (horário de Brasília). Cria o aviso do sino
 --      (kind 'admin') para cada pessoa do público; o push sai pelo gatilho que já existe, respeitando a categoria "novidades".
 --      Por pessoa: no máximo 1 push de admin por dia e 3 por semana; acima disso fica só no sino.
 --   3. public.app_admin_push_overview(dias) e public.app_admin_push_history(limite): só Super Admin, só leitura.
@@ -76,7 +76,7 @@ begin
   if char_length(b) not between 1 and 120 then raise exception 'Texto de 1 a 120 caracteres.'; end if;
   if p_audience not in ('todos','vendor','consumer','support') then raise exception 'Público inválido.'; end if;
   if p_go not in ('mapa','perfil','chamados') then raise exception 'Tela inválida.'; end if;
-  if hora < 8 or hora >= 21 then raise exception 'Os admins só enviam entre 8h e 21h.'; end if;
+  if hora < 6 or hora >= 21 then raise exception 'Os admins só enviam entre 6h e 21h.'; end if;
   perform pg_advisory_xact_lock(hashtext('tc_push_admin_send'));
   if (select count(*) from private.tc_web_push_admin_sends where created_at >= date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo') >= 4 then
     raise exception 'Limite de 4 envios por dia atingido.';
