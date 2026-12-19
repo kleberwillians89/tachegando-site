@@ -200,13 +200,14 @@
                 h("option", { value: "pj" }, "Pessoa jurídica (CNPJ)"));
             opcoes.value = dados.tipoPessoa ?? "";
             const campoDoc = campo({ id: "onbDocumento", rotulo: "CPF", chave: "documento",
-                extra: { maxlength: 22, autocomplete: "off", autocapitalize: "characters" } });
+                extra: { maxlength: 22, autocomplete: "off", autocapitalize: "characters", placeholder: "000.000.000-00" } });
             const input = campoDoc.querySelector("input");
             function configurar() {
                 const tipo = opcoes.value;
                 campoDoc.hidden = !tipo;
                 campoDoc.querySelector("span").textContent = tipo === "pj" ? "CNPJ" : "CPF";
                 input.inputMode = tipo === "pj" ? "text" : "numeric";
+                input.placeholder = tipo === "pj" ? "00.000.000/0000-00" : "000.000.000-00";
             }
             opcoes.addEventListener("change", () => {
                 dados.tipoPessoa = opcoes.value;
@@ -341,7 +342,7 @@
             ...camposDocumentoApoio(),
             campo({ id: "onbWhats", rotulo: "WhatsApp de contato", chave: "whatsapp", tipo: "tel", mascara: mascaraTelefone, dica: "Os vendedores vão falar com você por esse número.", extra: { inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999" } }),
             campo({ id: "onbSite", rotulo: "Site ou rede social (opcional)", chave: "site", dica: "Ajuda a equipe a conferir.", extra: { maxlength: 200, inputmode: "url", autocapitalize: "none", placeholder: "Ex.: www.suaempresa.com.br" } }),
-            campo({ id: "onbNome", rotulo: "Seu nome", chave: "nome", dica: "Quem a equipe pode chamar para conferir.", extra: { autocomplete: "name", maxlength: 60 } }),
+            campo({ id: "onbNome", rotulo: "Seu nome", chave: "nome", dica: "Quem a equipe pode chamar para conferir.", extra: { autocomplete: "name", maxlength: 60, placeholder: "Ex.: Maria Silva" } }),
         ],
         validar: () => {
             if (limpo(dados.empresa).length < 2) return { id: "onbEmpresa", texto: "Informe o nome do negócio ou o nome profissional." };
@@ -390,11 +391,11 @@
             });
             return [
                 campo({ id: "onbCep", rotulo: "CEP", chave: "cep", mascara: mascaraCep, extra: { inputmode: "numeric", autocomplete: "postal-code", placeholder: "00000-000" } }),
-                campo({ id: "onbRua", rotulo: "Rua", chave: "rua", extra: { maxlength: 120, autocomplete: "address-line1" } }),
+                campo({ id: "onbRua", rotulo: "Rua", chave: "rua", extra: { maxlength: 120, autocomplete: "address-line1", placeholder: "Ex.: Rua das Flores" } }),
                 h("div", { class: "campos-2" },
-                    campo({ id: "onbNumero", rotulo: "Número", chave: "numero", extra: { maxlength: 12, inputmode: "numeric", autocomplete: "off" } }),
+                    campo({ id: "onbNumero", rotulo: "Número", chave: "numero", extra: { maxlength: 12, inputmode: "numeric", autocomplete: "off", placeholder: "Ex.: 120" } }),
                     campo({ id: "onbUf", rotulo: "Estado (UF)", chave: "uf", extra: { maxlength: 2, autocapitalize: "characters", autocomplete: "address-level1", placeholder: "SP" }, mascara: v => v.toUpperCase().replace(/[^A-Z]/g, "") })),
-                campo({ id: "onbCidade", rotulo: "Cidade", chave: "cidade", extra: { maxlength: 80, autocomplete: "address-level2" } }),
+                campo({ id: "onbCidade", rotulo: "Cidade", chave: "cidade", extra: { maxlength: 80, autocomplete: "address-level2", placeholder: "Ex.: São Paulo" } }),
                 caixaMapa,
                 h("div", { class: "onb-mapa-ajuda" }, nota,
                     h("button", { type: "button", class: "btn claro sm", onclick: usarMinhaLocalizacao }, icone("i-mira"), "Usar minha localização")),
@@ -726,7 +727,12 @@
             if (kind !== "support") { try { localStorage.setItem("tc_tour:" + (ctx.tourId ? ctx.tourId(kind) : ctx.user?.id ?? "teste"), "pendente"); } catch { /* sem armazenamento */ } }
             const feito = kind;
             if (ctx.client) window.TCTrack?.("onboarding_done", { step: kind });
-            fechar();
+            // Último passo: tela de ativar notificações, mesmo para quem pulou as etapas.
+            if (window.TCPush) {
+                const tela = window.TCPush.ultimoPasso({ client: ctx.client, user: ctx.user, kind: feito });
+                fechar();
+                await tela;
+            } else fechar();
             ctx.concluir(feito);
         } catch (erro) {
             erroRodape(traduzir(erro));
