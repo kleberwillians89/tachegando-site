@@ -1,5 +1,5 @@
--- RASCUNHO (não aplicado). Fase 1 das notificações push: ver docs/plano-notificacoes-push.md.
--- Só aplicar com o ok do dono. Aditivo: não altera tabelas nem funções existentes.
+-- APLICADA em 19/12/2026 (fase 1 das notificações push; ver docs/plano-notificacoes-push.md). Aditivo.
+-- push_live começa DESLIGADO.
 --
 -- O que faz:
 --   1. Liga pg_net (chamar a Edge Function) e pg_cron (nova tentativa a cada minuto). Hoje nenhuma das duas está ligada.
