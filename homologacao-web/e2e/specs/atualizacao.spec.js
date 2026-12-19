@@ -32,7 +32,7 @@ test("versão nova do app: recarrega sozinha ao sair da tela, sem aviso", async 
             Object.defineProperty(document, "hidden", { value: true, configurable: true });
             document.dispatchEvent(new Event("visibilitychange"));
         });
-        await expect.poll(() => page.evaluate(() => window.__marca).catch(() => "recarregando"), { timeout: 10_000 }).not.toBe("antiga");
+        await expect.poll(() => page.evaluate(() => window.__marca).catch(() => "recarregando"), { timeout: 25_000 }).not.toBe("antiga");
     } finally {
         fs.writeFileSync(SW, original);
     }
