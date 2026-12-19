@@ -8,6 +8,7 @@
 - **Confirmação de e-mail e troca de senha são por código de 6 números digitado no app** (`verifyOtp` em `app-entrar.js`), nunca por link: o link abre o navegador e o app instalado não fica sabendo. Os modelos de e-mail do Supabase (Confirm signup, Reset password) precisam ter `{{ .Token }}`. Na tela do código, se a pessoa confirmou por um link antigo, o app entra sozinho ao voltar para a frente.
 - Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
 - Falar com o dono em português.
+- **Board de catálogo (artefato "Tá Chegando · Board de telas", slug `23bdd7b7-1d97-40ca-b049-9e014b5516ab`, página "App"):** telas aprovadas e aplicadas entram aqui, em claro e escuro (`_Esc`, x a partir de 3000). As de notificações são `Nt_*` (a partir de y=31540). O board de aprovação abaixo continua para telas novas.
 - **Board de telas (artefato "Tá Chegando · Alterações para aprovar", slug `c93ffdff-95a6-4cd8-bc16-8923a6f34e92`):** novas telas nascem na página "Para aprovar". Quando o dono aprovar ou pedir para aplicar, mover as telas para a página "Aprovados", em uma seção por assunto, com título que traz a data de aprovação e aplicação (ex.: "· aprovado e aplicado em 15/12/2026").
 
 ## Painel dos sócios (Super Admin, tablet e computador)
