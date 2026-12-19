@@ -71,3 +71,19 @@ test("Vendedor: o selo do último passo é a rota da marca com 'quase lá'", asy
     await expect(p.locator(".push-tela .push-selo svg")).toHaveCount(1);
     await expect(p.locator(".push-tela")).not.toContainText("Último passo");
 });
+
+test("@desktop Super Admin no computador: a tela de ativar aparece sozinha, uma vez só", async ({ context }) => {
+    // A configuração dos testes nega notificações; aqui o navegador fica no estado "ainda não perguntou".
+    await context.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
+    const p = await abrir(context, "admin");
+    await expect(p.locator(".push-tela")).toBeVisible();
+    await expect(p.locator("#pushTitulo")).toHaveText("Acompanhe a rede de onde estiver");
+    await expect(p.locator(".push-dicas li")).toHaveCount(2);
+    await expect(p.locator(".push-lede")).toContainText("painel fechado");
+    await p.click("#pushSec");
+    await expect(p.locator(".push-tela")).toHaveCount(0);
+    await p.reload();
+    await p.locator("#tabbar, .sidebar").first().waitFor();
+    await p.waitForTimeout(800);
+    await expect(p.locator(".push-tela")).toHaveCount(0);
+});

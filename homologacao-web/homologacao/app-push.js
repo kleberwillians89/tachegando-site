@@ -169,13 +169,13 @@
             const prim = ios1 ? "Entendi" : and1 ? "Instalar o app" : "Ativar notificações";
             const sec = ios1 ? "Agora não" : and1 ? "Agora não, só ativar os avisos" : "Agora não";
             raiz.innerHTML =
-                `<div class="push-topo"><span class="push-marca">tá chegando</span>${tipo === "admin" ? "" : SELO}` +
+                `<div class="push-janela"><div class="push-topo"><span class="push-marca">tá chegando</span>${tipo === "admin" ? "" : SELO}` +
                 `<ul class="push-lista" aria-label="Exemplos de notificações">${cards}</ul></div>` +
-                `<div class="push-folha"><h1 id="pushTitulo">${esc(titulo)}</h1><p class="push-lede">${esc(texto)}</p>${corpo}<div class="push-vao"></div>` +
+                `<div class="push-folha"><h1 id="pushTitulo">${esc(titulo)}</h1><p class="push-lede">${tipo === "admin" && !ios1 && !and1 ? esc(texto).replace("com o app fechado", 'com o <span class="so-cel">app</span><span class="so-pc">painel</span> fechado') : esc(texto)}</p>${corpo}${tipo === "admin" && !ios1 && !and1 ? '<ul class="push-dicas"><li>Neste computador e no celular, cada um ativa no seu aparelho.</li><li>Você escolhe o que recebe em Perfil › Notificações.</li></ul>' : ""}<div class="push-vao"></div>` +
                 `<p class="push-erro" role="alert" hidden></p>` +
                 `<button type="button" class="btn brand cheio" id="pushPrim">${ios1 || and1 ? "" : ICONE_SINO}${prim}</button>` +
                 `<button type="button" class="btn claro cheio push-sec" id="pushSec">${sec}</button>` +
-                `<p class="push-rodape">Dá para mudar quando quiser em Perfil › Notificações.</p></div>`;
+                `<p class="push-rodape">Dá para mudar quando quiser em Perfil › Notificações.</p></div></div>`;
             document.body.appendChild(raiz);
             const prim$ = raiz.querySelector("#pushPrim");
             const sec$ = raiz.querySelector("#pushSec");
@@ -219,9 +219,10 @@
         });
     }
 
-    // iPhone/Android que acabou de abrir pelo ícone: se ainda não foi oferecido, mostra a tela de ativar.
+    // Celular que abriu pelo ícone, ou computador (navegador): se ainda não foi oferecido, mostra a tela de ativar.
+    // No celular pelo navegador não oferece sozinho: lá o caminho é instalar o app primeiro.
     async function oferecerNoIcone(ctx) {
-        if (!instalado()) return;
+        if (!instalado() && (ios || android)) return;
         const e = ler(ctx.user.id);
         if (e.ligado || e.pediuEm || permissao() !== "default") return;
         await ultimoPasso(ctx);

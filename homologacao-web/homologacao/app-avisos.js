@@ -134,6 +134,13 @@
             // Destaca o que ainda não foi lido; ao fechar, tudo conta como lido.
             if (backend) await load();
             el("avisosLista").replaceChildren(...(items.length ? items.map(item => row(item, !isRead(item))) : [empty()]));
+            // No computador e no tablet os avisos abrem logo abaixo do sino, como popover; a posição vem do botão.
+            const sino = el("topBell")?.getBoundingClientRect();
+            const sheetEl = el("sheet");
+            if (sino && sino.width) {
+                sheetEl.style.setProperty("--pop-top", Math.round(sino.bottom + 10) + "px");
+                sheetEl.style.setProperty("--pop-right", Math.max(12, Math.round(innerWidth - sino.right - 4)) + "px");
+            }
             shell.sheet.open("avisos", "Avisos");
         }
 

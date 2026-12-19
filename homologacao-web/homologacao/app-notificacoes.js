@@ -13,6 +13,9 @@
     const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
     const num = n => Number(n || 0).toLocaleString("pt-BR");
     const pct = n => Math.round(Number(n || 0)) + "%";
+    // singular quando for exatamente 1: pl(1, "pessoa", "pessoas") → "pessoa"
+    const pl = (n, um, varios) => Number(n || 0) === 1 ? um : varios;
+    const QUEM_PLURAL = { todos: ["pessoa", "pessoas"], vendor: ["vendedor", "vendedores"], consumer: ["cliente", "clientes"], support: ["empresa da Rede de Apoio", "empresas da Rede de Apoio"] };
 
     let ligado = false, api = null, sessao = null, quem = {}, periodo = 30, dados = null, historico = [], erro = "", carregando = false;
     let off = [];
@@ -128,7 +131,7 @@
         const delta = d.enviadasAnt ? Math.round((d.enviadas / d.enviadasAnt - 1) * 100) : null;
         const kp = h("div", "kpis notif-kpis");
         kp.append(
-            kpi("Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} contas`),
+            kpi("Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} ${pl(d.contas.total, "conta", "contas")}`),
             kpi("Enviadas", num(d.enviadas), delta === null ? "" : `${delta >= 0 ? "+" : ""}${delta}% vs período anterior`),
             kpi("Abertas", pct(d.enviadas ? (d.abertas / d.enviadas) * 100 : 0), `${num(d.abertas)} toques`),
             kpi("Desligaram", num(d.desligaram), d.desligaramPct ? `${String(d.desligaramPct).replace(".", ",")}% de quem tinha` : ""));
@@ -154,7 +157,7 @@
         for (const e of historico.slice(0, 8)) {
             const li = h("li", "");
             li.append(h("span", "notif-quando", `${quando(e.quando)} · ${e.quem} · ${NOME_PUBLICO[e.para] ?? e.para}`), h("b", "", e.titulo), h("span", "notif-txt", e.texto),
-                h("small", "", `${num(e.alcancados)} alcançados${e.abertas ? ` · ${pct(e.abertas)} abriram` : ""}`));
+                h("small", "", `${num(e.alcancados)} ${pl(e.alcancados, "alcançado", "alcançados")}${e.abertas ? ` · ${pct(e.abertas)} abriram` : ""}`));
             lista.append(li);
         }
         if (!historico.length) lista.append(h("li", "notif-vazio", "Nenhum envio ainda."));
@@ -212,7 +215,7 @@
         const faixa = h("section", "graf-card notif-faixa");
         faixa.append(h("b", "notif-faixa-t", NOME_PERIODO[periodo] ?? "Período"));
         for (const [r, v, n, ok] of [
-            ["Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} contas`],
+            ["Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} ${pl(d.contas.total, "conta", "contas")}`],
             ["Enviadas", num(d.enviadas), delta === null ? "" : `${delta >= 0 ? "+" : ""}${delta}% vs ${periodo ? periodo + " dias antes" : "antes"}`, delta > 0],
             ["Abertas", pct(d.enviadas ? (d.abertas / d.enviadas) * 100 : 0), `${num(d.abertas)} toques`],
             ["Desligaram", num(d.desligaram), d.desligaramPct ? `${String(d.desligaramPct).replace(".", ",")}% de quem tinha` : ""],
@@ -338,7 +341,13 @@
         if (!f) return;
         const titulo = el("notifTitulo"), texto = el("notifTexto"), abre = el("notifAbre"), alc = el("notifAlcance"), er = el("notifErro"), btn = el("notifEnviar");
         let publico = "todos";
-        titulo.value = ""; texto.value = ""; abre.value = "mapa"; er.hidden = true;
+        // Rascunho: o que foi digitado fica guardado neste navegador, mesmo se a janela fechar ou a página recarregar.
+        const CHAVE = "tc_notif_rascunho";
+        const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch { return null; } };
+        const guardar = () => { try { if (titulo.value || texto.value) localStorage.setItem(CHAVE, JSON.stringify({ t: titulo.value, x: texto.value, p: publico, a: abre.value })); else localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ } };
+        const rasc = ler();
+        titulo.value = rasc?.t || ""; texto.value = rasc?.x || ""; abre.value = ["mapa", "perfil", "chamados"].includes(rasc?.a) ? rasc.a : "mapa"; er.hidden = true;
+        if (rasc && PUBLICOS.some(([id]) => id === rasc.p)) publico = rasc.p;
         const pub = el("notifPublico");
         pub.replaceChildren(...PUBLICOS.map(([id, nome]) => { const b = h("button", "", nome); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.p = id; b.setAttribute("aria-checked", String(id === publico)); return b; }));
         const a = () => dados?.alcance?.[publico] ?? { push: 0, sino: 0 };
@@ -348,15 +357,23 @@
             el("notifPreviaT").textContent = titulo.value.trim() || "Título da notificação";
             el("notifPreviaX").textContent = texto.value.trim() || "O texto aparece aqui.";
             const al = a(), usados = usadosHoje(), esgotou = usados >= LIMITE_DIA;
-            const quemEh = publico === "todos" ? "pessoas" : NOME_PUBLICO[publico].toLowerCase();
+            const quemEh = pl(al.push, ...QUEM_PLURAL[publico]);
             alc.replaceChildren(h("b", "", `Vai chegar a ${num(al.push)} ${quemEh}`), ` com push ligado e aparecer no sino de ${num(al.sino)}.` + (esgotou ? " O limite de hoje acabou." : ""));
             el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Os admins só enviam entre 6h e 21h. Quem desligou “Novidades” não recebe.`;
-            btn.textContent = `Enviar para ${num(al.push)} pessoas`;
+            btn.textContent = `Enviar para ${num(al.push)} ${pl(al.push, "pessoa", "pessoas")}`;
             btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
+            const salvo = el("notifRascunho"); if (salvo) salvo.hidden = !(titulo.value || texto.value);
             for (const b of pub.children) b.setAttribute("aria-checked", String(b.dataset.p === publico));
         }
-        pub.onclick = e => { const b = e.target.closest("button"); if (b) { publico = b.dataset.p; pintar(); } };
-        titulo.oninput = texto.oninput = pintar;
+        pub.onclick = e => { const b = e.target.closest("button"); if (b) { publico = b.dataset.p; guardar(); pintar(); } };
+        titulo.oninput = texto.oninput = () => { guardar(); pintar(); };
+        abre.onchange = guardar;
+        el("notifCancelar").onclick = () => {
+            titulo.value = ""; texto.value = ""; abre.value = "mapa"; publico = "todos"; er.hidden = true;
+            try { localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+            pintar();
+            window.appShell.sheet.close("notif-enviar");
+        };
         el("notifTestar").onclick = async () => {
             const t = titulo.value.trim() || "Teste", x = texto.value.trim();
             try {
@@ -371,11 +388,13 @@
             ev.preventDefault();
             if (btn.disabled) return;
             const al = a();
-            const ok = await window.appShell.confirm({ title: "Enviar notificação?", text: `“${titulo.value.trim()}” vai para ${num(al.push)} pessoas com push ligado e para o sino de ${num(al.sino)}. Não dá para desfazer.`, ok: "Enviar" });
+            const ok = await window.appShell.confirm({ title: "Enviar notificação?", text: `“${titulo.value.trim()}” vai para ${num(al.push)} ${pl(al.push, "pessoa", "pessoas")} com push ligado e para o sino de ${num(al.sino)}. Não dá para desfazer.`, ok: "Enviar" });
             if (!ok) return;
             btn.disabled = true; er.hidden = true;
             try {
                 await api.send({ title: titulo.value.trim(), text: texto.value.trim(), audience: publico, go: abre.value });
+                try { localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+                titulo.value = ""; texto.value = ""; abre.value = "mapa"; publico = "todos";
                 window.appShell.sheet.close("notif-enviar");
                 window.appShell.toast("Notificação enviada.");
                 carregar();

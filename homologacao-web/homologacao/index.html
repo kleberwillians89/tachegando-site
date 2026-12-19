@@ -300,6 +300,7 @@
         </section>
 
         <section class="cartao-flutuante comprador" id="buyerControls" aria-label="Vendedor no mapa" hidden>
+          <button type="button" class="loc-faixa" id="locFaixa" hidden><svg aria-hidden="true"><use href="#i-pino"/></svg><span>Ative a localização para ver quem está por perto</span><b>Ativar</b></button>
           <div class="buscando" id="buyerSearching" role="status">
             <span class="vend-avatar" aria-hidden="true"><svg><use href="#i-buscar"/></svg></span>
             <div class="vend-tx">
@@ -754,11 +755,13 @@
             <p class="notif-alcance" id="notifAlcance" role="status"></p>
             <p class="notif-regras" id="notifRegras"></p>
             <p class="notif-erro" id="notifErro" role="alert" hidden></p>
+            <p class="notif-regras" id="notifRascunho" hidden>Rascunho salvo neste navegador. “Cancelar” apaga tudo.</p>
           </div>
         </div>
         <div class="form-acoes">
           <button type="button" class="btn claro cheio" id="notifTestar">Testar em mim</button>
           <button type="submit" class="btn brand cheio" id="notifEnviar">Enviar agora</button>
+          <button type="button" class="btn claro cheio push-sec" id="notifCancelar">Cancelar</button>
         </div>
       </form>
 

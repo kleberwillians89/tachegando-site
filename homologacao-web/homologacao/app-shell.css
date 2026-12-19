@@ -619,23 +619,27 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 :root[data-desk] #adminApoio { margin-bottom: var(--s-6); }
 :root[data-desk] #adminApoio > .cartao { max-width: 560px; }
 :root[data-desk] #adminApoio .form-acoes { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
-/* detalhe do usuário e demais folhas viram painel lateral à direita */
+/* No computador e no tablet toda folha vira janela flutuante no centro (nunca painel lateral): detalhe do usuário, notificações, apoio, confirmações… */
 :root[data-desk] .folha-painel {
-  left: auto; right: 0; top: 0; bottom: 0; margin: 0; width: 460px; max-height: none; border-radius: 0; transform: translateX(100%);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
-}
-:root[data-desk] .folha.aberta .folha-painel { transform: none; }
-/* confirmação (sair, apagar…) é uma pergunta de sim ou não: no computador vira diálogo centralizado, não painel lateral */
-:root[data-desk] .folha[data-pane="confirm"] .folha-painel, :root[data-desk] .folha[data-pane="perfil-edicao"] .folha-painel {
-  left: 50%; right: auto; top: 50%; bottom: auto; width: min(400px, 92vw); border-radius: var(--r-xl);
+  left: 50%; right: auto; top: 50%; bottom: auto; margin: 0; width: min(480px, 92vw); max-height: calc(100vh - 48px); border-radius: var(--r-xl);
   transform: translate(-50%, -46%) scale(0.97); opacity: 0; box-shadow: 0 24px 60px rgba(23, 63, 60, 0.3);
   transition: transform var(--d-base) var(--ease-out), opacity var(--d-base) ease;
 }
-:root[data-desk] .folha[data-pane="confirm"].aberta .folha-painel, :root[data-desk] .folha[data-pane="perfil-edicao"].aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
-/* editar perfil também é janela central no computador (não painel lateral) */
-:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-painel { width: min(440px, 92vw); max-height: calc(100vh - 48px); }
-:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-corpo { padding-bottom: var(--s-5); }
-:root[data-desk] .folha[data-pane="confirm"] .folha-corpo { padding-bottom: var(--s-5); }
+:root[data-desk] .folha.aberta .folha-painel { transform: translate(-50%, -50%); opacity: 1; }
+/* confirmação (sair, apagar…) é uma pergunta de sim ou não: janela menor */
+:root[data-desk] .folha[data-pane="confirm"] .folha-painel { width: min(400px, 92vw); }
+:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-painel { width: min(440px, 92vw); }
+:root[data-desk] .folha[data-pane="perfil-edicao"] .folha-corpo, :root[data-desk] .folha[data-pane="confirm"] .folha-corpo { padding-bottom: var(--s-5); }
+/* Avisos: popover logo abaixo do sino (como nos apps modernos), sem escurecer a tela */
+:root[data-desk] .folha[data-pane="avisos"] .folha-fundo { background: transparent; }
+:root[data-desk] .folha[data-pane="avisos"] .folha-painel {
+  left: auto; right: var(--pop-right, 24px); top: var(--pop-top, 64px); width: min(400px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--pop-top, 64px) - 16px); border-radius: var(--r-lg);
+  transform: translateY(-8px) scale(0.98); transform-origin: top right;
+  box-shadow: 0 0 0 1px rgba(23, 63, 60, 0.08), 0 18px 48px rgba(23, 63, 60, 0.22);
+}
+:root[data-desk] .folha.aberta[data-pane="avisos"] .folha-painel { transform: none; opacity: 1; }
+:root[data-desk] .folha[data-pane="avisos"] .folha-cabeca h2 { font: var(--t-title-2, var(--t-title-1)); }
 :root[data-desk] .folha-alca { display: none; }
 :root[data-desk] .folha-cabeca { padding-top: var(--s-4); touch-action: auto; }
 /* tablet (768–1099 px): menu sempre recolhido, margens menores, colunas empilhadas */
@@ -644,7 +648,8 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
   :root[data-desk] .topbar { padding: 0 var(--s-5); }
   :root[data-desk] .tela-lista, :root[data-desk] .shell[data-view="perfil"] .topbar { padding-left: var(--s-5); padding-right: var(--s-5); }
   :root[data-desk] .tela-lista { padding-top: var(--s-5); }
-  :root[data-desk] .folha-painel { width: min(460px, 92vw); }
+  :root[data-desk] .folha-painel { width: min(480px, 92vw); }
+  :root[data-desk] .folha[data-pane="avisos"] .folha-painel { width: min(400px, calc(100vw - 24px)); }
   .tabela-usuarios th:nth-child(5), .tabela-usuarios td:nth-child(5) { display: none; }   /* último login: some, o detalhe mostra */
   .tabela-usuarios th, .tabela-usuarios td { padding-left: var(--s-3); padding-right: var(--s-3); }
   .tabela-usuarios .u-quem small { overflow: hidden; text-overflow: ellipsis; max-width: 200px; white-space: nowrap; }
@@ -937,6 +942,11 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 @media (pointer: coarse) { .leaflet-control-zoom { display: none; } }
 
 /* Cliente sem vendedor por perto: ondas que se propagam pelo mapa a partir da posição dele. */
+.loc-faixa { display: flex; align-items: center; gap: var(--s-2); width: 100%; margin-bottom: var(--s-3); padding: 10px var(--s-3); border: 0; border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-ink); font: var(--t-callout); text-align: left; cursor: pointer; }
+.loc-faixa[hidden] { display: none; }
+.loc-faixa svg { width: 20px; height: 20px; flex: none; color: var(--c-brand); }
+.loc-faixa span { flex: 1; min-width: 0; }
+.loc-faixa b { flex: none; padding: 6px 12px; border-radius: var(--r-pill); background: var(--c-brand); color: #fff; font: var(--t-footnote); font-weight: 800; }
 .buscando { display: flex; align-items: center; gap: var(--s-3); }
 .mapa-radar { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .mapa-radar[hidden] { display: none; }

@@ -333,12 +333,14 @@
             perfil: backend?.perfil,
             demoVendorIds: backend ? new Set() : demoVendorIds,
             readPosition: browserPosition,
+            lastPosition: () => clientPosition,
             updatePins: pins => { clientPins = pins; if (isVendor) drawSeller(); },
             focusPin: position => mapAdapter.focus(map, position),
         });
         disconnectChat = () => chat?.disconnect();
         stopLocation = window.TCLocation?.start({
             role: details.role,
+            userId: session.user.id,
             read: browserPosition,
             onPosition: position => {
                 clientPosition = position;

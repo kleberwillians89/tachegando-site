@@ -88,8 +88,10 @@
         }
 
         // Cliente chama um vendedor ao vivo: cria a conversa (e o chamado) no servidor.
-        async function abrir(vendedor) {
-            const created = await pilot("chat_call", { vendor: vendedor.id, id: uuid() });
+        // O ponto do chamado (se o aparelho informou) só serve para avisar "está chegando"; o servidor apaga em até 3 h.
+        async function abrir(vendedor, _eu, posicao) {
+            const ponto = Array.isArray(posicao) && Number.isFinite(posicao[0]) && Number.isFinite(posicao[1]) ? { latitude: posicao[0], longitude: posicao[1] } : {};
+            const created = await pilot("chat_call", { vendor: vendedor.id, id: uuid(), ...ponto });
             return { id: created.id, vendorId: vendedor.id };
         }
 
@@ -131,7 +133,7 @@
             };
         }
         const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat,
-            solicitar: abrir,
+            solicitar: (vendedor, posicao) => abrir(vendedor, null, posicao),
             atendimento: (id, action = "status") => rpc("app_journey_request", { p_request_id: id, p_action: action }),
         };
 

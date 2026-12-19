@@ -28,10 +28,36 @@
 .push-sec { box-shadow: none; background: none; }
 .push-rodape { font: var(--t-footnote); color: var(--c-text-2); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .push-tela, .push-card { animation: none; opacity: 1; } }
+/* Celular: a janela some e as duas partes ocupam a tela inteira. Tablet e computador: janela central, exemplos à esquerda. */
+.push-janela { display: contents; }
+.push-dicas, .so-pc { display: none; }
+
+@media (min-width: 768px) {
+  .push-tela { background: rgba(41, 37, 45, .45); align-items: center; justify-content: center; overflow: hidden; animation: push-fundo 240ms var(--ease-out) both; }
+  .push-janela { display: flex; width: 840px; max-width: calc(100% - 48px); height: 500px; max-height: calc(100% - 48px); border-radius: 28px; overflow: hidden; box-shadow: 0 24px 60px rgba(41, 37, 45, .35); animation: push-surge 400ms var(--ease-out) both; }
+  .push-topo { width: 380px; flex: none; min-height: 0; margin: 0; padding: 28px 24px; background: var(--tc-tomate-500); align-content: start; overflow: hidden; }
+  .push-selo { right: var(--s-4); top: 30px; }
+  .push-folha { border-radius: 0; padding: 40px 36px 32px; overflow-y: auto; }
+  .push-folha > * { width: 100%; }
+  .push-folha h1 { font-size: 30px; line-height: 1.08; }
+  .push-lede { font-size: 16px; line-height: 1.45; }
+  .push-dicas { display: block; margin: 6px 0 0; padding: 0 0 0 18px; font: var(--t-callout); line-height: 1.6; color: var(--c-text-2); }
+  .so-cel { display: none; }
+  .so-pc { display: inline; }
+}
+@keyframes push-fundo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes push-surge { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
 /* folha Perfil › Notificações */
 .push-linha { justify-content: space-between; cursor: pointer; }
 .push-linha .linha-tx { display: grid; gap: 2px; }
 .push-linha small { font: var(--t-footnote); color: var(--c-text-2); font-weight: 600; }
-.push-linha input { width: 46px; height: 28px; flex: none; accent-color: var(--tc-tomate-500); }
+/* Interruptor (igual ao da aba Notificações do painel): vale para todo input role="switch" do app. */
+input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; width: 52px; height: 32px; margin: 0; border: 0; border-radius: 999px; background: var(--c-ink-fill); cursor: pointer; flex: none; transition: background 160ms; }
+input[role="switch"]::after { content: ""; position: absolute; top: 4px; left: 24px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 160ms; }
+input[role="switch"]:not(:checked) { background: var(--c-border); }
+input[role="switch"]:not(:checked)::after { left: 4px; }
+input[role="switch"]:disabled { opacity: .6; cursor: default; }
+input[role="switch"]:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { input[role="switch"], input[role="switch"]::after { transition: none; } }
 .push-aviso { font: var(--t-footnote); color: var(--c-text-2); padding: var(--s-2) var(--s-1); }
 .push-aviso[hidden] { display: none; }
