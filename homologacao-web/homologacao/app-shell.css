@@ -942,6 +942,11 @@ button.cartao > svg:last-child { color: var(--c-text-3); width: 18px; height: 18
 @media (pointer: coarse) { .leaflet-control-zoom { display: none; } }
 
 /* Cliente sem vendedor por perto: ondas que se propagam pelo mapa a partir da posição dele. */
+.loc-faixa { display: flex; align-items: center; gap: var(--s-2); width: 100%; margin-bottom: var(--s-3); padding: 10px var(--s-3); border: 0; border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-ink); font: var(--t-callout); text-align: left; cursor: pointer; }
+.loc-faixa[hidden] { display: none; }
+.loc-faixa svg { width: 20px; height: 20px; flex: none; color: var(--c-brand); }
+.loc-faixa span { flex: 1; min-width: 0; }
+.loc-faixa b { flex: none; padding: 6px 12px; border-radius: var(--r-pill); background: var(--c-brand); color: #fff; font: var(--t-footnote); font-weight: 800; }
 .buscando { display: flex; align-items: center; gap: var(--s-3); }
 .mapa-radar { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .mapa-radar[hidden] { display: none; }

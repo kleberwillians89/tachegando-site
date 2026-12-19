@@ -2,7 +2,7 @@
  * dispara o pedido do navegador (a partir de um toque do usuário). Vale para cliente e vendedor. */
 (() => {
     const el = id => document.getElementById(id);
-    const SKIP_KEY = "tc_loc_dispensada";
+    const SKIP_BASE = "tc_loc_dispensada";
     const labels = { granted: "Ativada", denied: "Bloqueada" };
 
     const copy = {
@@ -17,6 +17,10 @@
         const allow = el("locAllow");
         const skip = el("locSkip");
         const row = el("profileLocation");
+        const faixa = el("locFaixa");
+        // A dispensa vale por conta (perfis de teste e outras contas no mesmo aparelho não calam a pergunta).
+        const SKIP_KEY = SKIP_BASE + ":" + (ctx.userId ?? "teste");
+        const dispensar = () => { try { localStorage.setItem(SKIP_KEY, "1"); } catch { /* ignora */ } };
         const value = el("profileLocationValue");
         const events = new AbortController();
         let permission = null;
@@ -40,6 +44,8 @@
             if (stopped) return;
             value.textContent = labels[state()] ?? "Ativar";
             row.dataset.estado = state();
+            // Cliente sem localização ativa: faixa fixa no mapa, para nunca ficar sem saída.
+            if (faixa) faixa.hidden = ctx.role === "vendor" || state() === "granted";
         }
 
         async function locate() {
@@ -91,12 +97,14 @@
             let seen = null;
             try { seen = localStorage.getItem(SKIP_KEY); } catch { /* sem armazenamento: pergunta nesta visita */ }
             if (!force && seen) return;
-            try { localStorage.setItem(SKIP_KEY, "1"); } catch { /* ignora */ }
             openSheet();
         }
 
         listen(allow, "click", locate);
-        listen(skip, "click", () => shell.sheet.close("localizacao"));
+        listen(skip, "click", () => { dispensar(); shell.sheet.close("localizacao"); });
+        // Fechar a folha de qualquer jeito (X, fora, Esc, voltar) também conta como "agora não"; ativar com sucesso não precisa perguntar de novo.
+        listen(document, "app:sheetclose", event => { if (event.detail.pane === "localizacao") dispensar(); });
+        if (faixa) listen(faixa, "click", () => onMap(true));
         listen(row, "click", () => onMap(true));
         const off = shell.onView(view => { if (view === "mapa") onMap(); });
         query().then(paint);
