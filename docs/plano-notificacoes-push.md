@@ -56,7 +56,7 @@ Conferido em 19/12/2026 (só leitura): `pg_net` e `pg_cron` existem no projeto m
   - cliente: "Tapioca da Zefa começou a rota" · "Açaí do Zé respondeu" · "Açaí do Zé está a caminho";
   - Rede de Apoio: "Sua empresa está na Rede de Apoio" e afins.
   - Botões: **Ativar notificações** (abre o pedido do navegador) e **Agora não**. Rodapé: "Dá para mudar quando quiser em Perfil › Notificações."
-  - **iPhone sem o app instalado:** o iPhone só entrega notificação com o app na Tela de Início. Quem se cadastra pelo Safari sem instalar **pula este passo** (o pedido de instalar que já existe cuida disso) e vê esta tela na primeira vez que abrir o app pelo ícone.
+  - **iPhone sem o app instalado:** o iPhone só entrega notificação com o app na Tela de Início. No Safari, a mesma tela mostra os 3 passos para instalar (botão "Entendi"). O app detecta se foi aberto pelo ícone (`display-mode: standalone` / `navigator.standalone`, o mesmo teste de `instalar-app.js`) e, na primeira abertura pelo ícone, mostra a tela de ativar notificações.
   - **Quem tocou "Agora não" ou recusou no navegador:** o app volta a oferecer (com a mesma tela, menor) depois de 14 dias, em momentos úteis: vendedor ao ficar ao vivo, cliente no primeiro chamado. Quem recusou no navegador vê como liberar nas configurações do aparelho.
   - Super Admin: oferecido no primeiro acesso ao painel.
   - Telas no board "Tá Chegando · Alterações para aprovar", página "Para aprovar".
