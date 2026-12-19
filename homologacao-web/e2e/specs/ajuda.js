@@ -26,6 +26,11 @@ async function abrirReal(context, estado, espera = "#tabbar") {
     page.on("pageerror", e => erros.push(e.message + (process.env.STK ? e.stack : "")));
     page.on("console", m => { if (m.type() === "error" && !/Service|scope|tile|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
     await page.route(/tile|openstreetmap|cartocdn/, route => route.abort());
+    // Leaflet vem do CDN no app; no teste usa a cópia local para o mapa funcionar sem internet.
+    await page.route(/cdn\.jsdelivr\.net\/npm\/leaflet@[\d.]+\/dist\/leaflet\.(js|css)/, route => {
+        const arq = route.request().url().endsWith(".css") ? "leaflet.css" : "leaflet.js";
+        route.fulfill({ contentType: arq.endsWith(".css") ? "text/css" : "application/javascript", path: require("path").join(__dirname, "..", "node_modules", "leaflet", "dist", arq) });
+    });
     await page.route(/supabase-js@.*supabase\.min\.js/, route =>
         route.fulfill({ contentType: "application/javascript", body: "window.supabase = { createClient: () => window.__fakeClient() };" }));
     await page.goto("/app/");
