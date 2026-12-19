@@ -250,7 +250,7 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 | 1 | Base: chaves VAPID, migração `push_base`, Edge Function `push-enviar`, `sw.js`, `app-push.js`, Perfil → Notificações. Passam a ir por push os avisos que **já existem** (V1, V2, C1, C2, S1, AD1, AD2) | Seu ok no SQL e na Edge Function |
 | 2 | Aba Notificações do admin: visão geral, envio, histórico | Fase 1 |
 | 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2. **Admin:** tela de ativar e Perfil › Notificações próprios (corrige o admin tratado como Rede de Apoio), AD3, AD5, AD6, AD10–AD14 | Fase 1; telas do admin aprovadas no board |
-| 4 | Ciclo de vida (cron) com limites e conversão por regra; resumos LV7, AD4, AD8; AD7, AD9, AD15 | Fase 1 e 2 |
+| 4 | Ciclo de vida (cron) com limites e conversão por regra; resumos LV7, AD4, AD8; AD7, AD9, AD15 — **feita em 19/12/2026** (sem LV4, LC1, LC2, LR2: falta dado; conversão por regra ainda não medida, só envio e abertura) | Fase 1 e 2 |
 | 5 | S2 (assinatura, com sua confirmação), C6, LV8, e-mail para quem não tem push | Cobrança ligada; decisão sobre localização |
 
 **Testes:** `specs/push.spec.js` (permissão concedida com `context.grantPermissions(['notifications'])`, inscrição simulada, clique abre a tela certa, preferências) e `specs/admin-notificacoes.spec.js` (limites de caracteres, alcance, histórico com vários admins, celular/tablet/computador). Suíte completa antes de publicar.

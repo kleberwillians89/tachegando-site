@@ -40,3 +40,34 @@ test("Perfil › Notificações: categorias, interruptor geral e preferências g
     await expect(p.locator("#pushTexto")).toBeChecked();
     expect(p.erros ?? []).toEqual([]);
 });
+
+test("Super Admin: Perfil › Notificações tem as 6 categorias do admin, Alertas fixo e Resumo da semana desligado", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    await p.evaluate(() => window.appShell.go("perfil"));
+    await expect(p.locator("#profileNotif")).toBeVisible();
+    await p.click("#profileNotif");
+    const itens = p.locator("#pushCategorias input");
+    await expect(itens).toHaveCount(6);
+    await expect(p.locator("#pushCategorias")).toContainText("Cadastros");
+    await expect(p.locator("#pushCategorias")).toContainText("Atividade dos admins");
+    await expect(p.locator('#pushCategorias input[data-cat="alertas"]')).toBeChecked();
+    await expect(p.locator('#pushCategorias input[data-cat="alertas"]')).toBeDisabled();
+    await expect(p.locator('#pushCategorias input[data-cat="resumos_semana"]')).not.toBeChecked();
+    await expect(p.locator('#pushCategorias input[data-cat="resumos"]')).toBeChecked();
+});
+
+test("Super Admin: tela de ativar mostra os exemplos do admin e não o selo do cadastro", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    await p.evaluate(() => { window.TCPush.ultimoPasso({ user: { id: "teste-admin" }, kind: "admin", forcar: "ativar" }); });
+    await expect(p.locator("#pushTitulo")).toHaveText("Acompanhe a rede de onde estiver");
+    await expect(p.locator(".push-tela .push-card")).toHaveCount(3);
+    await expect(p.locator(".push-tela .push-selo")).toHaveCount(0);
+});
+
+test("Vendedor: o selo do último passo é a rota da marca com 'quase lá'", async ({ context }) => {
+    const p = await abrir(context, "vendor");
+    await p.evaluate(() => { window.TCPush.ultimoPasso({ user: { id: "teste-vend" }, kind: "vendor", forcar: "ativar" }); });
+    await expect(p.locator(".push-tela .push-selo")).toContainText("quase lá");
+    await expect(p.locator(".push-tela .push-selo svg")).toHaveCount(1);
+    await expect(p.locator(".push-tela")).not.toContainText("Último passo");
+});
