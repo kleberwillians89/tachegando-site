@@ -53,3 +53,36 @@ test("@desktop Por cenário: interruptor liga e desliga o aviso no exemplo e gua
     await p.evaluate(() => window.appShell.go("notificacoes"));
     await expect(p.locator(".notif-tab input[role=switch]").first()).toHaveJSProperty("checked", !antes);
 });
+
+test("nova notificação: o rascunho fica salvo ao fechar e ao recarregar, e Cancelar apaga tudo", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    const abrirModal = async () => {
+        await p.evaluate(() => window.appShell.go("notificacoes"));
+        await p.click(".notif-novo:visible");
+    };
+    await abrirModal();
+    await p.fill("#notifTitulo", "Aviso importante");
+    await p.fill("#notifTexto", "Texto em andamento.");
+    await p.click("#notifPublico [data-p=vendor]");
+    await expect(p.locator("#notifRascunho")).toBeVisible();
+    // fecha sem cancelar (X / fora) e reabre: continua lá
+    await p.keyboard.press("Escape");
+    await p.evaluate(() => window.appShell.sheet.close("notif-enviar"));
+    await abrirModal();
+    await expect(p.locator("#notifTitulo")).toHaveValue("Aviso importante");
+    await expect(p.locator("#notifTexto")).toHaveValue("Texto em andamento.");
+    await expect(p.locator('#notifPublico [data-p=vendor]')).toHaveAttribute("aria-checked", "true");
+    // recarrega a página: continua lá
+    await p.reload();
+    await p.locator("#tabbar, .sidebar").first().waitFor();
+    await abrirModal();
+    await expect(p.locator("#notifTitulo")).toHaveValue("Aviso importante");
+    // Cancelar limpa tudo e fecha
+    await p.click("#notifCancelar");
+    await abrirModal();
+    await expect(p.locator("#notifTitulo")).toHaveValue("");
+    await expect(p.locator("#notifTexto")).toHaveValue("");
+    await expect(p.locator('#notifPublico [data-p=todos]')).toHaveAttribute("aria-checked", "true");
+    await expect(p.locator("#notifRascunho")).toBeHidden();
+    expect(p.erros).toEqual([]);
+});

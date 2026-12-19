@@ -338,7 +338,13 @@
         if (!f) return;
         const titulo = el("notifTitulo"), texto = el("notifTexto"), abre = el("notifAbre"), alc = el("notifAlcance"), er = el("notifErro"), btn = el("notifEnviar");
         let publico = "todos";
-        titulo.value = ""; texto.value = ""; abre.value = "mapa"; er.hidden = true;
+        // Rascunho: o que foi digitado fica guardado neste navegador, mesmo se a janela fechar ou a página recarregar.
+        const CHAVE = "tc_notif_rascunho";
+        const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch { return null; } };
+        const guardar = () => { try { if (titulo.value || texto.value) localStorage.setItem(CHAVE, JSON.stringify({ t: titulo.value, x: texto.value, p: publico, a: abre.value })); else localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ } };
+        const rasc = ler();
+        titulo.value = rasc?.t || ""; texto.value = rasc?.x || ""; abre.value = ["mapa", "perfil", "chamados"].includes(rasc?.a) ? rasc.a : "mapa"; er.hidden = true;
+        if (rasc && PUBLICOS.some(([id]) => id === rasc.p)) publico = rasc.p;
         const pub = el("notifPublico");
         pub.replaceChildren(...PUBLICOS.map(([id, nome]) => { const b = h("button", "", nome); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.p = id; b.setAttribute("aria-checked", String(id === publico)); return b; }));
         const a = () => dados?.alcance?.[publico] ?? { push: 0, sino: 0 };
@@ -353,10 +359,18 @@
             el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Os admins só enviam entre 6h e 21h. Quem desligou “Novidades” não recebe.`;
             btn.textContent = `Enviar para ${num(al.push)} pessoas`;
             btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
+            const salvo = el("notifRascunho"); if (salvo) salvo.hidden = !(titulo.value || texto.value);
             for (const b of pub.children) b.setAttribute("aria-checked", String(b.dataset.p === publico));
         }
-        pub.onclick = e => { const b = e.target.closest("button"); if (b) { publico = b.dataset.p; pintar(); } };
-        titulo.oninput = texto.oninput = pintar;
+        pub.onclick = e => { const b = e.target.closest("button"); if (b) { publico = b.dataset.p; guardar(); pintar(); } };
+        titulo.oninput = texto.oninput = () => { guardar(); pintar(); };
+        abre.onchange = guardar;
+        el("notifCancelar").onclick = () => {
+            titulo.value = ""; texto.value = ""; abre.value = "mapa"; publico = "todos"; er.hidden = true;
+            try { localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+            pintar();
+            window.appShell.sheet.close("notif-enviar");
+        };
         el("notifTestar").onclick = async () => {
             const t = titulo.value.trim() || "Teste", x = texto.value.trim();
             try {
@@ -376,6 +390,8 @@
             btn.disabled = true; er.hidden = true;
             try {
                 await api.send({ title: titulo.value.trim(), text: texto.value.trim(), audience: publico, go: abre.value });
+                try { localStorage.removeItem(CHAVE); } catch { /* sem armazenamento */ }
+                titulo.value = ""; texto.value = ""; abre.value = "mapa"; publico = "todos";
                 window.appShell.sheet.close("notif-enviar");
                 window.appShell.toast("Notificação enviada.");
                 carregar();
