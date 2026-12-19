@@ -5,6 +5,7 @@
 - **Banco (Supabase do Tá Chegando, projeto `vhnkezwjknwpddqhlnfk`):** mostre o SQL e espere o ok explícito antes de aplicar. Nunca mexa no projeto da Lution.
 - `novo/` (`novo/app`, `novo/homologacao`, `novo/carregamento.css`) é saída do `bash build-web.sh`. Nunca commitar.
 - **Cadastro e login ficam dentro do app** (`app-entrar.js`, `app-onboarding.js`, `app-tour.js`, `app-apoio.js`); `/cadastro` e `/entrar` do site só redirecionam para `/app/`. A migração `20261210000000_cadastro_no_app.sql` (Rede de Apoio e `app_onboarding`) só se aplica com o ok do dono.
+- **Confirmação de e-mail e troca de senha são por código de 6 números digitado no app** (`verifyOtp` em `app-entrar.js`), nunca por link: o link abre o navegador e o app instalado não fica sabendo. Os modelos de e-mail do Supabase (Confirm signup, Reset password) precisam ter `{{ .Token }}`. Na tela do código, se a pessoa confirmou por um link antigo, o app entra sozinho ao voltar para a frente.
 - Código-fonte do app: `homologacao-web/homologacao/` (HTML/CSS/JS puro, sem framework). `/app` é gerado dos mesmos arquivos.
 - Falar com o dono em português.
 - **Board de telas (artefato "Tá Chegando · Alterações para aprovar", slug `c93ffdff-95a6-4cd8-bc16-8923a6f34e92`):** novas telas nascem na página "Para aprovar". Quando o dono aprovar ou pedir para aplicar, mover as telas para a página "Aprovados", em uma seção por assunto, com título que traz a data de aprovação e aplicação (ex.: "· aprovado e aplicado em 15/12/2026").
