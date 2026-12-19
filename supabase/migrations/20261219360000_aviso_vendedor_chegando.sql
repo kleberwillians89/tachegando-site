@@ -1,7 +1,7 @@
 -- Aviso "o vendedor está chegando": o cliente recebe um push quando o vendedor que ele chamou chega a ~300 m do ponto do chamado.
 -- O ponto do chamado (só latitude e longitude, ligado à conversa) fica guardado por no máximo 3 horas e é apagado:
 --   • na hora em que o aviso sai; • quando o chamado é dado como recebido; • ao vencer (3 h). Nunca há histórico de posição.
--- NÃO APLICADA: aguardando o ok do dono.
+-- Aplicada em 19/12/2026 com o ok do dono.
 
 create table if not exists private.tc_web_call_point (
   conversation_id uuid primary key,
