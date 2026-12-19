@@ -12,12 +12,15 @@ const semSessao = extra => contaNova({ semSessao: true, ...extra });
 test("sem sessão: a tela de entrada é do app, não do site", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await expect(p).toHaveURL(/\/app\/$/);
-    await expect(p.locator("#acessoTitulo")).toHaveText("Que bom te ver de volta");
-    await expect(p.locator("#acessoGoogle")).toBeVisible();
-    await expect(p.locator("#acessoGoogle")).toBeDisabled();
-    await expect(p.locator(".acesso-embreve")).toHaveText("Em breve");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Entrar na sua conta");
+    // Google ainda desligado: o botão "Em breve" não aparece
+    await expect(p.locator("#acessoGoogle")).toBeHidden();
+    await expect(p.locator("#acessoVoltar")).toBeVisible();
     await expect(p.locator("#demoProfiles")).toBeHidden();
     await expect(p.locator("#acessoTermosLinha")).toBeHidden();
+    await p.click("#acessoVoltar");
+    await expect(p.locator("#acessoEscolha")).toBeVisible();
+    await expect(p.locator("#acessoConta")).toBeHidden();
     expect(p.erros).toEqual([]);
 });
 
@@ -29,7 +32,7 @@ test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async 
     await expect(p.locator("#acessoMsg")).toHaveText("E-mail ou senha não conferem.");
     await p.fill("#acessoSenha", "senha-certa-123");
     await p.click("#acessoEnviar");
-    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible();
     await expect(p.locator(".onb-card")).toHaveCount(3);
     await expect(p.locator("#login")).toBeHidden();
     expect(p.erros).toEqual([]);
@@ -38,11 +41,12 @@ test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async 
 test("criar conta: pede os termos, valida a senha e mostra a tela do código", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await p.click("#acessoTroca");
-    await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Criar sua conta");
     await expect(p.locator("#acessoTermosLinha")).toBeVisible();
     await expect(p.locator("#acessoEsqueci")).toBeHidden();
     await p.fill("#acessoEmail", "maria@exemplo.com");
     await p.fill("#acessoSenha", "curta");
+    await expect(p.locator("#acessoDica")).toContainText("faltam 3");
     await p.click("#acessoEnviar");
     await expect(p.locator("#acessoMsg")).toContainText("pelo menos 8 caracteres");
     await p.fill("#acessoSenha", "senha-longa-123");
@@ -53,12 +57,14 @@ test("criar conta: pede os termos, valida a senha e mostra a tela do código", a
     await expect(p.getByRole("heading", { name: "Digite o código" })).toBeVisible();
     await expect(p.locator("#confirmeEmail")).toHaveText("maria@exemplo.com");
     await expect(p.locator("#confirmeReenviar")).toBeDisabled(); // espera 60 s antes de reenviar
+    await expect(p.locator("#confirmeReenviar")).toContainText("Reenviar em 0:");
+    await expect(p.locator("#confirmeAbrir")).toBeHidden(); // exemplo.com não tem caixa de entrada conhecida
     const chamada = (await p.chamadas()).find(x => x.name === "signUp");
     expect(chamada.args.email).toBe("maria@exemplo.com");
     expect(chamada.args.options.emailRedirectTo).toMatch(/\/app\/$/);
     expect(chamada.args.options.data.role).toBeUndefined(); // quem escolhe o perfil é a pessoa, dentro do app
     await p.click("#confirmeVoltar");
-    await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
+    await expect(p.locator("#acessoTitulo")).toHaveText("Criar sua conta");
     await expect(p.locator("#acessoSenha")).toHaveValue("");
     expect(p.erros).toEqual([]);
 });
@@ -78,10 +84,10 @@ test("esqueci a senha: pede o e-mail, manda o código e troca a senha dentro do 
     await expect(p.locator("#confirmeMsg")).toContainText("pelo menos 8 caracteres");
     await p.fill("#confirmeSenha", "senha-nova-123");
     await p.click("#confirmeEnviar");
-    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible();
     const chamadas = await p.chamadas();
     expect(chamadas.find(x => x.name === "verifyOtp").args).toMatchObject({ email: "maria@exemplo.com", token: "123456", type: "recovery" });
-    expect(chamadas.find(x => x.name === "updateUser").args.temSenha).toBe(true);
+    expect(chamadas.find(x => x.name === "updateUser").passwordProvided).toBe(true);
     expect(p.erros).toEqual([]);
 });
 
@@ -105,7 +111,7 @@ test("código: errado e vencido avisam; os 6 números certos confirmam sozinhos 
     await expect(p.locator("#confirmeMsg")).toContainText("venceu");
     // colar com espaço e traço: o app limpa e confirma sozinho
     await p.fill("#confirmeCodigo", "123-456");
-    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible();
     await expect(p.locator("#login")).toBeHidden();
     const ultima = (await p.chamadas()).filter(x => x.name === "verifyOtp").pop();
     expect(ultima.args).toMatchObject({ email: "maria@exemplo.com", token: "123456", type: "signup" });
@@ -135,14 +141,14 @@ test("confirmou pelo link em outro lugar: o app entra sozinho ao voltar para a f
         Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
         document.dispatchEvent(new Event("visibilitychange"));
     });
-    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible({ timeout: 12_000 });
+    await expect(p.getByRole("heading", { name: /Como você quer usar o app/ })).toBeVisible({ timeout: 12_000 });
     expect(p.erros).toEqual([]);
 });
 
 test("comprar: nome, localização e direto para o mapa", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await expect(p.locator("#onbRodape")).toBeHidden();
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 2");
     await p.click("#onbContinuar");
     await expect(p.locator("#onbNomeErro")).toHaveText("Escreva seu nome.");
@@ -159,18 +165,21 @@ test("comprar: nome, localização e direto para o mapa", async ({ context }) =>
 
 test("voltar refaz a escolha e o nome digitado fica", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbVoltar");
     await expect(p.locator(".onb-card")).toHaveCount(3);
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Marcelo");
 });
 
-test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async ({ context }) => {
+for (const [tipo, documento, normalizado] of [
+    ["pf", "529.982.247-25", "52998224725"],
+    ["pj", "11.222.333/0001-81", "11222333000181"],
+]) test(`vender: cadastro ${tipo.toUpperCase()} com negócio e produtos`, async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero vender/ }).click();
-    await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 3");
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 1 de 4");
     await p.fill("#onbNome", "Zé da Silva");
     await p.click("#onbContinuar");
     // negócio: tudo obrigatório, menos o telefone
@@ -178,13 +187,19 @@ test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async
     await expect(p.locator("#onbNegocioErro")).toHaveText("Dê um nome ao seu negócio.");
     await p.fill("#onbNegocio", "Pão do Zé");
     await p.click("#onbContinuar");
-    await expect(p.locator("#onbCatErro")).toHaveText("Escolha o que você vende.");
+    await expect(p.locator("#onbCatErro")).toHaveText("Escolha a categoria do seu negócio.");
     await p.getByRole("radio", { name: "Pães" }).click();
     await p.fill("#onbTelefone", "11988887777");
     await expect(p.locator("#onbTelefone")).toHaveValue("(11) 98888-7777");
     await p.click("#onbContinuar");
+    await p.selectOption("#onbTipoPessoa", tipo);
+    await p.fill("#onbDocumento", "000");
+    await p.click("#onbContinuar");
+    await expect(p.locator("#onbDocumentoErro")).toBeVisible();
+    await p.fill("#onbDocumento", documento);
+    await p.click("#onbContinuar");
     // produtos
-    await expect(p.getByRole("heading", { name: "O que você vende?" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Quais produtos você oferece?" })).toBeVisible();
     await p.click("#onbContinuar");
     await expect(p.locator("#onbProdutosErro")).toHaveText("Coloque pelo menos 1 produto.");
     await p.getByRole("textbox", { name: "Produto 1" }).fill("Pão francês");
@@ -196,9 +211,8 @@ test("vender: negócio, categoria e produtos (pelo menos 1, sem repetir)", async
     await p.click("#onbContinuar");
     await expect(p.locator(".tab[data-tab=mapa]")).toHaveAttribute("aria-current", "page");
     await expect(p.locator(".tab[data-tab=produtos]")).toBeVisible(); // abas do vendedor
-    const gravou = (await p.chamadas()).find(x => x.name === "app_onboarding");
-    expect(gravou.args.p_kind).toBe("vendor");
-    expect(gravou.args.p_data).toEqual({ name: "Zé da Silva", business_name: "Pão do Zé", category: "Pães", phone: "(11) 98888-7777", products: ["Pão francês", "Pão de queijo"] });
+    const gravou = (await p.chamadas()).find(x => x.name === "app_vendor_registration");
+    expect(gravou.args.p_data).toEqual({ name: "Zé da Silva", business_name: "Pão do Zé", category: "Pães", phone: "(11) 98888-7777", products: ["Pão francês", "Pão de queijo"], person_type: tipo, document: normalizado });
     expect(p.erros).toEqual([]);
 });
 
@@ -215,18 +229,18 @@ test("cadastro de vendedor começado no site já vem preenchido e pula a escolha
 
 test("o rascunho fica: recarregar volta para a mesma etapa", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero vender/ }).click();
+    await p.getByRole("button", { name: /^Vendedor/ }).click();
     await p.fill("#onbNome", "Zé da Silva");
     await p.click("#onbContinuar");
     await p.fill("#onbNegocio", "Pão do Zé");
     await p.reload();
     await expect(p.locator("#onbNegocio")).toBeVisible();
-    await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 3");
+    await expect(p.locator(".onb-sobre")).toHaveText("Passo 2 de 4");
 });
 
 test("erro do servidor aparece em português e dá para tentar de novo", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ falhaOnboarding: "Essa conta já tem outro perfil." }), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");
@@ -237,13 +251,13 @@ test("erro do servidor aparece em português e dá para tentar de novo", async (
 test("sair do cadastro volta para a entrada", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
     await p.click("#onbSair");
-    await expect(p.locator("#acessoForm")).toBeVisible();
+    await expect(p.locator("#acessoEscolha")).toBeVisible();
     await expect(p.locator("#onboarding")).toBeHidden();
 });
 
 test("tour: aparece depois do cadastro, passa pelas abas, conclui e não volta; dá para rever no Perfil", async ({ context }) => {
     const p = await abrirReal(context, contaNova(), ".onb-cards");
-    await p.getByRole("button", { name: /Quero comprar/ }).click();
+    await p.getByRole("button", { name: /^Cliente/ }).click();
     await p.fill("#onbNome", "Marcelo Souza");
     await p.click("#onbContinuar");
     await p.click("#onbSecundario");
@@ -307,7 +321,7 @@ test("vendedor: botão Ajuda escolhe a área e abre o WhatsApp da empresa mais p
     await p.click("#topAjuda");
     await expect(p.getByRole("heading", { name: "Você precisa de ajuda com o quê?" })).toBeVisible();
     await p.getByRole("button", { name: "Contabilidade" }).click();
-    await expect(p.getByRole("heading", { name: "Mais perto de você" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Quem pode ajudar" })).toBeVisible();
     await expect(p.getByText("a 2,3 km")).toBeVisible();
     const href = await p.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href");
     expect(href).toBe("https://wa.me/5511999990000?text=" + encodeURIComponent("Oi! Vi vocês no Tá Chegando e preciso de ajuda com contabilidade."));
@@ -324,6 +338,7 @@ test("admin aprova uma empresa em verificação", async ({ context }) => {
     const p = await abrirReal(context, contaNova({ role: "admin", onboarding: "done", me: { id: "u-a", name: "Admin", email: "a@x.com", meta: {} }, fila: [{ id: "e1", ...empresa({ status: "pending" }), responsible: "Ana", email: "ana@x.com" }] }));
     await p.locator(".tab[data-tab=usuarios]").click();
     await expect(p.getByText("Contábil Exemplo")).toBeVisible();
-    await p.getByRole("button", { name: "Aprovar" }).click();
+    await p.getByRole("button", { name: /Ver cadastro/ }).first().click();
+    await p.getByRole("button", { name: "Aprovar empresa" }).click();
     await expect.poll(async () => (await p.chamadas()).filter(x => x.name === "app_admin_support" && x.args.p_action === "approve").length).toBe(1);
 });

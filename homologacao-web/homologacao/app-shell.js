@@ -29,11 +29,26 @@
         admin: {
             label: "Super Admin",
             home: "inicio",
-            tabs: [["inicio", "Visão geral", "i-grafico"], ["usuarios", "Usuários", "i-usuarios"], ["perfil", "Perfil", "i-usuario"]],
-            titles: { inicio: "Visão geral", usuarios: "Usuários", perfil: "Perfil" },
+            // Celular: as mesmas cinco telas do computador, com nomes curtos; o Perfil abre pelo avatar do topo.
+            tabs: [["inicio", "Geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso", "i-atividade"], ["rede", "Mapa", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"]],
+            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"]],   // Perfil abre como janela pelo avatar
+            titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", jornadas: "Jornadas", usuarios: "Usuários", perfil: "Perfil" },
+            subs: {
+                inicio: "A rede agora e o resumo do período.", crescimento: "Quem está entrando e se chega a usar.", uso: "Quanto a rede é usada, todo dia.",
+                rede: "Onde, em quê e com quem a rede circula.", jornadas: "Acompanhe os marcos de cada perfil, do cadastro ao recebimento.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", perfil: "Sua conta e preferências.",
+            },
             parents: {},
         },
     };
+
+    // Painel no computador (só Super Admin, tela larga): sidebar recolhível, cabeçalho de página, conteúdo largo.
+    const deskQuery = matchMedia("(min-width: 768px)");   // tablet e computador; celular segue com a barra de baixo
+    const narrowQuery = matchMedia("(max-width: 1099px)"); // tablet: menu sempre recolhido, mais espaço pro conteúdo
+    const SB_KEY = "tc_admin_sidebar";
+    let sbMin = false;
+    try { sbMin = localStorage.getItem(SB_KEY) === "min"; } catch { /* ok */ }
+    const isDesk = () => role === "admin" && deskQuery.matches;
+    const effMin = () => sbMin || narrowQuery.matches;
 
     // Título da aba: o de antes de entrar (index.html) volta ao sair; na tela inicial vale só a marca.
     const baseTitle = document.title;
@@ -104,6 +119,7 @@
         paintFace(el("profileInitials"), identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
         el("profileName").textContent = identity.name;
         el("profileEditValue").textContent = identity.name;
+        if (el("sbFace")) { paintFace(el("sbFace"), identity.name, identity.photo, "user"); el("sbQuem").textContent = identity.name || "Sua conta"; }
         paintTopbar();
     }
     let current = null;
@@ -130,7 +146,8 @@
 
     function renderTabs() {
         const nav = el("tabbar");
-        nav.replaceChildren(...ROLES[role].tabs.map(([view, label, ic]) => {
+        const lista = isDesk() && ROLES[role].deskTabs ? ROLES[role].deskTabs : ROLES[role].tabs;
+        nav.replaceChildren(...lista.map(([view, label, ic]) => {
             const a = document.createElement("a");
             a.className = "tab";
             a.href = "#/" + view;
@@ -141,21 +158,145 @@
             return a;
         }));
         for (const view of Object.keys(badges)) setBadge(view, badges[view]);
+        if (isDesk()) decorateSidebar(nav);
     }
+
+    // Sidebar do painel: logo no topo, rótulos (dica quando recolhida), usuário e botão de recolher no pé.
+    function decorateSidebar(nav) {
+        const brand = document.createElement("div");
+        brand.className = "sb-marca";
+        const logo = document.createElement("img");
+        logo.className = "sb-logo";
+        logo.alt = "Tá Chegando";
+        const cor = () => (window.TCTema?.escuro ? "creme" : "tomate");
+        logo.src = "/marca/logo/logo-compacta-" + cor() + ".svg";
+        logo.width = 150; logo.height = 30;
+        const simbolo = document.createElement("img");
+        simbolo.className = "sb-simbolo";
+        simbolo.alt = "Tá Chegando";
+        simbolo.src = "/marca/simbolo-" + cor() + ".svg";
+        simbolo.width = 32; simbolo.height = 32;
+        // A logo acompanha o tema escolhido depois de montada (e não só o da hora em que a barra nasceu).
+        const aplicarTema = () => {
+            if (!logo.isConnected && brand.dataset.vivo) { document.removeEventListener("tc:tema", aplicarTema); return; }
+            logo.src = "/marca/logo/logo-compacta-" + cor() + ".svg";
+            simbolo.src = "/marca/simbolo-" + cor() + ".svg";
+        };
+        document.addEventListener("tc:tema", aplicarTema);
+        aplicarTema();
+        brand.dataset.vivo = "1";
+        brand.append(logo, simbolo);
+        for (const tab of nav.querySelectorAll(".tab")) { tab.dataset.dica = tab.textContent; tab.setAttribute("aria-label", tab.textContent); }
+        // Rodapé: avatar + nome e, embaixo, o selo do papel.
+        const rodape = document.createElement("div");
+        rodape.className = "sb-rodape";
+        const eu = document.createElement("a");
+        eu.className = "sb-eu";
+        eu.href = "#/perfil";
+        eu.dataset.dica = "Meu perfil";
+        eu.setAttribute("aria-label", "Abrir meu perfil");
+        const face = document.createElement("span");
+        face.className = "vend-avatar sm";
+        face.id = "sbFace";
+        const quem = document.createElement("span");
+        quem.className = "sb-quem";
+        const nome = document.createElement("b");
+        nome.id = "sbQuem";
+        nome.textContent = identity.name || "Sua conta";
+        const selo = document.createElement("span");
+        selo.className = "sb-selo";
+        selo.textContent = ROLES[role].label;
+        quem.append(nome);
+        if (role !== "admin") quem.append(selo);
+        else {   // o Super Admin já sabe quem é: no lugar do selo do papel, o e-mail da conta
+            const mail = document.createElement("span");
+            mail.className = "sb-email";
+            mail.id = "sbEmail";
+            mail.textContent = el("profileEmail").textContent;
+            quem.append(mail);
+        }
+        eu.append(face, quem);
+        rodape.append(eu);
+        // Recolher: sem botão fixo; uma aba discreta na borda da sidebar aparece ao passar o mouse (ou Ctrl+B).
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "sb-borda";
+        botao.id = "sbRecolher";
+        botao.setAttribute("aria-controls", "tabbar");
+        botao.addEventListener("click", () => setSidebar(!sbMin));
+        botao.append(icon("i-seta"));
+        nav.prepend(brand);
+        brand.append(botao);
+        nav.append(rodape);
+        paintFace(face, identity.name, identity.photo, "user");
+        paintSidebarToggle();
+    }
+
+    function paintSidebarToggle() {
+        const botao = el("sbRecolher");
+        if (!botao) return;
+        botao.setAttribute("aria-expanded", String(!sbMin));
+        botao.setAttribute("aria-label", sbMin ? "Abrir menu" : "Recolher menu");
+        botao.dataset.dica = sbMin ? "Abrir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)";
+    }
+
+    function setSidebar(min) {
+        if (narrowQuery.matches) return;
+        sbMin = min;
+        document.documentElement.toggleAttribute("data-sb-min", sbMin);
+        try { localStorage.setItem(SB_KEY, sbMin ? "min" : "max"); } catch { /* ok */ }
+        paintSidebarToggle();
+        // A pílula que desliza sob a aba ativa mede posições: recalcula depois da transição de largura.
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    }
+
+    function applyDesk() {
+        const on = isDesk();
+        const root = document.documentElement;
+        if (root.hasAttribute("data-desk") === on && !on) return;
+        root.toggleAttribute("data-desk", on);
+        root.toggleAttribute("data-sb-min", on && effMin());
+        if (!role) return;
+        renderTabs();
+        if (current && !allowed(current)) go(ROLES[role].home, { replace: true });
+        else if (current) show(current, { animate: false });
+        if (!on) fecharPerfil();
+        document.dispatchEvent(new CustomEvent("tc:desk", { detail: { on } }));
+    }
+    deskQuery.addEventListener("change", applyDesk);
+    narrowQuery.addEventListener("change", () => {
+        if (!isDesk()) return;
+        document.documentElement.toggleAttribute("data-sb-min", effMin());
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    });
+    document.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b" && isDesk()) {
+            event.preventDefault();
+            setSidebar(!sbMin);
+        }
+    });
 
     function viewFromHash() {
         const name = location.hash.replace(/^#\/?/, "");
         return allowed(name) ? name : ROLES[role].home;
     }
 
+    // No painel (tablet/computador) o Perfil é uma janela sobre a última tela aberta, não uma aba.
+    let under = null;
+    const isModal = view => view === "perfil" && isDesk();
+    // Admin no celular: Perfil não é aba (abre pelo avatar); é uma tela empilhada com "Voltar" para a tela de baixo.
+    const perfilEmPilha = () => role && current === "perfil" && !isDesk() && !ROLES[role].tabs.some(tab => tab[0] === "perfil");
     function show(view, { animate = true } = {}) {
         if (!role) return;
         const config = ROLES[role];
         const previous = current;
+        if (view !== "perfil") under = view;
+        else if (!under || under === "perfil") under = config.home;
         current = view;
         shell().dataset.view = view;
+        const modal = isModal(view);
         for (const section of views()) {
-            const active = section.dataset.view === view;
+            const active = section.dataset.view === view || (modal && section.dataset.view === under);
             section.hidden = !active;
             if (active && animate && previous !== view) {
                 section.classList.remove("entrando");
@@ -163,12 +304,15 @@
                 section.classList.add("entrando");
             }
         }
-        const tabView = config.parents[view] || view;
+        const tabView = modal ? under : config.parents[view] || (view === "perfil" && perfilEmPilha() ? under : view);
+        shell().toggleAttribute("data-modal", modal);
+        if (modal) abrirPerfil(); else fecharPerfil();
         for (const tab of el("tabbar").children) {
             if (tab.dataset.tab === tabView) tab.setAttribute("aria-current", "page");
             else tab.removeAttribute("aria-current");
         }
         paintTopbar();
+        if (isDesk()) introduzir(modal ? under : view);
         const section = views().find(node => node.dataset.view === view);
         shell().toggleAttribute("data-scrolled", Boolean(section && section.scrollTop > 4));
         updateScroll(section);
@@ -179,31 +323,73 @@
     function paintTopbar() {
         if (!role || !current) return;
         const config = ROLES[role];
-        const pushed = Boolean(config.parents[current]);
+        const pushed = Boolean(config.parents[current]) || perfilEmPilha();
         const peer = peers[current];
+        const base = isModal(current) ? under ?? config.home : current;
         el("appBack").hidden = !pushed;
         shell().toggleAttribute("data-pushed", pushed);
         const face = el("topAvatarFace");
         el("topAvatar").disabled = pushed;
-        el("topAvatar").hidden = !pushed && current === "perfil";
+        el("topAvatar").hidden = current === "perfil";
         if (pushed && peer) {
             paintFace(face, peer.name, peer.photo, peer.kind);
             el("appSub").textContent = peer.sub || "";
             el("appTitle").textContent = peer.name;
         } else {
             // "Olá, nome" só na tela inicial; nas demais, só o nome da aba (sem repetir o título do conteúdo).
-            const home = current === config.home;
+            const home = current === config.home && !isDesk();
             paintFace(face, identity.name, identity.photo, role === "vendor" ? "vendor" : "user");
             // Na tela inicial (mapa/rota), só a saudação; nas demais, só o nome da aba.
-            el("appSub").textContent = "";
-            el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[current];
+            el("appSub").textContent = "";   // a descrição da página fica na própria página (introduzir)
+            el("appTitle").textContent = home && identity.name ? "Olá, " + firstName(identity.name) : config.titles[base];
         }
         el("appSub").hidden = !el("appSub").textContent;
         el("topAvatar").setAttribute("aria-label", pushed ? "" : "Abrir meu perfil");
         // Sino de avisos nas telas principais; fora na conversa (empilhada) e em Perfil (já é configuração).
-        el("topBell").hidden = pushed || current === "perfil";
-        document.title = pushed && peer ? peer.name + " | Tá Chegando" : current === config.home ? "Tá Chegando" : config.titles[current] + " | Tá Chegando";
+        el("topBell").hidden = pushed || (current === "perfil" && !isDesk());
+        // Super Admin: "Super Admin | página" (todas as abas, inclusive a Visão geral). Demais papéis: "página | Tá Chegando".
+        document.title = role === "admin" ? "Super Admin | " + (pushed && peer ? peer.name : config.titles[base])
+            : pushed && peer ? peer.name + " | Tá Chegando" : base === config.home ? "Tá Chegando" : config.titles[base] + " | Tá Chegando";
     }
+
+    // Descrição da página: no painel ela mora na página (a barra do topo fica só com o título).
+    function introduzir(view) {
+        const secao = views().find(node => node.dataset.view === view);
+        const texto = ROLES[role].subs?.[view];
+        if (!secao || !texto || !secao.classList.contains("tela-lista") || view === "perfil") return;
+        let p = secao.querySelector(":scope > .pg-intro");
+        if (!p) { p = document.createElement("p"); p.className = "pg-intro"; secao.prepend(p); }
+        p.textContent = texto;
+    }
+
+    // Janela do perfil: foco dentro, Esc e clique fora fecham, e o foco volta para quem abriu.
+    let perfilAnterior = null;
+    function abrirPerfil() {
+        const secao = views().find(node => node.dataset.view === "perfil");
+        if (!secao || secao.dataset.janela === "aberta") return;
+        secao.dataset.janela = "aberta";
+        secao.setAttribute("role", "dialog");
+        secao.setAttribute("aria-modal", "true");
+        perfilAnterior = document.activeElement;
+        requestAnimationFrame(() => el("perfilFechar")?.focus({ preventScroll: true }));
+    }
+    function fecharPerfil() {
+        const secao = views().find(node => node.dataset.view === "perfil");
+        if (!secao || secao.dataset.janela !== "aberta") return;
+        delete secao.dataset.janela;
+        secao.removeAttribute("role");
+        secao.removeAttribute("aria-modal");
+        if (perfilAnterior?.isConnected) perfilAnterior.focus({ preventScroll: true });
+        perfilAnterior = null;
+    }
+    const fecharJanela = () => { if (role && isModal(current)) go(under || ROLES[role].home); };
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && role && isModal(current) && !el("sheet").classList.contains("aberta")) { event.preventDefault(); fecharJanela(); }
+    });
+    document.addEventListener("click", event => {
+        if (!role || !isModal(current)) return;
+        if (event.target.closest("#perfilFechar") || event.target.matches('.tela[data-view="perfil"]')) fecharJanela();
+    });
 
     function go(view, { replace = false } = {}) {
         if (!allowed(view)) return;
@@ -222,6 +408,7 @@
         if (!badge) {
             badge = document.createElement("span");
             badge.className = "badge";
+            badge.dataset.tom = view === "conversas" ? "success" : "warning";
             badge.setAttribute("aria-hidden", "true");
             tab.append(badge);
         }
@@ -230,8 +417,9 @@
     }
 
     // Contador do sino de avisos.
-    function setBell(count) {
+    function setBell(count, tom) {
         const bell = el("topBellBadge");
+        bell.dataset.tom = tom || "info";
         bell.hidden = !count;
         bell.textContent = count > 9 ? "9+" : String(count);
         el("topBell").setAttribute("aria-label", count ? "Avisos, " + count + (count === 1 ? " novo" : " novos") : "Avisos");
@@ -239,16 +427,22 @@
 
     function mount(nextRole, info) {
         role = ROLES[nextRole] ? nextRole : "consumer";
+        try { localStorage.setItem("tc_papel", role); } catch { /* ok */ }
         const config = ROLES[role];
         shell().dataset.role = role;
         el("profileEmail").textContent = info.email || "";
-        // Vendedor e cliente editam nome e foto.
-        el("profileBusiness").hidden = !(role === "vendor" || role === "consumer");
+        if (el("sbEmail")) el("sbEmail").textContent = info.email || "";
+        // Vendedor, cliente e Super Admin editam nome e foto (a Rede de Apoio edita os dados da empresa no próprio fluxo).
+        el("profileBusiness").hidden = !(role === "vendor" || role === "consumer" || role === "admin");
+        el("profileEditHead").hidden = el("profileBusiness").hidden;
         el("profileForm").dataset.papel = role;
         el("profileLocation").hidden = role === "admin";
         el("profileRole").textContent = config.label;
+        el("profileRole").hidden = role === "admin";   // o Super Admin já sabe quem é: sem selo do papel no cabeçalho do perfil
         themeColor();
         renderAccount(info);
+        document.documentElement.toggleAttribute("data-desk", isDesk());
+        document.documentElement.toggleAttribute("data-sb-min", isDesk() && effMin());
         renderTabs();
         identity = { name: "", photo: "" };
         setIdentity({ name: info.name || "Sua conta", photo: info.photo || "" });
@@ -260,10 +454,11 @@
     function renderAccount(info) {
         const rows = [
             ["i-usuario", "Tipo de conta", ROLES[role].label],
-            ["i-check", "Situação", "Ativa"],
+            ["i-check", "Situação", "Ativa", "profileAccountStatus"],
             ["i-cadeado", "Dados", info.demo ? "Teste neste navegador" : "Conta Tá Chegando"],
         ];
-        el("profileAccount").replaceChildren(...rows.map(([ic, label, value]) => {
+        if (role === "vendor") rows.push(["i-relogio", "Mensalidade", "Sem vencimento informado", "profileAccountRenewal"]);
+        el("profileAccount").replaceChildren(...rows.map(([ic, label, value, id]) => {
             const row = document.createElement("div");
             row.className = "linha";
             const box = document.createElement("span");
@@ -275,6 +470,8 @@
             const val = document.createElement("span");
             val.className = "linha-valor";
             val.textContent = value;
+            if (id) val.id = id;
+            if (id === "profileAccountStatus") val.dataset.active = "true";
             row.append(box, text, val);
             return row;
         }));
@@ -286,6 +483,8 @@
         current = null;
         for (const key of Object.keys(badges)) delete badges[key];
         el("tabbar").replaceChildren();
+        document.documentElement.removeAttribute("data-desk");
+        document.documentElement.removeAttribute("data-sb-min");
         for (const key of Object.keys(peers)) delete peers[key];
         for (const key of Object.keys(contexts)) delete contexts[key];
         el("topBellBadge").hidden = true;
@@ -302,7 +501,7 @@
     });
     el("topAvatar").addEventListener("click", () => { if (role) go("perfil"); });
     el("appBack").addEventListener("click", () => {
-        const parent = role && ROLES[role].parents[current];
+        const parent = role && (ROLES[role].parents[current] || (perfilEmPilha() ? under || ROLES[role].home : null));
         if (!parent) return;
         go(parent);
     });
@@ -323,6 +522,7 @@
             hideToast();
             const wasOpen = pane !== null;
             pane = name;
+            root.dataset.pane = name;
             el("sheetTitle").textContent = title || "";
             for (const body of root.querySelectorAll("[data-pane]")) body.hidden = body.dataset.pane !== name;
             if (!wasOpen) {
@@ -333,9 +533,10 @@
                 requestAnimationFrame(() => root.classList.add("aberta"));
             }
             requestAnimationFrame(() => {
-                const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] button`);
+                const first = root.querySelector(`[data-pane="${name}"] input:not([type=file]):not(.sr), [data-pane="${name}"] select, [data-pane="${name}"] button:not([hidden])`);
                 (["vendor", "confirm", "user", "photo"].includes(name) ? panel : first || panel).focus({ preventScroll: true });
             });
+            document.dispatchEvent(new CustomEvent("app:sheetopen", { detail: { pane: name } }));
         }
 
         function close(name) {
@@ -372,7 +573,7 @@
         root.addEventListener("keydown", event => {
             if (event.key === "Escape") { event.preventDefault(); close(); return; }
             if (event.key !== "Tab") return;
-            const items = [...panel.querySelectorAll("button, input, a[href], [tabindex='0']")]
+            const items = [...panel.querySelectorAll("button, input, select, textarea, a[href], [tabindex='0']")]
                 .filter(node => !node.disabled && node.offsetParent !== null);
             if (!items.length) return;
             const first = items[0];
@@ -383,7 +584,7 @@
 
         // arrastar para baixo fecha
         let startY = null;
-        const begin = event => { startY = event.clientY; panel.style.transition = "none"; event.target.setPointerCapture?.(event.pointerId); };
+        const begin = event => { if (document.documentElement.hasAttribute("data-desk")) return; startY = event.clientY; panel.style.transition = "none"; event.target.setPointerCapture?.(event.pointerId); };
         const move = event => { if (startY !== null) panel.style.transform = `translateY(${Math.max(0, event.clientY - startY)}px)`; };
         const end = event => {
             if (startY === null) return;
@@ -466,7 +667,12 @@
         return Array.from({ length: count }, () => {
             const card = document.createElement("div");
             card.setAttribute("aria-hidden", "true");
-            if (kind === "kpi") {
+            if (kind === "tabela") {
+                card.className = "esq-tabela-linha";
+                const text = document.createElement("div");
+                text.append(bone("linha-m"), bone("linha-p"));
+                card.append(bone("redondo"), text, bone("linha-p"), bone("pilula"), bone("pilula"), bone("linha-p"));
+            } else if (kind === "kpi") {
                 card.className = "kpi esq-kpi";
                 card.append(bone("linha-p"), bone("linha-g"));
             } else if (kind === "grade") {

@@ -45,12 +45,8 @@ test("teste grátis: nada fixo sobre o mapa; cartão no Perfil abre a mini LP do
     await expect(v.locator("#profileSubValue")).toHaveText("Teste · 15 dias");
     await v.click("#faixaBotao");
     await expect(v.locator("#planoLp")).toBeVisible();
-    await expect(v.locator("#planoPreco")).toHaveText("R$ 49,90");
-    await expect(v.locator(".lp-beneficios li")).toHaveCount(5);
-    await v.fill("#planoVendas", "3000");
-    await expect(v.locator("#planoComparacao")).toContainText("sobram");
-    await v.fill("#planoVendas", "100");
-    await expect(v.locator("#planoComparacao")).toContainText("compensa a partir de");
+    await expect(v.locator("#planoLp")).not.toContainText("R$");
+    await expect(v.locator(".lp-beneficios li")).toHaveCount(4);
     await expect(v.locator("#planoNota")).toContainText("não perde nenhum dia");
     // Voltar do celular fecha só a LP.
     await v.goBack();
@@ -60,6 +56,17 @@ test("teste grátis: nada fixo sobre o mapa; cartão no Perfil abre a mini LP do
     await v.click("#topBell");
     await expect(v.locator("#avisosLista")).toContainText("Teste grátis até");
     expect(v.erros).toEqual([]);
+});
+
+test("Pix perto do vencimento: aviso abre a regularização simulada", async ({ context }) => {
+    const v = await abrir(context, "vendor");
+    await sim(v, "pixVencendo");
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "true");
+    await expect(v.locator("#profileAccountRenewal")).toHaveText(/Vence em \d{2}\/\d{2}\/\d{4} · Faltam 2 dias/);
+    await aba(v, "mapa");
+    await v.locator("#topBell").click();
+    await v.getByRole("button", { name: /Simular regularização/ }).click();
+    await expect(v.locator("#sheet [data-pane=pagamento]")).toBeVisible();
 });
 
 test("pagar com Pix pela mini LP libera a assinatura e aparece no histórico", async ({ context }) => {
@@ -76,7 +83,7 @@ test("pagar com Pix pela mini LP libera a assinatura e aparece no histórico", a
     await expect(v.locator("#faixaAssinatura")).toBeHidden();
     await expect(v.locator("#profileSubValue")).toHaveText("Em dia");
     await v.click("#profileSub");
-    await expect(v.locator("#assinHistorico")).toContainText("R$ 49,90");
+    await expect(v.locator("#assinHistorico")).toContainText("Renovação");
     await expect(v.locator("#assinMetodo")).toHaveText("Pix");
     expect(v.erros).toEqual([]);
 });
@@ -136,6 +143,8 @@ test("atraso: faixa laranja, aviso final em vermelho e bloqueio que deixa entrar
     await aba(v, "perfil");
     await expect(v.locator("#acessoPausado")).toBeHidden();
     await expect(v.locator("#profileSubValue")).toHaveText("Pausada");
+    await expect(v.locator("#profileAccountStatus")).toHaveText("Pausada");
+    await expect(v.locator("#profileAccountStatus")).toHaveAttribute("data-active", "false");
     // Ficar online fica travado mesmo por atalho.
     await v.evaluate(() => document.getElementById("startGps").click());
     await expect(v.locator("#sellerControls")).toHaveAttribute("data-state", "off");
@@ -175,18 +184,18 @@ test("cancelar mantém o acesso até o fim do período pago e dá para reativar"
     await expect(v.locator("#faixaAssinatura")).toBeHidden();
 });
 
-test("Super Admin vê assinatura, receita e estende o teste", async ({ context }) => {
+test("Super Admin vê situação da assinatura e estende o teste", async ({ context }) => {
     const v = await abrir(context, "vendor");
     await sim(v, "emDia");
     const a = await abrir(context, "admin");
-    await expect(a.locator("#adminKpis")).toContainText("Receita mensal");
-    await expect(a.locator("#adminKpis")).toContainText("R$ 49,90");
+    await expect(a.locator("#painelVisao")).toContainText("Assinantes");
+    await expect(a.locator("#painelVisao")).not.toContainText("R$");
     await aba(a, "usuarios");
     await expect(a.locator("#adminProfiles")).toContainText("Assinante");
     await v.bringToFront();
     await sim(v, "atraso1");
     await a.bringToFront();
-    await a.click("[data-filter=atraso]");
+    await a.evaluate(() => window.TCUsuarios.filtrar("vendor", { atraso: true }));
     await expect(a.locator("#adminProfiles .cartao")).toHaveCount(1, { timeout: 10_000 });
     await a.locator("#adminProfiles [data-detail-id]").first().click();
     await a.click("#userActions >> text=Estender teste");

@@ -8,6 +8,9 @@
     // Monta um nó com filhos (texto vira nó de texto).
     const n = (tag, cls, ...filhos) => { const no = h(tag, cls); no.append(...filhos.flat().filter(f => f != null && f !== false)); return no; };
     const ic = id => sh().icon(id);
+    // .aviso é verde (deu certo) por padrão: erro fica tomate, informação fica neutra.
+    const erro = no => { no.dataset.erro = "true"; no.setAttribute("role", "alert"); return no; };
+    const info = no => { no.dataset.info = "true"; return no; };
     const ESCOPO = { km: "Perto da empresa", cidade: "Só na cidade", estado: "No estado todo", brasil: "O Brasil todo" };
 
     // ---------- acesso aos dados: banco real ou memória (perfis de teste) ----------
@@ -20,6 +23,7 @@
         return {
             status: () => rpc("app_support_status"),
             accepting: on => rpc("app_support_accepting", { p_on: on }),
+            visit: on => rpc("app_support_visit", { p_on: on ?? null }),
             nearby: (area, p) => rpc("app_support_nearby", { p_area: area, p_lat: p.lat ?? null, p_lng: p.lng ?? null, p_city: p.city ?? null, p_uf: p.uf ?? null }),
             areas: () => rpc("app_support_areas"),
             adminList: () => rpc("app_admin_support", { p_action: "list", p_data: {} }),
@@ -31,21 +35,24 @@
         { slug: "seguros", label: "Seguros" }, { slug: "planos-de-saude", label: "Planos de saúde" }, { slug: "oficina-mecanica", label: "Oficina mecânica" },
     ];
     const memoria = {
-        status: "approved", accepting: true, company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "11999990000",
+        status: "approved", accepting: true, visit_enabled: false, company_name: "Contábil Exemplo", cnpj: "11222333000181", whatsapp: "11999990000",
         site: "contabilexemplo.com.br", areas: ["contabilidade"], address: "Avenida Paulista, 1000 - Bela Vista", city: "São Paulo", uf: "SP",
         scope: "brasil", radius_km: null, review_note: null, created_at: Date.now() - 2 * 864e5,
     };
     const fila = [
         { id: "d-a", company_name: "Seguros Boa Estrada", cnpj: "11222333000181", areas: ["seguros"], city: "Campinas", uf: "SP", scope: "estado", status: "pending", responsible: "Ana Lima", email: "ana@exemplo.com" },
         { id: "d-b", company_name: "Oficina do Beto", cnpj: "45723174000110", areas: ["oficina-mecanica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, status: "approved", responsible: "Beto", email: "beto@exemplo.com" },
+        { id: "d-c", company_name: "Contabilidade Prado", cnpj: "33444555000190", areas: ["contabilidade"], city: "Guarulhos", uf: "SP", scope: "cidade", status: "pending", responsible: "Marina Prado", email: "contato@pradocontabil.com.br" },
+        { id: "d-d", company_name: "Vitrine Digital", cnpj: "22333444000155", areas: ["marketing"], city: "São Paulo", uf: "SP", scope: "brasil", status: "rejected", responsible: "Caio Souza", email: "caio@vitrinedigital.com.br", review_note: "O CNPJ não confere." },
     ];
     function demo() {
         return {
             status: async () => ({ ...memoria }),
             accepting: async on => { memoria.accepting = on; return { ...memoria }; },
+            visit: async on => { if (on !== undefined) memoria.visit_enabled = on; return memoria.visit_enabled; },
             nearby: async area => [
                 { id: "d1", company_name: "Contábil Exemplo", whatsapp: "11999990000", slug: "contabilidade", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
-                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1 },
+                { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1, visit: { address: "Avenida Paulista, 1000", lat: -23.565, lng: -46.652 } },
             ].filter(x => x.slug === area),
             areas: async () => AREAS_DEMO,
             adminList: async () => fila,
@@ -159,7 +166,7 @@
             if (!aviso) corpo.focus({ preventScroll: true });
         };
         api.status().then(e => pintar(ctx.demo ? { ...e, status: "pending" } : e))
-            .catch(() => raiz.replaceChildren(n("section", "onb-corpo", n("p", "aviso", "Não deu pra carregar agora. Atualize a página."))));
+            .catch(() => raiz.replaceChildren(n("section", "onb-corpo", erro(n("p", "aviso", "Não deu pra carregar agora. Atualize a página.")))));
     }
 
     // ---------- 2. aba "Minha empresa" ----------
@@ -170,6 +177,7 @@
         let ativo = true;
         let nomes = [];
         let comoAberto = null;
+        let visita;
         const pintar = e => {
             if (!ativo) return;
             if (comoAberto === null) {
@@ -203,6 +211,28 @@
             const cartaoChave = n("section", "apoio-chave-cartao", chave,
                 n("p", "apoio-chave-nota", "Desligue nas férias ou quando estiver com muito trabalho. Ligue de novo quando quiser."));
 
+            const receber = n("button", "apoio-chave",
+                n("span", "apoio-chave-tx", n("b", "", "Atendo no meu endereço"),
+                    n("span", "", visita ? "O endereço aparece no botão Como chegar." : "O endereço fica oculto na lista de ajuda.")),
+                n("span", "apoio-trilho", n("span", "apoio-bolinha")));
+            receber.type = "button";
+            receber.setAttribute("role", "switch");
+            receber.setAttribute("aria-checked", String(Boolean(visita)));
+            receber.dataset.on = visita ? "1" : "0";
+            receber.addEventListener("click", async () => {
+                receber.disabled = true;
+                try {
+                    visita = await api.visit(!visita);
+                    pintar(e);
+                    sh().toast(visita ? "Atendimento presencial ativado." : "Endereço ocultado da lista de ajuda.");
+                } catch {
+                    sh().toast("Não foi possível alterar o atendimento presencial.", true);
+                    receber.disabled = false;
+                }
+            });
+            const cartaoReceber = visita === undefined ? null : n("section", "apoio-chave-cartao", receber,
+                n("p", "apoio-chave-nota", "Ative se quiser mostrar aos vendedores o endereço cadastrado e como chegar."));
+
             // Prévia: igual ao cartão que o vendedor vê no botão Ajuda.
             const previaBotao = n("span", "btn brand cheio apoio-previa-btn", ic("i-chat"), "Chamar no WhatsApp");
             previaBotao.setAttribute("aria-hidden", "true");
@@ -212,6 +242,7 @@
                     n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", nomes.join(" · ")))),
                 n("p", "apoio-previa-dist", ic("i-pino"), e.scope === "brasil" ? "Atende o Brasil todo" : e.scope === "estado" ? "Atende o estado todo" : e.scope === "cidade" ? "Atende a cidade toda" : "a 1,2 km do vendedor"),
                 previaBotao,
+                visita ? n("span", "btn claro cheio apoio-previa-btn", ic("i-pino"), "Como chegar") : null,
                 ligado ? null : n("span", "apoio-previa-faixa", "Fora da lista agora"));
 
             // Dados da empresa.
@@ -220,7 +251,7 @@
                 linha("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
                 linha("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
                 linha("i-mira", "Atende", alcance(e)),
-                linha("i-documento", "CNPJ", cnpjFmt(e.cnpj)),
+                linha("i-documento", "Documento", e.cnpj ? cnpjFmt(e.cnpj) : "CPF cadastrado"),
                 e.site ? linha("i-globo", "Site", e.site) : null);
             const mudar = h("a", "link-btn apoio-mudar", "Precisa mudar algum dado? Fale com a gente");
             mudar.href = "https://wa.me/5511919208046?text=" + encodeURIComponent("Oi! Preciso mudar dados da minha empresa no Tá Chegando."); mudar.target = "_blank"; mudar.rel = "noopener";
@@ -243,6 +274,7 @@
             sec.replaceChildren(
                 heroi,
                 cartaoChave,
+                cartaoReceber,
                 n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
                 como);
         };
@@ -250,8 +282,9 @@
             try {
                 const e = await api.status();
                 nomes = await rotulos(api, e?.areas);
+                visita = await api.visit().catch(() => undefined);
                 pintar(e);
-            } catch { if (ativo) sec.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); }
+            } catch { if (ativo) sec.replaceChildren(erro(h("p", "aviso", "Não deu pra carregar agora."))); }
         })();
         return () => { ativo = false; sec.replaceChildren(); };
     }
@@ -277,14 +310,14 @@
             sh().sheet.open("apoio", "Você precisa de ajuda com o quê?");
             corpo.replaceChildren(h("p", "tela-sub", "Carregando…"));
             let areas = [];
-            try { areas = await api.areas(); } catch { corpo.replaceChildren(h("p", "aviso", "Não deu pra carregar agora.")); return; }
+            try { areas = await api.areas(); } catch { corpo.replaceChildren(erro(h("p", "aviso", "Não deu pra carregar agora."))); return; }
             const grade = h("div", "apoio-areas");
             for (const a of areas) {
                 const b = h("button", "btn claro cheio", a.label); b.type = "button";
                 b.addEventListener("click", () => buscar(a));
                 grade.append(b);
             }
-            corpo.replaceChildren(h("p", "tela-sub", "Escolha uma área. A gente mostra as empresas mais perto de você."), grade);
+            corpo.replaceChildren(h("p", "tela-sub", "Escolha uma área. A gente mostra quem atende onde você está."), grade);
         };
         const buscar = async area => {
             sh().sheet.open("apoio", area.label);
@@ -292,18 +325,29 @@
             let pos = {};
             try { const [lat, lng] = await ctx.ler(); pos = { lat, lng, ...(await cidadeUf(lat, lng)) }; } catch { /* sem GPS: só quem atende cidade/estado/Brasil, se der */ }
             let lista = [];
-            try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(h("p", "aviso", x.message)); return; }
+            if (ctx.client) window.TCTrack?.("apoio_lookup", { area: area.slug });
+            try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(erro(h("p", "aviso", x.message))); return; }
             const voltar = h("button", "btn claro cheio", "Escolher outra área"); voltar.type = "button"; voltar.addEventListener("click", abrir);
-            if (!lista.length) { corpo.replaceChildren(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo."), voltar); return; }
+            if (!lista.length) { corpo.replaceChildren(info(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo.")), voltar); return; }
             const itens = lista.map(e => {
                 const c = h("article", "cartao apoio-resultado");
                 const a = h("a", "btn brand cheio", "Chamar no WhatsApp");
                 a.href = zap(e.whatsapp, "Oi! Vi vocês no Tá Chegando e preciso de ajuda com " + area.label.toLowerCase() + ".");
                 a.target = "_blank"; a.rel = "noopener";
                 c.append(h("b", "", e.company_name), h("p", "", (e.areas ?? []).join(", ")), h("p", "tela-sub", dist(e)), a);
+                const visit = e.visit;
+                if (Number.isFinite(visit?.lat) && Math.abs(visit.lat) <= 90 &&
+                    Number.isFinite(visit?.lng) && Math.abs(visit.lng) <= 180) {
+                    const maps = new URL("https://www.google.com/maps/dir/");
+                    maps.searchParams.set("api", "1");
+                    maps.searchParams.set("destination", visit.lat + "," + visit.lng);
+                    const rota = h("a", "btn claro cheio", "Como chegar");
+                    rota.href = maps.href; rota.target = "_blank"; rota.rel = "noopener noreferrer";
+                    c.append(h("p", "tela-sub", [visit.address, e.city, e.uf].filter(Boolean).join(", ")), rota);
+                }
                 return c;
             });
-            corpo.replaceChildren(h("h3", "secao-titulo", "Mais perto de você"), ...itens, voltar);
+            corpo.replaceChildren(h("h3", "secao-titulo", "Quem pode ajudar"), ...itens, voltar);
         };
         botao.addEventListener("click", abrir);
         return () => { botao.hidden = true; botao.removeEventListener("click", abrir); };
@@ -311,49 +355,57 @@
 
     // ---------- 4. Super Admin: fila de candidaturas ----------
     function admin(client) {
-        const raiz = el("adminApoio");
-        if (!raiz) return () => {};
+        // A fila da Rede de Apoio entra na lista de Usuários (tipo "Rede de Apoio"): aqui só carregamos os dados
+        // e abrimos o cadastro da empresa para decidir.
         const api = client ? real(client) : demo();
-        let ativo = true, filtro = "pending";
-        const NOMES = { pending: "Em verificação", approved: "Aprovadas", rejected: "Recusadas" };
+        let ativo = true, lista = [], todas = [];
         const carregar = async () => {
-            let lista = [];
             try { lista = await api.adminList(); } catch { lista = []; }
-            let todas = [];
             try { todas = await api.areas(); } catch { todas = []; }
             if (!ativo) return;
-            const f = h("div", "filtros"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtrar empresas");
-            for (const k of Object.keys(NOMES)) {
-                const b = h("button", "filtro", NOMES[k] + " (" + lista.filter(x => x.status === k).length + ")");
-                b.type = "button"; b.setAttribute("aria-pressed", String(filtro === k));
-                b.addEventListener("click", () => { filtro = k; carregar(); });
-                f.append(b);
-            }
-            const cards = lista.filter(x => x.status === filtro).map(e => {
-                const c = h("article", "cartao");
-                c.append(h("b", "", e.company_name), h("p", "", "CNPJ " + cnpjFmt(e.cnpj) + " · " + (e.responsible || e.email || "")), h("p", "", (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ") + " · " + (e.city || "") + "/" + (e.uf || "") + " · " + (ESCOPO[e.scope] ?? "")));
-                if (e.site) c.append(h("p", "", e.site));
-                const acoes = h("div", "form-acoes");
-                const mk = (txt, cls, acao) => {
-                    const b = h("button", "btn " + cls, txt); b.type = "button";
-                    b.addEventListener("click", async () => {
-                        const note = acao === "reject" ? window.prompt("Recado para a empresa (opcional)") : null;
-                        if (acao === "reject" && note === null) return;
-                        b.disabled = true;
-                        try { await api.adminAct(acao, { id: e.id, note }); sh().toast(acao === "approve" ? "Empresa aprovada." : "Empresa recusada."); } catch (x) { sh().toast(x.message, true); }
-                        carregar();
-                    });
-                    return b;
-                };
-                if (e.status !== "approved") acoes.append(mk("Aprovar", "brand", "approve"));
-                if (e.status !== "rejected") acoes.append(mk("Recusar", "claro", "reject"));
-                c.append(acoes);
-                return c;
-            });
-            raiz.replaceChildren(h("h3", "secao-titulo", "Rede de Apoio"), f, ...(cards.length ? cards : [h("p", "tela-sub", "Nenhuma empresa aqui.")]));
+            document.dispatchEvent(new CustomEvent("tc:apoio-fila", { detail: { pendentes: lista.filter(x => x.status === "pending").length } }));
+            document.dispatchEvent(new CustomEvent("tc:apoio-lista", { detail: { lista, areas: todas } }));
         };
+        {
+            const nomeAreas = e => (e.areas ?? []).map(slug => todas.find(x => x.slug === slug)?.label ?? slug).join(", ");
+            const decidir = async (e, acao, note, botoes) => {
+                botoes.forEach(b => { b.disabled = true; });
+                try { await api.adminAct(acao, { id: e.id, note }); sh().toast(acao === "approve" ? "Empresa aprovada." : "Empresa recusada."); sh().sheet.close("apoioAdmin"); }
+                catch (x) { sh().toast(x.message, true); botoes.forEach(b => { b.disabled = false; }); return; }
+                carregar();
+            };
+            // Cadastro completo da empresa: tudo que ela preencheu, e a decisão (aprovar ou recusar com recado) logo abaixo.
+            const abrirEmpresa = e => {
+                const ST = { pending: ["Em verificação", ""], approved: ["Aprovada", "ok"], rejected: ["Recusada", "erro"] }[e.status] ?? ["", ""];
+                const ico = h("span", "iniciais"); ico.append(sh().icon("i-predio"));
+                const meta = h("div", "usuario-meta"); const selo = h("span", "selo " + ST[1], ST[0]); meta.append(selo);
+                if (e.status === "approved") meta.append(h("span", "selo " + (e.accepting ? "ok" : ""), e.accepting ? "Recebendo clientes" : "Pausada"));
+                const topo = h("div", "usuario-topo"); topo.append(ico, h("b", "", e.company_name), h("small", "", "Candidatura à Rede de Apoio"), meta);
+                const fato = (ic, rotulo, valor) => { const l = h("div", "linha"); const i2 = h("span", "linha-ico"); i2.append(sh().icon(ic)); l.append(i2, h("span", "linha-tx", rotulo), h("span", "linha-valor", valor || "—")); return l; };
+                const grupo = h("div", "grupo apoio-admin-dados");
+                grupo.append(
+                    fato("i-usuario", "Responsável", e.responsible), fato("i-email", "E-mail", e.email), fato("i-chat", "WhatsApp", foneFmt(e.whatsapp)),
+                    fato("i-documento", "Documento", e.cnpj ? cnpjFmt(e.cnpj) : "CPF cadastrado"), fato("i-globo", "Site", e.site),
+                    fato("i-pino", "Endereço", [e.address, [e.city, e.uf].filter(Boolean).join("/")].filter(Boolean).join(", ")),
+                    fato("i-mira", "Atende", alcance(e)), fato("i-caixa", "Áreas de atuação", nomeAreas(e)),
+                    fato("i-relogio", "Enviada em", e.created_at ? new Date(e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""),
+                    ...(e.review_note ? [fato("i-alerta", "Recado enviado", e.review_note)] : []));
+                const corpo = [topo, h("h3", "secao-titulo", "Dados preenchidos no cadastro"), grupo];
+                const rotuloNota = h("label", "apoio-admin-nota"); rotuloNota.append(h("span", "", "Recado para a empresa (usado só se você recusar)"));
+                const nota = h("textarea"); nota.rows = 3; nota.maxLength = 300; nota.placeholder = "Ex.: O CNPJ não confere. Mande o cartão CNPJ pelo WhatsApp."; rotuloNota.append(nota);
+                const acoes = h("div", "form-acoes");
+                const botoes = [];
+                if (e.status !== "approved") { const b = h("button", "btn brand cheio", "Aprovar empresa"); b.type = "button"; b.addEventListener("click", () => decidir(e, "approve", null, botoes)); botoes.push(b); acoes.append(b); }
+                if (e.status !== "rejected") { const b = h("button", "btn claro cheio", "Recusar com recado"); b.type = "button"; b.addEventListener("click", () => decidir(e, "reject", nota.value.trim() || null, botoes)); botoes.push(b); acoes.append(b); }
+                corpo.push(h("h3", "secao-titulo", "Decisão"), rotuloNota, acoes);
+                el("apoioAdminCorpo").replaceChildren(...corpo);
+                sh().sheet.open("apoioAdmin", "Cadastro da empresa");
+            };
+            window.TCApoio.abrirEmpresa = id => { const e = lista.find(x => x.id === id); if (e) abrirEmpresa(e); };
+            window.TCApoio.nomeAreas = nomeAreas;
+        }
         carregar();
-        return () => { ativo = false; raiz.replaceChildren(); };
+        return () => { ativo = false; window.TCApoio.abrirEmpresa = null; };
     }
 
     window.TCApoio = { abrirStatus, conectarEmpresa, ligarAjuda, admin };

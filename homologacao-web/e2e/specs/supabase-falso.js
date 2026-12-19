@@ -73,10 +73,35 @@ module.exports = function instalar() {
         },
         tc_web_peer_photo: async () => ok(null),
         app_get_map_markers: async () => ok(estado.markers),
+        app_get_map_markers_with_motion: async () => ok(estado.markers),
+        app_journey_observe: async () => ok(true),
+        app_journey_request: async a => {
+            const call = estado.convs.flatMap(c => c.messages).find(m => m.id === a.p_request_id && m.kind === "call");
+            if (!call) return ok(null);
+            const entry = call.journey ??= {};
+            if (a.p_action === "arrange" && estado.role === "vendor") entry.arrangedAt ??= agora();
+            else if (a.p_action === "receive" && estado.role === "consumer" && entry.arrangedAt) entry.receivedAt ??= agora();
+            else if (a.p_action !== "status") return erro("Ação indisponível.", "42501");
+            return ok(entry);
+        },
+        app_admin_journeys: async a => {
+            if (estado.role !== "admin") return erro("Acesso restrito ao Super Admin.", "42501");
+            const summary = { count: 3, samples: 2, average: 120, median: 100 };
+            return ok({ days: a.p_days, activity: { customers: 3, vendors: 2, receipts: 4 },
+                vendor: { account: summary, catalog: summary, route_end: summary },
+                consumer: { account: summary, nearby: summary, received: summary } });
+        },
         app_get_map_avatar: async () => ok(null),
         app_get_billing: async () => ok(estado.billing ?? { live: false }),
         // Cadastro dentro do app: o "Concluir" grava o perfil escolhido (mesmo contrato do banco).
         app_support_areas: async () => ok(estado.areas ?? [{ slug: "contabilidade", label: "Contabilidade" }, { slug: "oficina-mecanica", label: "Oficina mecânica" }]),
+        app_vendor_registration: async a => {
+            const d = a.p_data ?? {};
+            if (estado.falhaOnboarding) return erro(estado.falhaOnboarding, "22023");
+            if (!d.products?.length) return erro("Invalid initial catalogue", "22023");
+            estado.role = "vendor"; estado.me.vendorId = "v-novo"; estado.me.name = d.name; estado.me.business = d.business_name; estado.onboarding = "done";
+            return ok({ role: estado.role });
+        },
         app_onboarding: async a => {
             const d = a.p_data ?? {};
             if (estado.falhaOnboarding) return erro(estado.falhaOnboarding, "22023");
@@ -99,6 +124,21 @@ module.exports = function instalar() {
             if (e) e.status = a.p_action === "approve" ? "approved" : "rejected";
             return ok(true);
         },
+        app_track: async () => ok(null),
+        app_admin_metrics: async a => {
+            if (estado.metricasErro) return erro("Acesso restrito ao Super Admin.", "42501");
+            const fim = new Date(a.p_to + "T12:00:00Z"), n = Math.round((fim - new Date(a.p_from + "T12:00:00Z")) / 86_400_000) + 1;
+            const zeros = () => Array(n).fill(0), com = (i, v) => { const x = zeros(); x[i] = v; return x; };
+            return ok({
+                desde: a.p_from, dias: Array.from({ length: n }, (_, i) => new Date(fim.getTime() - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10)),
+                vendedor: com(n - 2, 3), cliente: com(n - 2, 5), empresa: com(n - 1, 1), contasInicio: 20, ativos: com(n - 1, 7), aoVivo: com(n - 1, 2),
+                horas: com(n - 1, 4.5), chamados: com(n - 1, 6), respondidos: com(n - 1, 4), tempoSegundos: com(n - 1, 90), mensagens: com(n - 1, 12),
+                coortes: [{ semana: a.p_to, tamanho: 8, pct: [50] }], categorias: [{ nome: "Pães", n: 4 }], cidades: [{ nome: "Campinas/SP", n: 1 }], areas: [{ nome: "Seguros", n: 1 }],
+                instalacoes: { android: 2, ios: 1, desktop: 0 },
+            });
+        },
+        app_admin_funnels: async () => estado.semFunis ? erro("Função indisponível.") : ok(Object.fromEntries([7, 30, 90, 180].map(w => [String(w), { vendedor: [w, Math.round(w * 0.8), Math.round(w * 0.3)], cliente: [w * 2, Math.round(w * 0.5)] }]))),
+        app_admin_heat: async () => ok({ passo: 0.005, celulas: estado.semCalor ? [] : [{ lat: -22.9, lng: -47.06, v: 40 }, { lat: -22.895, lng: -47.055, v: 15 }] }),
         app_get_vendor_profile: async () => ok({ transport: "bicycle", avatar: null }),
         app_save_vendor_profile: async () => ok(null),
         app_begin_map_session: async () => ok(null),
@@ -118,6 +158,12 @@ module.exports = function instalar() {
                 return { data: { user: { id: estado.me.id } }, error: null };
             },
             signUp: async args => { log.push({ name: "signUp", args: JSON.parse(JSON.stringify(args)) }); return { data: { user: { id: "u-novo" }, session: null }, error: null }; },
+            updateUser: async (args, options) => {
+                log.push({ name: "updateUser", email: args.email, passwordProvided: Boolean(args.password), nonceProvided: Boolean(args.nonce), redirect: options?.emailRedirectTo });
+                if (args.password && estado.exigirCodigo && !args.nonce) return erro("Confirme a troca de senha.", "reauthentication_needed");
+                return ok({ user: { id: estado.me.id, email: estado.me.email ?? "real@exemplo.com" } });
+            },
+            reauthenticate: async () => { log.push({ name: "reauthenticate" }); return ok(null); },
             resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
             resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
             // Código do e-mail: 123456 confere; 000000 está errado; 999999 venceu.
@@ -128,7 +174,6 @@ module.exports = function instalar() {
                 estado.semSessao = false; estado.naoConfirmado = false; estado.me.email = args.email;
                 return { data: { session: { access_token: "x" }, user: { id: estado.me.id } }, error: null };
             },
-            updateUser: async args => { log.push({ name: "updateUser", args: { temSenha: !!args.password } }); return { data: {}, error: null }; },
             setSession: async () => ({ error: null }),
             signOut: async () => { estado.semSessao = true; return { error: null }; },
         },

@@ -11,7 +11,7 @@
         vendor: [
             ["mapa", "Rota", "Fique online pra aparecer no mapa de quem está perto."],
             ["chamados", "Chamados", "Quando alguém pedir pra você parar, chega aqui."],
-            ["produtos", "Produtos", "Mostre o que você vende. Só nome e foto."],
+            ["produtos", "Produtos", "Apresente seus produtos com nome e foto."],
             ["perfil", "Perfil", "Seus dados e sua foto."],
         ],
     };
@@ -109,13 +109,22 @@
     // "Rever o tour" no Perfil.
     function botaoRever(role, id) {
         if (!PASSOS[role]) return;
-        const alvo = document.getElementById("profileAccount");
+        const alvo = document.getElementById("profileHelp");
         if (!alvo || document.getElementById("reverTour")) return;
-        const b = el("button", "btn claro", "Rever o tour");
+        const b = el("button", "linha");
         b.id = "reverTour";
         b.type = "button";
+        const ico = el("span", "linha-ico");
+        ico.innerHTML = '<svg><use href="#i-play"/></svg>';
+        const tx = el("span", "linha-tx", "Rever o tour");
+        const seta = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        seta.setAttribute("class", "linha-seta");
+        const uso = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        uso.setAttribute("href", "#i-seta");
+        seta.append(uso);
+        b.append(ico, tx, seta);
         b.addEventListener("click", () => { window.appShell.go("mapa"); iniciar(role, id); });
-        alvo.after(b);
+        alvo.prepend(b);
     }
 
     window.TCTour = { iniciar, iniciarSePendente, botaoRever, fechar: () => fechar(false) };

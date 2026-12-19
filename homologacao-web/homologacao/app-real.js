@@ -130,7 +130,10 @@
                 if (!chatListeners.size) { clearInterval(chatTimer); chatTimer = undefined; }
             };
         }
-        const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat };
+        const conversas = { listar, abrir, enviar, marcarLida, compartilhar, naoLidas, watch: watchChat,
+            solicitar: abrir,
+            atendimento: (id, action = "status") => rpc("app_journey_request", { p_request_id: id, p_action: action }),
+        };
 
         // ---------- perfil (nome e foto do vendedor) ----------
         const profileListeners = new Set();
@@ -140,7 +143,8 @@
         let transport = "bicycle";
 
         async function loadOwn() {
-            if (role === "consumer") { ownPhoto = asPhoto(await rpc("app_get_consumer_photo")); return; }
+            // Cliente e Super Admin guardam a foto no mesmo lugar (app_consumer_profiles, por usuário; nenhuma contagem do painel lê essa tabela).
+            if (role === "consumer" || role === "admin") { ownPhoto = asPhoto(await rpc("app_get_consumer_photo")); return; }
             if (role !== "vendor") return;
             const data = await rpc("app_get_vendor_profile");
             transport = data?.transport || "bicycle";
@@ -152,7 +156,7 @@
                 if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
                 return { name: me.name, photo: ownPhoto ?? "" };
             }
-            if (role === "consumer" && id === me.userId) {
+            if ((role === "consumer" || role === "admin") && id === me.userId) {
                 if (ownPhoto === undefined) await loadOwn().catch(() => { ownPhoto = ""; });
                 return { name: me.name, photo: ownPhoto ?? "" };
             }
@@ -180,7 +184,7 @@
                     ownPhoto = photo || "";
                 }
             }
-            if (role === "consumer") {
+            if (role === "consumer" || role === "admin") {
                 if (ownPhoto === undefined) await loadOwn().catch(() => {});
                 const changed = (photo || "") !== (ownPhoto || "");
                 if (changed && photo && !/^data:image\/jpeg;base64,/.test(photo)) throw Error("Foto inválida.");
@@ -220,7 +224,7 @@
         };
 
         // ---------- catálogo ----------
-        const extras = new Map(); // id -> { cents, stock } (preço e estoque não aparecem na tela, mas são mantidos)
+        const extras = new Map(); // preserva os campos de catálogo que o formulário não alterar
 
         function blobToDataUrl(blob) {
             return new Promise((resolve, reject) => {
@@ -307,11 +311,12 @@
 
         // ---------- avisos do sino ----------
         const noticeIcons = { call: "i-sino", message: "i-chat", signup: "i-usuarios", access: "i-escudo" };
+        const noticeTones = { call: "warning", message: "success", signup: "warning", access: "danger" };
         const avisos = {
             async listar() {
                 const list = await rpc("tc_web_notices", { p_action: "list" });
                 return list.map(item => ({
-                    id: item.id, icon: noticeIcons[item.kind] ?? "i-sino", title: item.title,
+                    id: item.id, tom: noticeTones[item.kind] ?? "info", icon: noticeIcons[item.kind] ?? "i-sino", title: item.title,
                     text: item.text, at: Date.parse(item.at), go: item.go, read: item.read,
                 }));
             },
@@ -320,10 +325,53 @@
             },
         };
 
+        // Quadras do servidor (centro lat/lng, passo em graus) vão direto para o mapa de calor.
+        function grade(calor) {
+            const celulas = (Array.isArray(calor?.celulas) ? calor.celulas : [])
+                .map(c => ({ lat: Number(c.lat), lng: Number(c.lng), v: Number(c.v) || 0 }))
+                .filter(c => Number.isFinite(c.lat) && Number.isFinite(c.lng) && c.v > 0);
+            return { passo: Number(calor?.passo) || 0.005, celulas };
+        }
+
         // ---------- Super Admin ----------
         const accessListeners = new Set();
         let accessTimer;
         const admin = {
+            journeys: days => rpc("app_admin_journeys", { p_days: days }),
+            // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 400 dias (limite do servidor); o painel recorta o período ou mostra tudo.
+            async metrics() {
+                const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+                const hoje = new Date(), ate = dia(hoje), de = dia(new Date(hoje.getTime() - 399 * 86_400_000));
+                const [m, calor, funis] = await Promise.all([
+                    rpc("app_admin_metrics", { p_from: de, p_to: ate }),
+                    rpc("app_admin_heat", { p_from: de, p_to: ate }).catch(() => null),
+                    rpc("app_admin_funnels", { p_to: ate }).catch(() => null),
+                ]);
+                const lista = v => (Array.isArray(v) ? v : []);
+                const inst = m.instalacoes ?? {};
+                return {
+                    desde: m.desde, dias: lista(m.dias).map(d => new Date(d + "T12:00:00Z")),
+                    vendedor: lista(m.vendedor), cliente: lista(m.cliente), empresa: lista(m.empresa), contasInicio: Number(m.contasInicio) || 0,
+                    ativos: lista(m.ativos), aoVivo: lista(m.aoVivo), horas: lista(m.horas), chamados: lista(m.chamados), respondidos: lista(m.respondidos),
+                    tempo: lista(m.tempoSegundos).map(x => Math.round(Number(x) / 6) / 10), mensagens: lista(m.mensagens),
+                    coortes: lista(m.coortes), categorias: lista(m.categorias), cidades: lista(m.cidades), areas: lista(m.areas),
+                    instalacoesAbs: { android: Number(inst.android) || 0, ios: Number(inst.ios) || 0, desktop: Number(inst.desktop) || 0 },
+                    calor: grade(calor), funis: funis && typeof funis === "object" ? funis : null, real: true,
+                };
+            },
+            // Dados preenchidos no cadastro, em linhas [rótulo, valor] (RPC app_admin_user; sem ela, nada aparece).
+            async userDetail(id) {
+                let d; try { d = await rpc("app_admin_user", { p_id: id }); } catch { return []; }
+                if (!d) return [];
+                const fone = String(d.telefone ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+                const telefone = fone.length === 11 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 7)}-${fone.slice(7)}` : fone.length === 10 ? `(${fone.slice(0, 2)}) ${fone.slice(2, 6)}-${fone.slice(6)}` : fone;
+                const n = d.negocio ?? {}, TRANSPORTE = { bicycle: "Bicicleta", foot: "A pé", walking: "A pé", motorcycle: "Moto", cart: "Carrinho", car: "Carro" };
+                return [
+                    ["Nome completo", d.nome], ["Telefone", telefone], ["Cadastro em", d.cadastroEm ? new Date(d.cadastroEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""],
+                    ["Negócio", n.nome], ["Categoria", n.categoria], ["Descrição", n.descricao], ["Como se desloca", n.transporte ? TRANSPORTE[n.transporte] ?? n.transporte : ""],
+                    ["Produtos cadastrados", n.produtos != null ? String(n.produtos) : ""], ["Empresa de apoio", d.apoio?.empresa],
+                ];
+            },
             async listProfiles() {
                 const list = await pilot("admin_list");
                 return list.map(item => ({
@@ -371,7 +419,9 @@
             cache.clear();
         }
 
-        return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose };
+        try { window.TCTrack?.flush?.(); } catch { /* registro nunca quebra o app */ }
+        const observeNearby = id => rpc("app_journey_observe", { p_event: "nearby", p_vendor_id: id });
+        return { me, conversas, perfil, catalogo, avisos, admin, billing, startPresence, dispose, observeNearby };
     }
 
     window.TCRealBackend = { create };

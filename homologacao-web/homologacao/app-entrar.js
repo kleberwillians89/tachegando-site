@@ -9,6 +9,7 @@
     const APP_URL = location.origin + "/app/";
     const GOOGLE_STORE = "tc:google-oauth:v1";
     const GOOGLE_PENDING = "tc:google-login-pending:v1";
+    const GOOGLE_STARTED = "tc:google-registration-started:v1";
     const GOOGLE_ERRO = "Não deu pra entrar com o Google. Tente de novo ou use e-mail e senha.";
     const LINK_VENCIDO = "Esse link venceu ou já foi usado. Entre com seu e-mail e senha ou crie a conta de novo.";
 
@@ -16,6 +17,7 @@
     let googleClient;
     let busy = false;
     let modo = "entrar";
+    let cadastroInicio;
     let cooldown = 0;
     let cooldownTimer;
     // Conta esperando o código do e-mail. A senha fica só na memória, enquanto a tela do código está aberta,
@@ -60,21 +62,36 @@
 
     // ---------- telas: entrar / criar / confirme ----------
     function mostrarModo(novo) {
+        el("acessoEscolha").hidden = true;
+        el("acessoConta").hidden = false;
         modo = novo;
         const criar = novo === "criar";
+        if (criar) cadastroInicio ??= Date.now();
         el("acessoConta").dataset.modo = novo;
-        el("acessoTitulo").textContent = criar ? "Crie sua conta" : "Que bom te ver de volta";
-        el("acessoSub").textContent = criar ? "Leva menos de 2 minutos." : "Entre para continuar.";
+        el("acessoTitulo").textContent = criar ? "Criar sua conta" : "Entrar na sua conta";
+        el("acessoSub").textContent = criar ? "É grátis e leva menos de um minuto." : "Use o e-mail e a senha que você cadastrou.";
         el("acessoEnviar").textContent = criar ? "Criar conta" : "Entrar";
         el("acessoSenha").autocomplete = criar ? "new-password" : "current-password";
         el("acessoSenha").placeholder = criar ? "Crie uma senha" : "Sua senha";
+        el("acessoSenha").closest(".campo").querySelector("span").textContent = criar ? "Crie uma senha" : "Senha";
         el("acessoDica").hidden = !criar;
+        pintarRegra();
         el("acessoTermosLinha").hidden = !criar;
         el("acessoEsqueci").hidden = criar;
         el("acessoTrocaTx").textContent = criar ? "Já tem conta?" : "Ainda não tem conta?";
         el("acessoTroca").textContent = criar ? "Entrar" : "Criar conta";
         msg("");
     }
+    // Regra da senha ao vivo no "criar conta": mostra quanto falta para 8 caracteres.
+    function pintarRegra() {
+        const falta = Math.max(0, 8 - el("acessoSenha").value.length);
+        el("acessoDica").dataset.ok = String(falta === 0);
+        el("acessoDicaTx").textContent = falta ? "Pelo menos 8 caracteres" + (el("acessoSenha").value ? " (falta" + (falta > 1 ? "m " : " ") + falta + ")" : "") : "Pelo menos 8 caracteres";
+    }
+    // "Abrir meu e-mail": só para provedores com caixa de entrada na web conhecida (no celular abre o app deles).
+    const CAIXAS = { "gmail.com": "https://mail.google.com/mail/u/0/#inbox", "googlemail.com": "https://mail.google.com/mail/u/0/#inbox",
+        "outlook.com": "https://outlook.live.com/mail/", "hotmail.com": "https://outlook.live.com/mail/", "live.com": "https://outlook.live.com/mail/",
+        "yahoo.com": "https://mail.yahoo.com/", "yahoo.com.br": "https://mail.yahoo.com/", "icloud.com": "https://www.icloud.com/mail", "uol.com.br": "https://email.uol.com.br/", "bol.com.br": "https://email.bol.uol.com.br/" };
     // Tela do código: "signup" confirma a conta; "recovery" cria uma senha nova. Tudo dentro do app.
     function mostrarConfirme(email, tipo = "signup", senha = null) {
         pendente = { email, senha: tipo === "signup" ? senha : null, tipo };
@@ -98,6 +115,9 @@
         el("confirmeSenhaNova").hidden = !recuperar;
         el("confirmeEnviar").textContent = recuperar ? "Salvar e entrar" : "Confirmar";
         el("confirmeJaConfirmei").hidden = recuperar || !senha;
+        const caixa = CAIXAS[String(email).split("@")[1]?.toLowerCase()];
+        el("confirmeAbrir").hidden = !caixa;
+        if (caixa) el("confirmeAbrir").href = caixa;
         msg("", false, "confirmeMsg");
         esfriar(60);
         el("confirmeCodigo").focus({ preventScroll: true });
@@ -121,7 +141,7 @@
         const botao = el("confirmeReenviar");
         const pintar = () => {
             botao.disabled = cooldown > 0;
-            botao.textContent = cooldown > 0 ? "Reenviar código (" + cooldown + " s)" : "Reenviar código";
+            botao.textContent = cooldown > 0 ? "Reenviar em " + Math.floor(cooldown / 60) + ":" + String(cooldown % 60).padStart(2, "0") : "Reenviar código";
         };
         pintar();
         cooldownTimer = setInterval(() => { cooldown -= 1; pintar(); if (cooldown <= 0) clearInterval(cooldownTimer); }, 1000);
@@ -129,10 +149,12 @@
     // Volta a tela de entrada ao estado inicial (depois de sair da conta).
     function reiniciar() {
         sairDoConfirme();
+        el("acessoConta").hidden = true;
+        el("acessoEscolha").hidden = false;
         el("acessoSenha").value = "";
         el("acessoSenha").type = "password";
         pintarOlho();
-        mostrarModo("entrar");
+        msg("");
     }
 
     function pintarOlho(campoId = "acessoSenha", botaoId = "acessoOlho") {
@@ -193,7 +215,7 @@
             // Sem "role": quem escolhe o perfil é a pessoa, na próxima tela.
             const { data, error } = await c.auth.signUp({
                 email, password: senha,
-                options: { emailRedirectTo: APP_URL, data: { registration_contract: "app-v1" } },
+                options: { emailRedirectTo: APP_URL, data: { registration_contract: "app-v1", journey_started_ms: cadastroInicio ?? Date.now() } },
             });
             if (error) throw error;
             el("acessoSenha").value = "";
@@ -307,12 +329,13 @@
         return googleClient;
     }
     function limparGoogle() {
-        try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); } catch { /* sem armazenamento */ }
+        try { sessionStorage.removeItem(GOOGLE_PENDING); sessionStorage.removeItem(GOOGLE_STORE); sessionStorage.removeItem(GOOGLE_STARTED); } catch { /* sem armazenamento */ }
     }
     async function entrarComGoogle() {
         if (busy || !getClient()) return;
         ocupado(true);
         msg("Abrindo o Google…");
+        const inicio = cadastroInicio ?? Date.now();
         try {
             const resposta = await fetch(config.supabaseUrl + "/auth/v1/settings", { headers: { apikey: config.publishableKey }, cache: "no-store" });
             if (!resposta.ok) throw new Error();
@@ -328,6 +351,7 @@
             });
             if (error || !data?.url) throw new Error();
             sessionStorage.setItem(GOOGLE_PENDING, "1");
+            sessionStorage.setItem(GOOGLE_STARTED, String(inicio));
             location.assign(data.url);
         } catch {
             limparGoogle();
@@ -355,6 +379,7 @@
             return error ? LINK_VENCIDO : null;
         }
         const pendente = (() => { try { return sessionStorage.getItem(GOOGLE_PENDING); } catch { return null; } })();
+        const inicioGoogle = (() => { try { return Number(sessionStorage.getItem(GOOGLE_STARTED)); } catch { return 0; } })();
         try { sessionStorage.removeItem(GOOGLE_PENDING); } catch { /* ignora */ }
         if (erro === "access_denied" && pendente) { limparGoogle(); return "Login com o Google cancelado. Você pode tentar de novo."; }
         if (erro || !pendente || codigos.length !== 1 || !codigos[0]) { limparGoogle(); return pendente ? GOOGLE_ERRO : LINK_VENCIDO; }
@@ -365,6 +390,11 @@
             if (error || !sessao?.access_token || !sessao.refresh_token) throw new Error();
             const { error: falha } = await c.auth.setSession({ access_token: sessao.access_token, refresh_token: sessao.refresh_token });
             if (falha) throw new Error();
+            if (inicioGoogle > 0 && inicioGoogle <= Date.now()) {
+                Promise.resolve(c.rpc("app_journey_observe", {
+                    p_event: "signup_started", p_started_at: new Date(inicioGoogle).toISOString(),
+                })).catch(() => {});
+            }
             return null;
         } catch {
             return GOOGLE_ERRO;
@@ -374,8 +404,25 @@
     }
 
     // ---------- ligações ----------
+    el("acessoPrimeiraVez").addEventListener("click", () => {
+        mostrarModo("criar");
+        el("acessoEmail").focus();
+    });
+    el("acessoJaTemConta").addEventListener("click", () => {
+        mostrarModo("entrar");
+        el("acessoEmail").focus();
+    });
     el("acessoForm").addEventListener("submit", enviar);
     el("acessoTroca").addEventListener("click", () => mostrarModo(modo === "entrar" ? "criar" : "entrar"));
+    el("acessoSenha").addEventListener("input", pintarRegra);
+    // Voltar (no topo): do formulário para a escolha inicial; da confirmação do e-mail para o "criar conta".
+    el("acessoVoltar").addEventListener("click", () => {
+        if (!el("acessoConfirme").hidden) { voltarDoConfirme(); return; }
+        if (busy) return;
+        el("acessoConta").hidden = true;
+        el("acessoEscolha").hidden = false;
+        msg("");
+    });
     el("acessoEsqueci").addEventListener("click", esqueci);
     el("acessoGoogle").addEventListener("click", entrarComGoogle);
     el("confirmeReenviar").addEventListener("click", reenviar);
@@ -413,10 +460,38 @@
     // ?perfil=apoio (link da página da Rede de Apoio) já abre em "criar conta".
     if (new URLSearchParams(location.search).get("modo") === "criar" || new URLSearchParams(location.search).get("perfil")) mostrarModo("criar");
 
+    // Registro de uso (RPC app_track): etapas do cadastro, instalação do app, busca na Rede de Apoio. Nunca atrapalha o app.
+    const PEND = "tc_track_pend";
+    const guardados = () => { try { return JSON.parse(localStorage.getItem(PEND) || "[]"); } catch { return []; } };
+    const salvar = lista => { try { localStorage.setItem(PEND, JSON.stringify(lista.slice(-5))); } catch { /* sem armazenamento */ } };
+    async function enviarEvento(kind, meta) {
+        try { const { error } = await getClient().rpc("app_track", { p_kind: kind, p_meta: meta }); return !error; } catch { return false; }
+    }
+    window.TCTrack = async (kind, meta = {}, { guardar = false } = {}) => {
+        const ok = await enviarEvento(kind, meta);
+        if (!ok && guardar) salvar([...guardados(), { kind, meta }]);
+        return ok;
+    };
+    window.TCTrack.flush = async () => {
+        const lista = guardados();
+        if (!lista.length) return;
+        salvar([]);
+        for (const e of lista) if (!(await enviarEvento(e.kind, e.meta))) salvar([...guardados(), e]);
+    };
+    window.addEventListener("tc:pwa-event", ev => {
+        const d = ev.detail ?? {};
+        const plataforma = d.platform === "android" || d.platform === "ios" ? d.platform : "desktop";
+        if (d.event === "app_installed") window.TCTrack("pwa_install", { platform: plataforma }, { guardar: true });
+        else if (d.event === "standalone_open") window.TCTrack("pwa_open", { platform: plataforma });
+    });
+
     window.TCEntrar = {
         client: getClient,
         consumirLink,
-        aviso: texto => msg(texto, true),
+        aviso: texto => {
+            if (!el("acessoEscolha").hidden) mostrarModo("entrar");
+            msg(texto, true);
+        },
         reiniciar,
         appUrl: APP_URL,
     };

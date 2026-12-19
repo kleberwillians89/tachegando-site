@@ -165,9 +165,7 @@
             const name = document.createElement("b");
             name.textContent = product.name;
             const info = document.createElement("small");
-            info.textContent = product.photos.length
-                ? product.photos.length + (product.photos.length > 1 ? " fotos" : " foto")
-                : "Sem foto";
+            info.textContent = product.photos.length ? product.photos.length + (product.photos.length === 1 ? " foto" : " fotos") : "Sem foto";
             body.append(name, info);
             const actions = document.createElement("div");
             actions.className = "icones";
