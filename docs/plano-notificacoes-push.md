@@ -166,7 +166,7 @@ Rodam no cron de hora em hora. Regras gerais:
 | Primeiros passos (LV1–LV4, LC1, LC2) | Cada regra só nas vezes da tabela; somando tudo, no máximo 1 por dia | 6h às 21h |
 | Volte ao app (LV5, LC3) | No máximo 1 por semana | 6h às 21h |
 | Resumos (LV7 semanal, AD4 diário) | Fixos: 1 por semana / 1 por dia, só se houve movimento | Segunda 9h / 8h |
-| Envios dos admins | 3 por dia somando todos os admins, 1 por público a cada 6 h; a mesma pessoa recebe no máximo 3 por semana (acima disso, vai só para o sino) | 8h às 21h |
+| Envios dos admins | 4 por dia somando todos os admins (Todos + os 3 tipos de conta); a mesma pessoa recebe no máximo 1 por dia e 3 por semana (acima disso, vai só para o sino) | 8h às 21h |
 | Teto geral do que não é transacional | 1 por dia e 4 por semana por pessoa (resumos e admins incluídos) | — |
 | Pausa automática | 3 lembretes seguidos sem abrir: "Dicas" pausa por 30 dias para aquela pessoa | — |
 
@@ -191,7 +191,7 @@ Tabela com cada regra da seção 3 (V1…LR2): ligada/desligada, enviadas, % abe
 - **Prévia** de como fica no Android e no iPhone.
 - **"Testar em mim"** (envia só para o próprio aparelho). **Todos os Super Admins podem enviar** (decisão do dono).
 - **Confirmação** mostrando o alcance: "Vai chegar a 132 pessoas com push ligado e aparecer no sino de 410."
-- **Limites:** no máximo 3 envios por dia somando todos os admins e 1 por público a cada 6 h; não envia entre 21h e 8h (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
+- **Limites:** no máximo 4 envios por dia somando todos os admins (pensando em Todos + vendedores, clientes e Rede de Apoio); cada pessoa recebe no máximo 1 por dia e 3 por semana (o resto vai só para o sino); não envia entre 21h e 8h (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
 - Cada envio também vira aviso no sino (tipo `admin`), para quem não tem push.
 
 ### 4.4 Histórico (de todos os admins)
@@ -222,7 +222,7 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 
 1. **Horário silencioso:** 21h–8h, exceto transacionais (qualquer hora). Ciclo de vida pode sair a partir das 6h.
 2. **Limites:** dependem do tipo, seguindo o padrão de outros apps (seção 3.3).
-3. **Envio do admin:** título 45 / texto 120, máx. 3 por dia somando todos; **todos os Super Admins podem enviar**.
+3. **Envio do admin:** título 45 / texto 120, máx. **4 por dia** somando todos (Todos + 3 tipos de conta; ajustado em 19/12/2026), no máximo 1 por pessoa por dia; **todos os Super Admins podem enviar**.
 4. **Texto da mensagem na tela bloqueada:** ligado por padrão.
 5. **C5 (vendedor que você chamou saiu para a rota):** ligado por padrão.
 6. **Celular do admin:** 5 telas na barra de baixo e o resto no menu hambúrguer (lateral esquerda).
