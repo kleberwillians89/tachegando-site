@@ -39,12 +39,12 @@ toque na notificação ─► sw.js abre /app/?go=<tela> e marca "aberta"
 
 | Migração | Conteúdo |
 |---|---|
-| `…_push_base.sql` | `private.tc_web_push_subs` (usuário, endpoint, chaves, plataforma, criada em, último envio ok, falhas). `private.tc_web_push_prefs` (categorias ligadas/desligadas, mostrar texto da mensagem na tela bloqueada). `private.tc_web_push_deliveries` (aviso, inscrição, status: na fila / enviado / falhou / aberto, horários, erro). Funções `app_push_subscribe`, `app_push_unsubscribe`, `app_push_prefs`, `app_push_opened`. Gatilho em `tc_web_notices` que enfileira conforme tipo, preferências e horário silencioso. Novos eventos em `app_track`: `push_on`, `push_off`, `push_denied`, `push_open`. |
+| `…_push_base.sql` | `private.tc_web_push_subs` (usuário, endpoint, chaves, plataforma, criada em, último envio ok, falhas). `private.tc_web_push_prefs` (categorias ligadas/desligadas, mostrar texto da mensagem na tela bloqueada). `private.tc_web_push_deliveries` (aviso, inscrição, status: na fila / enviado / falhou / aberto, horários, erro). Funções `app_push_subscribe`, `app_push_unsubscribe`, `app_push_prefs`, `app_push_opened`. Gatilho em `tc_web_notices` que enfileira conforme tipo, preferências e horário silencioso. Ligar e desligar ficam registrados na própria tabela de inscrições; os eventos do convite (`push_prompt`, `push_denied`) entram em `app_track` na fase 2. Interruptor `push_live` (começa desligado). **Rascunho pronto e testado num banco local: `supabase/rascunhos/20261219100000_push_base.sql`.** |
 | `…_push_transacionais.sql` | Novos gatilhos da seção 3.1 marcados como "novo". |
 | `…_push_ciclo_vida.sql` | `private.tc_web_lifecycle_sent` (usuário, regra, quando: evita repetir), `private.tc_web_lifecycle_scan()` e o agendamento no `pg_cron`. Regras ligadas/desligadas em `tc_web_config` (chave `push_rules`). |
 | `…_push_admin.sql` | `private.tc_web_broadcasts` (autor, título, texto, público, destino, alcance, criado em) e as funções `app_admin_push_send`, `app_admin_push_overview`, `app_admin_push_history` (só Super Admin). |
 
-Antes de tudo: conferir se `pg_net` e `pg_cron` estão ligados no projeto `vhnkezwjknwpddqhlnfk` (consulta só de leitura).
+Conferido em 19/12/2026 (só leitura): `pg_net` e `pg_cron` existem no projeto mas **não estão ligados**; o rascunho da fase 1 liga os dois. O Vault já está ligado e guarda o endereço e o segredo da Edge Function.
 
 ### 2.2 App
 
@@ -56,7 +56,7 @@ Antes de tudo: conferir se `pg_net` e `pg_cron` estão ligados no projeto `vhnke
   - cliente: "Tapioca da Zefa começou a rota" · "Açaí do Zé respondeu" · "Açaí do Zé está a caminho";
   - Rede de Apoio: "Sua empresa está na Rede de Apoio" e afins.
   - Botões: **Ativar notificações** (abre o pedido do navegador) e **Agora não**. Rodapé: "Dá para mudar quando quiser em Perfil › Notificações."
-  - **iPhone sem o app instalado:** a mesma tela troca o pedido pelos 3 passos para instalar (Compartilhar › Adicionar à Tela de Início › abrir pelo ícone). Ao abrir pelo ícone, a tela aparece de novo com "Ativar notificações".
+  - **iPhone sem o app instalado:** o iPhone só entrega notificação com o app na Tela de Início. Quem se cadastra pelo Safari sem instalar **pula este passo** (o pedido de instalar que já existe cuida disso) e vê esta tela na primeira vez que abrir o app pelo ícone.
   - **Quem tocou "Agora não" ou recusou no navegador:** o app volta a oferecer (com a mesma tela, menor) depois de 14 dias, em momentos úteis: vendedor ao ficar ao vivo, cliente no primeiro chamado. Quem recusou no navegador vê como liberar nas configurações do aparelho.
   - Super Admin: oferecido no primeiro acesso ao painel.
   - Telas no board "Tá Chegando · Alterações para aprovar", página "Para aprovar".
@@ -121,8 +121,8 @@ Sempre enviados na hora, inclusive no horário silencioso (exceto onde indicado)
 
 Rodam no cron de hora em hora. Regras gerais:
 
-- Só fora do **horário silencioso (21h às 8h, horário de Brasília)**; o que cair nele espera as 8h.
-- **No máximo 1 por dia e 3 por semana** por pessoa somando todas as regras deste bloco.
+- Só fora do **horário silencioso: 21h às 6h (horário de Brasília)**; o que cair nele espera as 6h. (Transacionais chegam a qualquer hora; envios dos admins esperam as 8h.)
+- **Limites por tipo de aviso** (decisão do dono: seguir o que outros apps já fazem), na seção 3.3.
 - Cada regra dispara **uma vez por janela** (registrada em `tc_web_lifecycle_sent`) e **para assim que a pessoa faz a ação**.
 - Categoria "Dicas para vender mais"/"Novidades": a pessoa pode desligar.
 - Quem nunca aceitou push só vê isso no sino (e, numa fase futura, por e-mail; a pasta `emails/` já existe).
@@ -157,9 +157,22 @@ Rodam no cron de hora em hora. Regras gerais:
 
 **Fora do push (só dentro do app, porque dependem do aparelho):** localização exata desligada, app não instalado, permissão de notificação nunca dada. Continuam como avisos do sino/telas do app.
 
+### 3.3 Limites por tipo (padrão de mercado)
+
+| Tipo | Limite | Horário |
+|---|---|---|
+| Transacionais (chamado, mensagem, a caminho, pedido, conta) | Sem limite, mas agrupadas: mensagens da mesma conversa substituem a notificação anterior. Lembrete de chamado sem resposta (V3): 1 por chamado. | Qualquer hora |
+| Vendedor que você chamou saiu (C5) | 1 por vendedor por dia e 2 por dia no total | Qualquer hora (só existe enquanto ele está ao vivo) |
+| Primeiros passos (LV1–LV4, LC1, LC2) | Cada regra só nas vezes da tabela; somando tudo, no máximo 1 por dia | 6h às 21h |
+| Volte ao app (LV5, LC3) | No máximo 1 por semana | 6h às 21h |
+| Resumos (LV7 semanal, AD4 diário) | Fixos: 1 por semana / 1 por dia, só se houve movimento | Segunda 9h / 8h |
+| Envios dos admins | 3 por dia somando todos os admins, 1 por público a cada 6 h; a mesma pessoa recebe no máximo 3 por semana (acima disso, vai só para o sino) | 8h às 21h |
+| Teto geral do que não é transacional | 1 por dia e 4 por semana por pessoa (resumos e admins incluídos) | — |
+| Pausa automática | 3 lembretes seguidos sem abrir: "Dicas" pausa por 30 dias para aquela pessoa | — |
+
 ## 4. Painel do Super Admin: aba "Notificações"
 
-Nova aba **Notificações** (ícone sino). No computador e tablet entra no menu depois de Jornadas. No celular o menu já tem 6 abas, então ela abre pelo avatar do topo (mesmo padrão do Perfil, como tela com Voltar). Perfil de teste mostra dados de exemplo (via `demo-admin.js`); conta real lê `app_admin_push_overview`.
+Nova aba **Notificações** (ícone sino). No computador e tablet entra no menu lateral depois de Usuários. **No celular** (decisão do dono): a barra de baixo fica com 5 telas (Geral, Crescimento, Mapa, Jornadas, Usuários) e um **menu hambúrguer** no canto esquerdo do topo abre, pela lateral esquerda, o resto: Uso da rede e Notificações. O avatar vai para a direita, ao lado do sino, e continua abrindo o Perfil. Perfil de teste mostra dados de exemplo (via `demo-admin.js`); conta real lê `app_admin_push_overview`.
 
 ### 4.1 Visão geral (topo)
 Período 7 / 30 / 90 dias, igual às outras abas.
@@ -176,9 +189,9 @@ Tabela com cada regra da seção 3 (V1…LR2): ligada/desligada, enviadas, % abe
 - **Público:** Todos · Vendedores · Clientes · Rede de Apoio (e, numa fase seguinte, por cidade/UF).
 - **Ao tocar, abre:** Mapa · Perfil · Conversas/Chamados · Início.
 - **Prévia** de como fica no Android e no iPhone.
-- **"Enviar só para mim primeiro"** (teste no próprio aparelho).
+- **"Testar em mim"** (envia só para o próprio aparelho). **Todos os Super Admins podem enviar** (decisão do dono).
 - **Confirmação** mostrando o alcance: "Vai chegar a 132 pessoas com push ligado e aparecer no sino de 410."
-- **Limites:** no máximo 3 envios por dia somando todos os admins e 1 por público a cada 6 h; não envia no horário silencioso (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
+- **Limites:** no máximo 3 envios por dia somando todos os admins e 1 por público a cada 6 h; não envia entre 21h e 8h (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
 - Cada envio também vira aviso no sino (tipo `admin`), para quem não tem push.
 
 ### 4.4 Histórico (de todos os admins)
@@ -196,7 +209,7 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 
 | Fase | Entrega | Depende de |
 |---|---|---|
-| 0 | Suas decisões (seção 7) e telas no board "Para aprovar": tela de ativar notificações no fim do cadastro (feita em 19/12/2026), Perfil → Notificações e aba Notificações do admin | — |
+| 0 | Decisões (seção 7, respondidas em 19/12/2026) e telas no board "Para aprovar": ativar notificações no fim do cadastro, Perfil → Notificações, menu hambúrguer do admin, aba Notificações e envio (celular e computador). **Feito; aguardando aprovação.** | — |
 | 1 | Base: chaves VAPID, migração `push_base`, Edge Function `push-enviar`, `sw.js`, `app-push.js`, Perfil → Notificações. Passam a ir por push os avisos que **já existem** (V1, V2, C1, C2, S1, AD1, AD2) | Seu ok no SQL e na Edge Function |
 | 2 | Aba Notificações do admin: visão geral, envio, histórico | Fase 1 |
 | 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2, AD3–AD5 | Fase 1 |
@@ -205,12 +218,13 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 
 **Testes:** `specs/push.spec.js` (permissão concedida com `context.grantPermissions(['notifications'])`, inscrição simulada, clique abre a tela certa, preferências) e `specs/admin-notificacoes.spec.js` (limites de caracteres, alcance, histórico com vários admins, celular/tablet/computador). Suíte completa antes de publicar.
 
-## 7. Decisões que preciso de você
+## 7. Decisões do dono (19/12/2026)
 
-1. **Horário silencioso** 21h–8h está bom?
-2. **Limite de ciclo de vida:** 1 por dia e 3 por semana por pessoa?
-3. **Envio do admin:** título 45 / texto 120, máx. 3 por dia para todos os admins. Ok? Todos os Super Admins podem enviar ou só alguns?
-4. **Texto da mensagem na tela bloqueada:** ligado por padrão (mais útil) ou desligado (mais discreto)?
-5. **C5 (vendedor que você já chamou começou a rota):** liga por padrão?
-6. **Celular do admin:** aba Notificações pelo avatar (proposta) ou trocar alguma das 6 abas?
-7. Começo pela **fase 0** (telas no board para aprovar) e já preparo o SQL da fase 1 para você revisar?
+1. **Horário silencioso:** 21h–8h, exceto transacionais (qualquer hora). Ciclo de vida pode sair a partir das 6h.
+2. **Limites:** dependem do tipo, seguindo o padrão de outros apps (seção 3.3).
+3. **Envio do admin:** título 45 / texto 120, máx. 3 por dia somando todos; **todos os Super Admins podem enviar**.
+4. **Texto da mensagem na tela bloqueada:** ligado por padrão.
+5. **C5 (vendedor que você chamou saiu para a rota):** ligado por padrão.
+6. **Celular do admin:** 5 telas na barra de baixo e o resto no menu hambúrguer (lateral esquerda).
+7. **Seguir:** telas da fase 0 no board e SQL da fase 1 preparado para revisão.
+8. **Pedido de permissão:** último passo do cadastro, tela inteira com animação de 3 notificações de exemplo, mesmo para quem pulou etapas.
