@@ -1,0 +1,42 @@
+// Super Admin › Notificações: abas, menu do celular, histórico e envio (perfil de teste, dados de exemplo).
+const { test, expect } = require("@playwright/test");
+const { abrir } = require("./ajuda");
+
+test("celular: 5 abas, menu do topo com Uso da rede e Notificações, avatar perto do sino", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    const nomes = await p.locator("#tabbar .tab").allInnerTexts();
+    if (await p.evaluate(() => document.documentElement.hasAttribute("data-desk"))) {
+        expect(nomes).toContain("Notificações");   // tablet/computador: sidebar com todas
+        return;
+    }
+    expect(nomes).toEqual(["Geral", "Crescimento", "Mapa", "Jornadas", "Usuários"]);
+    await expect(p.locator("#topMenu")).toBeVisible();
+    await p.click("#topMenu");
+    await expect(p.locator(".menu-item")).toHaveCount(2);
+    await p.click("[data-ir=notificacoes]");
+    await expect(p.locator("#appTitle")).toHaveText("Notificações");
+    await expect(p.locator(".notif-kpis .kpi")).toHaveCount(4);
+    await expect(p.locator(".notif-contador")).toContainText("de 4 envios");
+    expect(p.erros).toEqual([]);
+});
+
+test("nova notificação: contadores, limite de 45/120 e envio entra no histórico", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    await p.evaluate(() => window.appShell.go("notificacoes"));
+    await expect(p.locator(".notif-novo:visible")).toBeVisible();
+    await p.click(".notif-novo:visible");
+    await expect(p.locator("#notifTitulo")).toHaveAttribute("maxlength", "45");
+    await expect(p.locator("#notifTexto")).toHaveAttribute("maxlength", "120");
+    await expect(p.locator("#notifEnviar")).toBeDisabled();
+    await p.fill("#notifTitulo", "Feriado com sol");
+    await p.fill("#notifTexto", "Fique ao vivo hoje.");
+    await expect(p.locator("#notifTituloCont")).toHaveText("15/45");
+    await expect(p.locator("#notifPreviaT")).toHaveText("Feriado com sol");
+    await p.click("#notifPublico [data-p=vendor]");
+    await expect(p.locator("#notifAlcance")).toContainText("268");
+    await p.click("#notifEnviar");
+    await p.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect(p.locator(".notif-lista")).toContainText("Feriado com sol");
+    await expect(p.locator(".notif-contador")).toContainText("Hoje: 2 de 4");
+    expect(p.erros).toEqual([]);
+});

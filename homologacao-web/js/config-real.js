@@ -3,5 +3,6 @@ window.TCRealConfig = Object.freeze({
   supabaseUrl: 'https://tachegando-demo.invalid',
   publishableKey: 'demo-local-fixture',
   confirmationUrl: '/cadastro/?modo=entrar',
-  recoveryUrl: '/recuperar/'
+  recoveryUrl: '/recuperar/',
+  vapidPublicKey: 'BFzLuTIc6cPLsXHKufHXxDEsD9kNQoiJqD0jTYRmXjDMtUNMA2cFc6MQj6RFUTVws9TUj8xOiruFSJ58BpIMKA8'
 });

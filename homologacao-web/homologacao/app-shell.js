@@ -30,12 +30,12 @@
             label: "Super Admin",
             home: "inicio",
             // Celular: as mesmas cinco telas do computador, com nomes curtos; o Perfil abre pelo avatar do topo.
-            tabs: [["inicio", "Geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso", "i-atividade"], ["rede", "Mapa", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"]],
-            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"]],   // Perfil abre como janela pelo avatar
-            titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", jornadas: "Jornadas", usuarios: "Usuários", perfil: "Perfil" },
+            tabs: [["inicio", "Geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["rede", "Mapa", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"]],   // "Uso da rede" e "Notificações" abrem pelo menu do topo (TCNotif)
+            deskTabs: [["inicio", "Visão geral", "i-grafico"], ["crescimento", "Crescimento", "i-tendencia"], ["uso", "Uso da rede", "i-atividade"], ["rede", "Mapa e categorias", "i-mapa"], ["jornadas", "Jornadas", "i-rota"], ["usuarios", "Usuários", "i-usuarios"], ["notificacoes", "Notificações", "i-sino"]],   // Perfil abre como janela pelo avatar
+            titles: { inicio: "Visão geral", crescimento: "Crescimento", uso: "Uso da rede", rede: "Mapa e categorias", jornadas: "Jornadas", usuarios: "Usuários", notificacoes: "Notificações", perfil: "Perfil" },
             subs: {
                 inicio: "A rede agora e o resumo do período.", crescimento: "Quem está entrando e se chega a usar.", uso: "Quanto a rede é usada, todo dia.",
-                rede: "Onde, em quê e com quem a rede circula.", jornadas: "Acompanhe os marcos de cada perfil, do cadastro ao recebimento.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", perfil: "Sua conta e preferências.",
+                rede: "Onde, em quê e com quem a rede circula.", jornadas: "Acompanhe os marcos de cada perfil, do cadastro ao recebimento.", usuarios: "Contas, acessos e a fila da Rede de Apoio.", notificacoes: "Quem recebe push e o que os admins enviaram.", perfil: "Sua conta e preferências.",
             },
             parents: {},
         },

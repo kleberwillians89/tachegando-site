@@ -24,6 +24,7 @@
     let stopAvisos;
     let stopAssinatura;
     let stopVendorPix;
+    let stopPush;
     let stopCredentials;
     let motionAvailable = true;
     let markersRequest = 0;
@@ -274,6 +275,9 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         motionAvailable = true;
         stopCredentials = window.TCCredenciais.start(accountClient, session.user);
+        const pushCtx = { client: accountClient, user: session.user, kind: details.role === "admin" ? "admin" : details.role, tipo: details.role === "admin" ? "admin" : details.role };
+        stopPush = window.TCPush?.conectar(pushCtx);
+        window.TCPush?.oferecerNoIcone(pushCtx);
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
@@ -303,7 +307,8 @@
             const adminUi = window.tachegandoAdminUi.connect(session, backend?.admin);
             const apoioOff = window.TCApoio?.admin(accountClient);
             const painelOff = window.TCPainel?.connect(session, backend?.admin);
-            disconnectAdmin = () => { apoioOff?.(); painelOff?.(); return adminUi?.(); };
+            const notifOff = window.TCNotif?.connect(session, backend?.admin?.push, { nome: details.name, email: session.user.email });
+            disconnectAdmin = () => { apoioOff?.(); painelOff?.(); notifOff?.(); return adminUi?.(); };
             return;
         }
         applyIdentity();
@@ -958,6 +963,8 @@
         stopAssinatura?.();
         stopAssinatura = undefined;
         stopVendorPix?.();
+        stopPush?.();
+        stopPush = undefined;
         stopVendorPix = undefined;
         stopCredentials?.();
         stopCredentials = undefined;

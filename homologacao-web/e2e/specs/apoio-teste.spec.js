@@ -49,6 +49,8 @@ test("cadastro de teste preenchido: vendedor passa pelas etapas só continuando 
     await expect(p.locator(".onb-sobre")).toHaveText("Passo 4 de 4");
     await expect(p.locator("input[value=\"Bolo de fubá\"]")).toBeVisible();
     await p.click("#onbContinuar");
+    await expect(p.locator(".push-tela")).toBeVisible(); // último passo: ativar notificações
+    await p.click("#pushSec");
     await expect(p.locator("#tabbar")).toBeVisible();
 });
 
@@ -61,7 +63,8 @@ test("cadastro de teste preenchido: Rede de Apoio chega na revisão e vai para '
     await p.getByRole("button", { name: /Continuar para o cadastro/ }).click();
     await expect(p.locator("#onbNome")).toHaveValue("Ana Lima");
     for (let i = 0; i < 8 && !(await p.locator("#apoioStatus").isVisible()); i++) {
-        await p.click("#onbContinuar");
+        if (await p.locator(".push-tela").count()) await p.click("#pushSec");
+        else await p.click("#onbContinuar");
         await p.waitForTimeout(400);
     }
     await expect(p.getByRole("heading", { name: "Sua empresa está em verificação" })).toBeVisible();
