@@ -35,7 +35,7 @@ test("entrar: senha errada avisa, senha certa leva à escolha do perfil", async 
     expect(p.erros).toEqual([]);
 });
 
-test("criar conta: pede os termos, valida a senha e mostra 'Confira seu e-mail'", async ({ context }) => {
+test("criar conta: pede os termos, valida a senha e mostra a tela do código", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await p.click("#acessoTroca");
     await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
@@ -50,7 +50,7 @@ test("criar conta: pede os termos, valida a senha e mostra 'Confira seu e-mail'"
     await expect(p.locator("#acessoMsg")).toContainText("aceite os Termos");
     await p.check("#acessoTermos");
     await p.click("#acessoEnviar");
-    await expect(p.getByRole("heading", { name: "Confira seu e-mail" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Digite o código" })).toBeVisible();
     await expect(p.locator("#confirmeEmail")).toHaveText("maria@exemplo.com");
     await expect(p.locator("#confirmeReenviar")).toBeDisabled(); // espera 60 s antes de reenviar
     const chamada = (await p.chamadas()).find(x => x.name === "signUp");
@@ -59,17 +59,84 @@ test("criar conta: pede os termos, valida a senha e mostra 'Confira seu e-mail'"
     expect(chamada.args.options.data.role).toBeUndefined(); // quem escolhe o perfil é a pessoa, dentro do app
     await p.click("#confirmeVoltar");
     await expect(p.locator("#acessoTitulo")).toHaveText("Crie sua conta");
+    await expect(p.locator("#acessoSenha")).toHaveValue("");
     expect(p.erros).toEqual([]);
 });
 
-test("esqueci a senha pede o e-mail primeiro e depois envia o link", async ({ context }) => {
+test("esqueci a senha: pede o e-mail, manda o código e troca a senha dentro do app", async ({ context }) => {
     const p = await abrirReal(context, semSessao(), "#acessoForm");
     await p.click("#acessoEsqueci");
     await expect(p.locator("#acessoMsg")).toContainText("Escreva seu e-mail");
     await p.fill("#acessoEmail", "maria@exemplo.com");
     await p.click("#acessoEsqueci");
-    await expect(p.locator("#acessoMsg")).toContainText("enviamos um link");
+    await expect(p.getByRole("heading", { name: "Crie uma senha nova" })).toBeVisible();
+    await expect(p.locator("#confirmeJaConfirmei")).toBeHidden();
     expect((await p.chamadas()).some(x => x.name === "resetPasswordForEmail")).toBe(true);
+    await p.fill("#confirmeCodigo", "123456");
+    await p.fill("#confirmeSenha", "curta");
+    await p.click("#confirmeEnviar");
+    await expect(p.locator("#confirmeMsg")).toContainText("pelo menos 8 caracteres");
+    await p.fill("#confirmeSenha", "senha-nova-123");
+    await p.click("#confirmeEnviar");
+    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    const chamadas = await p.chamadas();
+    expect(chamadas.find(x => x.name === "verifyOtp").args).toMatchObject({ email: "maria@exemplo.com", token: "123456", type: "recovery" });
+    expect(chamadas.find(x => x.name === "updateUser").args.temSenha).toBe(true);
+    expect(p.erros).toEqual([]);
+});
+
+async function criarConta(p) {
+    await p.click("#acessoTroca");
+    await p.fill("#acessoEmail", "maria@exemplo.com");
+    await p.fill("#acessoSenha", "senha-longa-123");
+    await p.check("#acessoTermos");
+    await p.click("#acessoEnviar");
+    await expect(p.getByRole("heading", { name: "Digite o código" })).toBeVisible();
+}
+
+test("código: errado e vencido avisam; os 6 números certos confirmam sozinhos e levam à escolha do perfil", async ({ context }) => {
+    const p = await abrirReal(context, semSessao({ naoConfirmado: true }), "#acessoForm");
+    await criarConta(p);
+    await p.click("#confirmeEnviar");
+    await expect(p.locator("#confirmeMsg")).toHaveText("Digite os 6 números do código.");
+    await p.fill("#confirmeCodigo", "000000");
+    await expect(p.locator("#confirmeMsg")).toHaveText("Código errado. Confira e tente de novo.");
+    await p.fill("#confirmeCodigo", "999999");
+    await expect(p.locator("#confirmeMsg")).toContainText("venceu");
+    // colar com espaço e traço: o app limpa e confirma sozinho
+    await p.fill("#confirmeCodigo", "123-456");
+    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible();
+    await expect(p.locator("#login")).toBeHidden();
+    const ultima = (await p.chamadas()).filter(x => x.name === "verifyOtp").pop();
+    expect(ultima.args).toMatchObject({ email: "maria@exemplo.com", token: "123456", type: "signup" });
+    expect(p.erros).toEqual([]);
+});
+
+test("entrar com conta não confirmada manda um código novo e abre a tela do código", async ({ context }) => {
+    const p = await abrirReal(context, semSessao({ naoConfirmado: true }), "#acessoForm");
+    await p.fill("#acessoEmail", "maria@exemplo.com");
+    await p.fill("#acessoSenha", "senha-longa-123");
+    await p.click("#acessoEnviar");
+    await expect(p.getByRole("heading", { name: "Digite o código" })).toBeVisible();
+    await expect(p.locator("#confirmeMsg")).toContainText("Mandamos um código novo");
+    expect((await p.chamadas()).find(x => x.name === "resend").args).toMatchObject({ type: "signup", email: "maria@exemplo.com" });
+    expect(p.erros).toEqual([]);
+});
+
+test("confirmou pelo link em outro lugar: o app entra sozinho ao voltar para a frente, ou pelo botão", async ({ context }) => {
+    const p = await abrirReal(context, semSessao({ naoConfirmado: true }), "#acessoForm");
+    await criarConta(p);
+    // ainda não confirmado: o botão avisa e a tela continua
+    await p.click("#confirmeJaConfirmei");
+    await expect(p.locator("#confirmeMsg")).toContainText("Ainda não aparece como confirmado");
+    // confirmou no navegador: ao voltar para o app, entra sozinho
+    await p.evaluate(() => { window.__falso.naoConfirmado = false; });
+    await p.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(p.getByRole("heading", { name: /Como você vai usar o Tá Chegando/ })).toBeVisible({ timeout: 12_000 });
+    expect(p.erros).toEqual([]);
 });
 
 test("comprar: nome, localização e direto para o mapa", async ({ context }) => {

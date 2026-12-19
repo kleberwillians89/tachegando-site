@@ -132,14 +132,26 @@
         <p class="acesso-troca"><span id="acessoTrocaTx">Ainda não tem conta?</span> <button type="button" class="link-btn forte" id="acessoTroca">Criar conta</button></p>
       </div>
 
-      <div class="acesso acesso-confirme" id="acessoConfirme" hidden>
+      <div class="acesso acesso-confirme" id="acessoConfirme" data-tipo="signup" hidden>
         <span class="confirme-ico" aria-hidden="true"><svg><use href="#i-email"/></svg></span>
-        <h2>Confira seu e-mail</h2>
-        <p>Enviamos um link para <b id="confirmeEmail"></b>. Toque nele para ativar sua conta e voltar para o app.</p>
-        <p class="acesso-nota">Não achou? Olhe também no spam. Se você já tem conta, é só entrar.</p>
-        <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
-        <button type="button" class="btn claro cheio" id="confirmeReenviar">Reenviar e-mail</button>
+        <h2 id="confirmeTitulo">Digite o código</h2>
+        <p id="confirmeTexto">Mandamos um código de 6 números para <b id="confirmeEmail"></b>.</p>
+        <form class="confirme-form" id="confirmeForm" novalidate>
+          <label class="sr" for="confirmeCodigo">Código que chegou no e-mail</label>
+          <input id="confirmeCodigo" class="confirme-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="000000" spellcheck="false">
+          <div class="confirme-senha" id="confirmeSenhaNova" hidden>
+            <label class="campo" for="confirmeSenha"><span>Senha nova</span>
+              <span class="senha-campo"><input id="confirmeSenha" type="password" autocomplete="new-password" maxlength="128" placeholder="Crie uma senha"><button type="button" class="senha-olho" id="confirmeOlho" aria-label="Mostrar senha" aria-pressed="false"><svg><use href="#i-olho"/></svg></button></span>
+              <small>Use pelo menos 8 caracteres.</small>
+            </label>
+          </div>
+          <p id="confirmeMsg" class="acesso-msg" role="status" aria-live="polite" hidden></p>
+          <button type="submit" class="btn brand cheio" id="confirmeEnviar">Confirmar</button>
+        </form>
+        <p class="acesso-nota">Não achou? Olhe também no spam.</p>
+        <button type="button" class="btn claro cheio" id="confirmeReenviar">Reenviar código</button>
         <button type="button" class="link-btn forte" id="confirmeVoltar">Usar outro e-mail</button>
+        <button type="button" class="link-btn" id="confirmeJaConfirmei">Já confirmei pelo link</button>
       </div>
 
       <div class="teste-bloco" id="testeBloco" hidden>

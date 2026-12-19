@@ -334,3 +334,17 @@ body[data-demo-access="enabled"] #acessoConta, body[data-demo-access="enabled"] 
 #apoioDados { display: grid; gap: var(--s-3); }
 #apoioDados[hidden] { display: none; }
 .onb-nota-centro { text-align: center; }
+
+/* ---------- código do e-mail ---------- */
+.confirme-form { display: grid; gap: var(--s-3); width: 100%; text-align: left; }
+.confirme-codigo {
+  width: 100%; box-sizing: border-box; padding: var(--s-4) var(--s-3); border: 0; border-radius: var(--r-card);
+  background: var(--c-surface); color: var(--c-ink); box-shadow: inset 0 0 0 1.5px var(--c-border);
+  font: var(--t-title-1); font-variant-numeric: tabular-nums; letter-spacing: 0.4em; text-indent: 0.4em; text-align: center;
+}
+.confirme-codigo::placeholder { color: var(--c-border); }
+.confirme-codigo:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--c-brand); }
+.confirme-senha { display: grid; }
+.confirme-senha[hidden] { display: none; }
+.acesso-confirme .confirme-form > .btn { width: 100%; }
+@media (forced-colors: active) { .confirme-codigo { border: 1px solid CanvasText; } }

@@ -1,6 +1,6 @@
 /* Tá Chegando · entrar e criar conta dentro do app.
  * Cuida da tela #login: e-mail e senha, criar conta, Google, esqueci a senha, reenviar o e-mail e o retorno
- * dos links (confirmação de e-mail e Google). Depois de entrar, avisa o app com o evento "tc:sessao".
+ * dos links (Google e links antigos de confirmação). A conta é confirmada por código digitado no app. Depois de entrar, avisa o app com o evento "tc:sessao".
  * O cliente do Supabase é um só (TCEntrar.client) e é o mesmo que o app usa para o resto. */
 (() => {
     const el = id => document.getElementById(id);
@@ -18,6 +18,10 @@
     let modo = "entrar";
     let cooldown = 0;
     let cooldownTimer;
+    // Conta esperando o código do e-mail. A senha fica só na memória, enquanto a tela do código está aberta,
+    // para entrar sozinho se a pessoa confirmar pelo link (no navegador, no computador…).
+    let pendente = null; // { email, senha, tipo: "signup" | "recovery" }
+    let tentativaEm = 0;
 
     function getClient() {
         if (client) return client;
@@ -38,7 +42,10 @@
     }
     function legivel(error) {
         const m = String(error?.message || "").toLowerCase();
-        if (m.includes("email not confirmed")) return "Falta confirmar seu e-mail. Toque no link que enviamos.";
+        if (error?.code === "otp_invalid") return "Código errado. Confira e tente de novo.";
+        // O Supabase usa a mesma mensagem para código vencido e código errado.
+        if (error?.code === "otp_expired" || m.includes("token has expired") || (m.includes("invalid") && (m.includes("token") || m.includes("otp")))) return "Esse código venceu ou não confere. Confira ou toque em Reenviar código.";
+        if (m.includes("email not confirmed")) return "Falta confirmar seu e-mail com o código que enviamos.";
         if (m.includes("invalid login credentials")) return "E-mail ou senha não conferem.";
         if (m.includes("rate limit") || m.includes("too many") || error?.status === 429) return "Muitas tentativas. Espere um pouco e tente de novo.";
         if (m.includes("password") && (m.includes("weak") || m.includes("least"))) return "Essa senha é fraca. Use pelo menos 8 caracteres, com letras e números.";
@@ -47,7 +54,7 @@
     }
     function ocupado(flag) {
         busy = flag;
-        for (const id of ["acessoEnviar", "acessoEsqueci", "acessoTroca"]) { if (el(id)) el(id).disabled = flag; }
+        for (const id of ["acessoEnviar", "acessoEsqueci", "acessoTroca", "confirmeEnviar", "confirmeJaConfirmei"]) { if (el(id)) el(id).disabled = flag; }
         el("acessoEnviar")?.setAttribute("aria-busy", String(flag));
     }
 
@@ -68,17 +75,44 @@
         el("acessoTroca").textContent = criar ? "Entrar" : "Criar conta";
         msg("");
     }
-    function mostrarConfirme(email) {
+    // Tela do código: "signup" confirma a conta; "recovery" cria uma senha nova. Tudo dentro do app.
+    function mostrarConfirme(email, tipo = "signup", senha = null) {
+        pendente = { email, senha: tipo === "signup" ? senha : null, tipo };
+        tentativaEm = 0;
+        const recuperar = tipo === "recovery";
         el("acessoConta").hidden = true;
         el("acessoConfirme").hidden = false;
-        el("confirmeEmail").textContent = email;
+        el("acessoConfirme").dataset.tipo = tipo;
+        el("confirmeTitulo").textContent = recuperar ? "Crie uma senha nova" : "Digite o código";
+        const negrito = document.createElement("b");
+        negrito.id = "confirmeEmail";
+        negrito.textContent = email;
+        el("confirmeTexto").replaceChildren(
+            recuperar ? "Se esse e-mail tiver conta, mandamos um código para " : "Mandamos um código de 6 números para ",
+            negrito,
+            recuperar ? ". Digite o código e a senha nova." : ". Digite aqui para ativar sua conta.");
+        el("confirmeCodigo").value = "";
+        el("confirmeSenha").value = "";
+        el("confirmeSenha").type = "password";
+        pintarOlho("confirmeSenha", "confirmeOlho");
+        el("confirmeSenhaNova").hidden = !recuperar;
+        el("confirmeEnviar").textContent = recuperar ? "Salvar e entrar" : "Confirmar";
+        el("confirmeJaConfirmei").hidden = recuperar || !senha;
         msg("", false, "confirmeMsg");
         esfriar(60);
+        el("confirmeCodigo").focus({ preventScroll: true });
     }
-    function voltarDoConfirme() {
+    function sairDoConfirme() {
+        pendente = null;
+        el("confirmeCodigo").value = "";
+        el("confirmeSenha").value = "";
         el("acessoConfirme").hidden = true;
         el("acessoConta").hidden = false;
-        mostrarModo("criar");
+    }
+    function voltarDoConfirme() {
+        const tipo = pendente?.tipo;
+        sairDoConfirme();
+        mostrarModo(tipo === "recovery" ? "entrar" : "criar");
         el("acessoEmail").focus();
     }
     function esfriar(segundos) {
@@ -87,24 +121,23 @@
         const botao = el("confirmeReenviar");
         const pintar = () => {
             botao.disabled = cooldown > 0;
-            botao.textContent = cooldown > 0 ? "Reenviar e-mail (" + cooldown + " s)" : "Reenviar e-mail";
+            botao.textContent = cooldown > 0 ? "Reenviar código (" + cooldown + " s)" : "Reenviar código";
         };
         pintar();
         cooldownTimer = setInterval(() => { cooldown -= 1; pintar(); if (cooldown <= 0) clearInterval(cooldownTimer); }, 1000);
     }
     // Volta a tela de entrada ao estado inicial (depois de sair da conta).
     function reiniciar() {
-        el("acessoConfirme").hidden = true;
-        el("acessoConta").hidden = false;
+        sairDoConfirme();
         el("acessoSenha").value = "";
         el("acessoSenha").type = "password";
         pintarOlho();
         mostrarModo("entrar");
     }
 
-    function pintarOlho() {
-        const visivel = el("acessoSenha").type === "text";
-        const botao = el("acessoOlho");
+    function pintarOlho(campoId = "acessoSenha", botaoId = "acessoOlho") {
+        const visivel = el(campoId).type === "text";
+        const botao = el(botaoId);
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
         use.setAttribute("href", visivel ? "#i-olho-off" : "#i-olho");
@@ -137,6 +170,14 @@
                 msg("");
                 avisarSessao();
             } catch (error) {
+                if (String(error?.message || "").toLowerCase().includes("email not confirmed")) {
+                    el("acessoSenha").value = "";
+                    msg("");
+                    const { error: falha } = await c.auth.resend({ type: "signup", email, options: { emailRedirectTo: APP_URL } });
+                    mostrarConfirme(email, "signup", senha);
+                    msg(falha ? legivel(falha) : "Sua conta ainda não foi confirmada. Mandamos um código novo.", !!falha, "confirmeMsg");
+                    return;
+                }
                 msg(legivel(error), true);
             } finally {
                 ocupado(false);
@@ -158,7 +199,7 @@
             el("acessoSenha").value = "";
             msg("");
             if (data?.session) avisarSessao(); // confirmação por e-mail desligada no projeto: já entra
-            else mostrarConfirme(email);
+            else mostrarConfirme(email, "signup", senha);
         } catch (error) {
             msg(legivel(error), true);
         } finally {
@@ -176,7 +217,8 @@
         try {
             const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: config.recoveryUrl });
             if (error) throw error;
-            msg("Se esse e-mail tiver conta, enviamos um link para criar uma senha nova.");
+            msg("");
+            mostrarConfirme(email, "recovery");
         } catch (error) {
             msg(legivel(error), true);
         } finally {
@@ -186,14 +228,73 @@
 
     async function reenviar() {
         const c = getClient();
-        if (!c || cooldown > 0) return;
+        if (!c || cooldown > 0 || !pendente) return;
         try {
-            const { error } = await c.auth.resend({ type: "signup", email: el("confirmeEmail").textContent, options: { emailRedirectTo: APP_URL } });
+            const { error } = pendente.tipo === "recovery"
+                ? await c.auth.resetPasswordForEmail(pendente.email, { redirectTo: config.recoveryUrl })
+                : await c.auth.resend({ type: "signup", email: pendente.email, options: { emailRedirectTo: APP_URL } });
             if (error) throw error;
-            msg("Pronto, mandamos outro e-mail.", false, "confirmeMsg");
+            msg("Pronto, mandamos outro código.", false, "confirmeMsg");
+            el("confirmeCodigo").value = "";
             esfriar(60);
         } catch (error) {
             msg(legivel(error), true, "confirmeMsg");
+        }
+    }
+
+    // ---------- código do e-mail ----------
+    const soDigitos = valor => String(valor || "").replace(/\D/g, "");
+    async function confirmarCodigo(event) {
+        event?.preventDefault();
+        if (busy || !pendente) return;
+        const c = getClient();
+        if (!c) { msg("O login não está disponível agora. Recarregue a página.", true, "confirmeMsg"); return; }
+        const token = soDigitos(el("confirmeCodigo").value);
+        if (token.length < 6) { msg("Digite os 6 números do código.", true, "confirmeMsg"); el("confirmeCodigo").focus(); return; }
+        const recuperar = pendente.tipo === "recovery";
+        const senhaNova = el("confirmeSenha").value;
+        if (recuperar && senhaNova.length < 8) { msg("A senha nova precisa ter pelo menos 8 caracteres.", true, "confirmeMsg"); el("confirmeSenha").focus(); return; }
+        if (recuperar && senhaNova.length > 128) { msg("A senha pode ter até 128 caracteres.", true, "confirmeMsg"); return; }
+        ocupado(true);
+        msg("Conferindo…", false, "confirmeMsg");
+        try {
+            const { error } = await c.auth.verifyOtp({ email: pendente.email, token, type: recuperar ? "recovery" : "signup" });
+            if (error) throw error;
+            if (recuperar) {
+                const { error: falha } = await c.auth.updateUser({ password: senhaNova });
+                if (falha) throw falha;
+            }
+            sairDoConfirme();
+            msg("");
+            avisarSessao();
+        } catch (error) {
+            msg(legivel(error), true, "confirmeMsg");
+            el("confirmeCodigo").select();
+        } finally {
+            ocupado(false);
+        }
+    }
+    // Confirmou pelo link em outro lugar (navegador, computador): entra com o e-mail e a senha que ficaram na memória.
+    async function tentarEntrarPendente(manual) {
+        if (busy || !pendente?.senha || pendente.tipo !== "signup") return;
+        if (!manual) {
+            if (Date.now() - tentativaEm < 10000) return; // sem insistir: o login tem limite de tentativas
+            tentativaEm = Date.now();
+        }
+        const c = getClient();
+        if (!c) return;
+        if (manual) { ocupado(true); msg("Conferindo…", false, "confirmeMsg"); }
+        try {
+            const { error } = await c.auth.signInWithPassword({ email: pendente.email, password: pendente.senha });
+            if (error) throw error;
+            sairDoConfirme();
+            avisarSessao();
+        } catch (error) {
+            if (!manual) return;
+            const naoConfirmado = String(error?.message || "").toLowerCase().includes("email not confirmed");
+            msg(naoConfirmado ? "Ainda não aparece como confirmado. Digite o código ou toque no link do e-mail." : legivel(error), true, "confirmeMsg");
+        } finally {
+            if (manual) ocupado(false);
         }
     }
 
@@ -278,11 +379,30 @@
     el("acessoEsqueci").addEventListener("click", esqueci);
     el("acessoGoogle").addEventListener("click", entrarComGoogle);
     el("confirmeReenviar").addEventListener("click", reenviar);
+    el("confirmeForm").addEventListener("submit", confirmarCodigo);
+    el("confirmeCodigo").addEventListener("input", () => {
+        const campo = el("confirmeCodigo");
+        const limpo = soDigitos(campo.value).slice(0, 10);
+        if (campo.value !== limpo) campo.value = limpo;
+        // Conta nova: com os 6 números, confirma sozinho. Senha nova: espera a pessoa escrever a senha.
+        if (limpo.length === 6 && pendente?.tipo === "signup") el("confirmeForm").requestSubmit();
+    });
+    el("confirmeJaConfirmei").addEventListener("click", () => tentarEntrarPendente(true));
+    el("confirmeOlho").addEventListener("click", () => {
+        const campo = el("confirmeSenha");
+        campo.type = campo.type === "password" ? "text" : "password";
+        pintarOlho("confirmeSenha", "confirmeOlho");
+        campo.focus({ preventScroll: true });
+    });
+    // Voltou para o app (depois de abrir o e-mail): se a conta já foi confirmada pelo link, entra sozinho.
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && !el("acessoConfirme").hidden) tentarEntrarPendente(false);
+    });
     el("confirmeVoltar").addEventListener("click", voltarDoConfirme);
     el("acessoOlho").addEventListener("click", () => {
         const campo = el("acessoSenha");
         campo.type = campo.type === "password" ? "text" : "password";
-        pintarOlho();
+        pintarOlho("acessoSenha", "acessoOlho");
         campo.focus({ preventScroll: true });
     });
     pintarOlho();

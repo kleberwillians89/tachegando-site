@@ -113,12 +113,22 @@ module.exports = function instalar() {
             signInWithPassword: async args => {
                 log.push({ name: "signInWithPassword", args: { email: args.email } });
                 if (args.password === "errada") return { data: {}, error: { message: "Invalid login credentials", status: 400 } };
+                if (estado.naoConfirmado) return { data: {}, error: { message: "Email not confirmed", status: 400, code: "email_not_confirmed" } };
                 estado.semSessao = false; estado.me.email = args.email;
                 return { data: { user: { id: estado.me.id } }, error: null };
             },
             signUp: async args => { log.push({ name: "signUp", args: JSON.parse(JSON.stringify(args)) }); return { data: { user: { id: "u-novo" }, session: null }, error: null }; },
             resend: async args => { log.push({ name: "resend", args: JSON.parse(JSON.stringify(args)) }); return { error: null }; },
             resetPasswordForEmail: async (email, opcoes) => { log.push({ name: "resetPasswordForEmail", args: { email, opcoes } }); return { error: null }; },
+            // Código do e-mail: 123456 confere; 000000 está errado; 999999 venceu.
+            verifyOtp: async args => {
+                log.push({ name: "verifyOtp", args: JSON.parse(JSON.stringify(args)) });
+                if (args.token === "000000") return { data: {}, error: { message: "Token has expired or is invalid", status: 403, code: "otp_invalid" } };
+                if (args.token === "999999") return { data: {}, error: { message: "Token has expired or is invalid", status: 403, code: "otp_expired" } };
+                estado.semSessao = false; estado.naoConfirmado = false; estado.me.email = args.email;
+                return { data: { session: { access_token: "x" }, user: { id: estado.me.id } }, error: null };
+            },
+            updateUser: async args => { log.push({ name: "updateUser", args: { temSenha: !!args.password } }); return { data: {}, error: null }; },
             setSession: async () => ({ error: null }),
             signOut: async () => { estado.semSessao = true; return { error: null }; },
         },
