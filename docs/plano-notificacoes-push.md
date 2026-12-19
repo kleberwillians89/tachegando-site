@@ -1,0 +1,212 @@
+# Plano: notificações push do Tá Chegando
+
+Status: **proposta para aprovação do dono** (19/12/2026). Nada aqui foi aplicado no banco nem publicado.
+
+## 1. Ponto de partida (o que já existe)
+
+- **Sino de avisos dentro do app** (`app-avisos.js`) lendo `private.tc_web_notices` pela função `tc_web_notices()`.
+- **Gatilhos que já criam avisos** (migração `20261208120000_tc_web_inbox_avisos.sql` e `20261210000000_cadastro_no_app.sql`), todos passando por `private.tc_web_notify(...)`:
+  - novo chamado do cliente → vendedor;
+  - mensagem do cliente → vendedor (agrupada por conversa);
+  - vendedor respondeu / "está a caminho" → cliente;
+  - novo vendedor cadastrado → Super Admins;
+  - empresa da Rede de Apoio pediu entrada ou mudou dados → Super Admins;
+  - acesso suspenso / reativado → o próprio usuário.
+- **Marcos de jornada** (`tc_journey_milestones`: `signup_started`, `catalog`, `nearby`), **pedidos** (`tc_journey_requests`: pedido, combinado, recebido) e **eventos** (`tc_web_events`: `live_start`, `onboarding_done`, `pwa_install`...). São exatamente os dados de que as notificações de ciclo de vida precisam.
+- **PWA** com `sw.js` (hoje só instala e mostra a tela offline) e `instalar-app.js`.
+
+**Princípio do plano:** o push é só um novo jeito de entregar o aviso que já nasce no sino.
+Todo push também aparece no sino; nem todo aviso do sino vira push (depende do tipo e das preferências).
+Assim, quem não aceitou push continua vendo tudo dentro do app.
+
+## 2. Como funciona (arquitetura)
+
+```
+evento no app ─► gatilho no banco ─► tc_web_notify() ─► aviso no sino (tc_web_notices)
+                                                   └─► fila de push (tc_web_push_deliveries)
+cron de hora em hora ─► tc_web_lifecycle_scan() ─► tc_web_notify()  (ciclo de vida)
+admin envia ─► app_admin_push_send() ─► um aviso por destinatário + fila
+fila ─► Edge Function "push-enviar" (Web Push + VAPID) ─► navegador / celular ─► sw.js mostra
+toque na notificação ─► sw.js abre /app/?go=<tela> e marca "aberta"
+```
+
+- **Tecnologia:** Web Push padrão (VAPID), sem Firebase nem app nativo. Funciona no Android (Chrome, mesmo sem instalar), computador (Chrome, Edge, Firefox, Safari) e **iPhone só com o app instalado na tela de início (iOS 16.4+)**. No iPhone sem instalar, o app mostra "Instale o Tá Chegando para receber avisos" usando o `instalar-app.js` que já existe.
+- **Envio:** Edge Function `supabase/functions/push-enviar` (Deno). É chamada pelo banco via `pg_net` logo depois de enfileirar e, de minuto em minuto, por `pg_cron` para tentar de novo o que falhou. Endereços que respondem 404/410 (inscrição morta) são apagados.
+- **Chaves:** par VAPID novo; a chave privada fica só nos segredos da Edge Function; a pública vai na configuração do app.
+- **Agrupamento no aparelho:** cada push leva `tag` = conversa/pedido. Várias mensagens da mesma conversa substituem a notificação anterior em vez de empilhar (igual ao sino, que já agrupa).
+
+### 2.1 Banco (migrações novas, só aplicadas com o seu ok)
+
+| Migração | Conteúdo |
+|---|---|
+| `…_push_base.sql` | `private.tc_web_push_subs` (usuário, endpoint, chaves, plataforma, criada em, último envio ok, falhas). `private.tc_web_push_prefs` (categorias ligadas/desligadas, mostrar texto da mensagem na tela bloqueada). `private.tc_web_push_deliveries` (aviso, inscrição, status: na fila / enviado / falhou / aberto, horários, erro). Funções `app_push_subscribe`, `app_push_unsubscribe`, `app_push_prefs`, `app_push_opened`. Gatilho em `tc_web_notices` que enfileira conforme tipo, preferências e horário silencioso. Novos eventos em `app_track`: `push_on`, `push_off`, `push_denied`, `push_open`. |
+| `…_push_transacionais.sql` | Novos gatilhos da seção 3.1 marcados como "novo". |
+| `…_push_ciclo_vida.sql` | `private.tc_web_lifecycle_sent` (usuário, regra, quando: evita repetir), `private.tc_web_lifecycle_scan()` e o agendamento no `pg_cron`. Regras ligadas/desligadas em `tc_web_config` (chave `push_rules`). |
+| `…_push_admin.sql` | `private.tc_web_broadcasts` (autor, título, texto, público, destino, alcance, criado em) e as funções `app_admin_push_send`, `app_admin_push_overview`, `app_admin_push_history` (só Super Admin). |
+
+Antes de tudo: conferir se `pg_net` e `pg_cron` estão ligados no projeto `vhnkezwjknwpddqhlnfk` (consulta só de leitura).
+
+### 2.2 App
+
+- **`app-push.js` (novo):** detecta suporte, pede permissão **no momento certo** (abaixo), inscreve, salva no servidor e renova a inscrição quando o navegador troca.
+- **`sw.js`:** eventos `push` (mostra a notificação com ícone, selo e `tag`), `notificationclick` (abre ou foca o app na tela certa e registra "aberta") e `pushsubscriptionchange`.
+- **Perfil → "Notificações":** interruptor geral + categorias (Chamados e mensagens · Pedidos · Dicas para vender mais · Novidades do Tá Chegando · Conta e segurança, que não desliga) + "mostrar o texto das mensagens na tela bloqueada".
+- **Quando pedir permissão (nunca no primeiro acesso):** primeiro uma explicação do próprio app ("Quer saber na hora quando um cliente te chamar?") e só no "Quero" o pedido do navegador. Momentos:
+  - vendedor: ao concluir o cadastro e ao ficar ao vivo pela 1ª vez;
+  - cliente: ao fazer o 1º chamado ("avisamos quando ele estiver a caminho");
+  - Rede de Apoio: ao enviar o cadastro ("avisamos quando for aprovado");
+  - Super Admin: no primeiro acesso ao painel.
+  - Se recusar, o app não pergunta de novo por 14 dias e mostra o caminho em Perfil → Notificações.
+- **Perfis de teste (`/homologacao`):** tudo simulado no navegador (mesmo padrão do `mock` da assinatura): botão "Ver notificação de exemplo" no Perfil e envio do admin gravado só no navegador.
+
+## 3. Todos os cenários de notificação
+
+Legenda de tom (igual ao sino): 🟢 boa notícia · 🟡 precisa de você · 🔴 urgente/problema · 🔵 informação.
+"Existe" = o aviso já nasce no sino hoje; o plano só passa a entregar por push.
+
+### 3.1 Quando alguém faz algo e isso chega para outra pessoa (transacionais)
+
+Sempre enviados na hora, inclusive no horário silencioso (exceto onde indicado), porque a pessoa está esperando.
+
+**Vendedor recebe**
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| V1 | Cliente faz um chamado | "Novo chamado de Ana" · "Pediu para você passar." | 🟡 | Chamados | Existe |
+| V2 | Cliente manda mensagem | "Ana enviou uma mensagem" · texto | 🔵 | Chamados | Existe (agrupa por conversa) |
+| V3 | Chamado sem resposta há 5 min, vendedor ao vivo | "Ana ainda está esperando" · "Responda para não perder a venda." | 🟡 | Chamados | Novo |
+| V4 | Cliente confirmou que recebeu | "Ana confirmou o recebimento" · "Venda registrada." | 🟢 | Chamados | Novo (`received_at`) |
+| V5 | Chave Pix ou documento alterado | "Sua chave Pix foi alterada" · "Não foi você? Fale com o suporte." | 🔴 | Perfil | Novo (segurança, não desliga) |
+
+**Cliente recebe**
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| C1 | Vendedor respondeu | "Açaí do Zé respondeu" · "Tô chegando!" | 🔵 | Conversas | Existe |
+| C2 | Vendedor marcou "a caminho" | "Açaí do Zé está a caminho" | 🟢 | Mapa | Existe |
+| C3 | Vendedor combinou o pedido | "Açaí do Zé aceitou seu pedido" | 🟢 | Conversas | Novo (`arranged_at`) |
+| C4 | Pedido combinado há 40 min sem confirmação | "Recebeu seu pedido do Açaí do Zé?" · "Confirme para ajudar o vendedor." | 🟡 | Conversas | Novo (respeita horário silencioso) |
+| C5 | Vendedor com quem já conversou começou a rota | "Tapioca da Zefa começou a rota" · "Veja no mapa." | 🟢 | Mapa | Novo; no máx. 1 por vendedor por dia e 2 por dia no total; categoria "Pedidos" |
+| C6 | Vendedor a menos de ~300 m do ponto do chamado | "Açaí do Zé está chegando" | 🟢 | Mapa | Fase 5: exige guardar o ponto do chamado (hoje a posição do cliente não é guardada) |
+
+**Rede de Apoio recebe**
+
+| # | Quando | Exemplo | Tom | Situação |
+|---|---|---|---|---|
+| R1 | Cadastro aprovado | "Sua empresa está na Rede de Apoio" | 🟢 | Novo |
+| R2 | Cadastro recusado | "Precisamos de um ajuste no cadastro" · motivo (`review_note`) | 🟡 | Novo |
+
+**Todo mundo (conta)**
+
+| # | Quando | Exemplo | Tom | Situação |
+|---|---|---|---|---|
+| S1 | Acesso suspenso / reativado | "Acesso suspenso" · motivo | 🔴 / 🟢 | Existe |
+| S2 | Assinatura: teste acaba em 3 dias e em 1 dia, pagamento recusado, pago, acesso bloqueado | "Seu teste grátis acaba amanhã" | 🟡/🔴/🟢 | **Só quando a cobrança for ligada, e com a sua confirmação** (depende de `billing_live` e do Mercado Pago) |
+
+**Super Admin recebe**
+
+| # | Quando | Situação |
+|---|---|---|
+| AD1 | Novo vendedor cadastrado | Existe |
+| AD2 | Empresa da Rede de Apoio pediu entrada ou mudou dados | Existe |
+| AD3 | Empresa esperando análise há mais de 48 h | Novo (cron) |
+| AD4 | Resumo do dia às 8h: cadastros, ao vivo, chamados, recebidos | Novo, opcional por admin |
+| AD5 | Alerta: falhas de envio de push acima de 20% no dia | Novo |
+
+### 3.2 Ciclo de vida (quando a pessoa NÃO faz algo)
+
+Rodam no cron de hora em hora. Regras gerais:
+
+- Só fora do **horário silencioso (21h às 8h, horário de Brasília)**; o que cair nele espera as 8h.
+- **No máximo 1 por dia e 3 por semana** por pessoa somando todas as regras deste bloco.
+- Cada regra dispara **uma vez por janela** (registrada em `tc_web_lifecycle_sent`) e **para assim que a pessoa faz a ação**.
+- Categoria "Dicas para vender mais"/"Novidades": a pessoa pode desligar.
+- Quem nunca aceitou push só vê isso no sino (e, numa fase futura, por e-mail; a pasta `emails/` já existe).
+
+**Vendedor**
+
+| # | Situação | Quando | Exemplo |
+|---|---|---|---|
+| LV1 | Começou o cadastro e não terminou | 2 h e 24 h depois | "Falta pouco para você aparecer no mapa" |
+| LV2 | Cadastro pronto, **nenhum produto** | 24 h e 72 h depois | "Cadastre o que você vende" · "Clientes escolhem pelo cardápio." |
+| LV3 | Tem produto, **nunca ficou ao vivo** | 24 h, 3 e 7 dias depois | "Fique ao vivo e apareça para quem está perto" |
+| LV4 | Sem foto de perfil | 48 h depois do cadastro | "Uma foto ajuda o cliente a reconhecer você" |
+| LV5 | Já ficou ao vivo, **sumiu** | 7 e 14 dias sem ficar ao vivo | "Sentimos sua falta no mapa" (com "X clientes procuraram perto de você" quando houver dado) |
+| LV6 | Primeiro chamado / primeira venda recebida | na hora | "Seu primeiro chamado! 🎉" (comemoração) |
+| LV7 | Resumo da semana | segunda, 9h, se teve atividade | "Semana: 12 chamados, 9 vendas, 14 h ao vivo" |
+| LV8 | Costuma sair num horário e hoje não saiu | 30 min depois do horário habitual | Fase 5 (usa `tc_vendor_route_history`) |
+
+**Cliente**
+
+| # | Situação | Quando | Exemplo |
+|---|---|---|---|
+| LC1 | Cadastrou e nunca viu vendedor por perto (`nearby`) | 48 h | "Veja quem está passando perto de você agora" (só se houver vendedor ao vivo na cidade) |
+| LC2 | Viu vendedor perto e nunca chamou | 3 dias | "É só tocar em Chamar que o vendedor vem até você" |
+| LC3 | Inativo | 14 e 30 dias | "Tem vendedor ao vivo perto de você" (só se houver) |
+
+**Rede de Apoio**
+
+| # | Situação | Quando |
+|---|---|---|
+| LR1 | Cadastro recusado e não corrigido | 3 dias depois |
+| LR2 | Aprovada e sem nenhuma visita de vendedor | 14 dias (dica de áreas) |
+
+**Fora do push (só dentro do app, porque dependem do aparelho):** localização exata desligada, app não instalado, permissão de notificação nunca dada. Continuam como avisos do sino/telas do app.
+
+## 4. Painel do Super Admin: aba "Notificações"
+
+Nova aba **Notificações** (ícone sino). No computador e tablet entra no menu depois de Jornadas. No celular o menu já tem 6 abas, então ela abre pelo avatar do topo (mesmo padrão do Perfil, como tela com Voltar). Perfil de teste mostra dados de exemplo (via `demo-admin.js`); conta real lê `app_admin_push_overview`.
+
+### 4.1 Visão geral (topo)
+Período 7 / 30 / 90 dias, igual às outras abas.
+- **Cartões:** pessoas com push ligado (% do total, separado por vendedor / cliente / Rede de Apoio), enviadas, entregues, abertas (% de abertura), desligaram no período.
+- **Gráfico por dia:** enviadas × abertas.
+- **Por aparelho:** Android, iPhone (instalado), computador.
+- **Funil de permissão:** viu o convite → aceitou → recusou (eventos `push_on`, `push_denied`).
+
+### 4.2 Por cenário
+Tabela com cada regra da seção 3 (V1…LR2): ligada/desligada, enviadas, % abertura e **conversão** (fez a ação esperada em até 72 h, ex.: cadastrou produto depois do LV2, ficou ao vivo depois do LV3). Interruptor para pausar uma regra (gravado em `push_rules`), com confirmação.
+
+### 4.3 Enviar notificação
+- **Título:** 1 a 45 caracteres. **Texto:** 1 a 120 caracteres. Contador ao vivo; botão travado fora do limite. (São os tamanhos que aparecem inteiros na maioria dos celulares.)
+- **Público:** Todos · Vendedores · Clientes · Rede de Apoio (e, numa fase seguinte, por cidade/UF).
+- **Ao tocar, abre:** Mapa · Perfil · Conversas/Chamados · Início.
+- **Prévia** de como fica no Android e no iPhone.
+- **"Enviar só para mim primeiro"** (teste no próprio aparelho).
+- **Confirmação** mostrando o alcance: "Vai chegar a 132 pessoas com push ligado e aparecer no sino de 410."
+- **Limites:** no máximo 3 envios por dia somando todos os admins e 1 por público a cada 6 h; não envia no horário silencioso (fica para as 8h, com aviso). Respeita quem desligou "Novidades".
+- Cada envio também vira aviso no sino (tipo `admin`), para quem não tem push.
+
+### 4.4 Histórico (de todos os admins)
+Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público, título, texto, alcance, entregues, abertas. Somente leitura: envio não se apaga nem se edita (registro para os sócios). Filtro por admin e por público.
+
+## 5. Privacidade e cuidados
+
+- O push leva o mínimo: título, texto curto e a tela de destino. Com "mostrar texto das mensagens" desligado, a mensagem aparece como "Nova mensagem de Ana".
+- Consentimento registrado (quando ligou/desligou); desligar é sempre de um toque, em Perfil → Notificações.
+- Notificações de conta e segurança (S1, V5, e S2 quando existir) não podem ser desligadas, mas também não são propaganda.
+- Nenhuma posição do cliente passa a ser guardada para o push (o C6 fica para decisão futura justamente por isso).
+- Nada de cobrança/Mercado Pago entra antes da sua confirmação (S2 depende disso).
+
+## 6. Fases
+
+| Fase | Entrega | Depende de |
+|---|---|---|
+| 0 | Suas decisões (seção 7) e telas no board "Para aprovar" (Perfil → Notificações, convite de permissão, aba Notificações do admin) | — |
+| 1 | Base: chaves VAPID, migração `push_base`, Edge Function `push-enviar`, `sw.js`, `app-push.js`, Perfil → Notificações. Passam a ir por push os avisos que **já existem** (V1, V2, C1, C2, S1, AD1, AD2) | Seu ok no SQL e na Edge Function |
+| 2 | Aba Notificações do admin: visão geral, envio, histórico | Fase 1 |
+| 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2, AD3–AD5 | Fase 1 |
+| 4 | Ciclo de vida (cron) com limites e conversão por regra | Fase 1 e 2 |
+| 5 | S2 (assinatura, com sua confirmação), C6, LV8, e-mail para quem não tem push | Cobrança ligada; decisão sobre localização |
+
+**Testes:** `specs/push.spec.js` (permissão concedida com `context.grantPermissions(['notifications'])`, inscrição simulada, clique abre a tela certa, preferências) e `specs/admin-notificacoes.spec.js` (limites de caracteres, alcance, histórico com vários admins, celular/tablet/computador). Suíte completa antes de publicar.
+
+## 7. Decisões que preciso de você
+
+1. **Horário silencioso** 21h–8h está bom?
+2. **Limite de ciclo de vida:** 1 por dia e 3 por semana por pessoa?
+3. **Envio do admin:** título 45 / texto 120, máx. 3 por dia para todos os admins. Ok? Todos os Super Admins podem enviar ou só alguns?
+4. **Texto da mensagem na tela bloqueada:** ligado por padrão (mais útil) ou desligado (mais discreto)?
+5. **C5 (vendedor que você já chamou começou a rota):** liga por padrão?
+6. **Celular do admin:** aba Notificações pelo avatar (proposta) ou trocar alguma das 6 abas?
+7. Começo pela **fase 0** (telas no board para aprovar) e já preparo o SQL da fase 1 para você revisar?
