@@ -282,6 +282,11 @@
         raiz.append(env);
     }
 
+    function mais() {
+        const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "notif-mais"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+        s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2.4"); s.setAttribute("stroke-linecap", "round");
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M12 5v14M5 12h14"); s.append(p); return s;
+    }
     // controles no cabeçalho (computador): período, selo de exemplo e "Nova notificação"
     function montarCabecalho() {
         const barra = el("painelAcoesNotif");
@@ -294,7 +299,7 @@
             grupo.append(b);
         }
         const chip = h("span", "chip-exemplo", "Dados de exemplo"); chip.id = "notifExemplo"; chip.hidden = !emExemplo;
-        const novo = h("button", "btn brand sm notif-novo", "Nova notificação"); novo.type = "button"; novo.addEventListener("click", abrirEnvio);
+        const novo = h("button", "btn brand sm notif-novo", "Nova notificação"); novo.type = "button"; novo.prepend(mais()); novo.addEventListener("click", abrirEnvio);
         barra.append(grupo, chip, novo);
     }
     function sincronizarCabecalho() {
@@ -336,7 +341,8 @@
             el("notifPreviaX").textContent = texto.value.trim() || "O texto aparece aqui.";
             const al = a(), usados = usadosHoje(), esgotou = usados >= LIMITE_DIA;
             const quemEh = publico === "todos" ? "pessoas" : NOME_PUBLICO[publico].toLowerCase();
-            alc.textContent = `Vai chegar a ${num(al.push)} ${quemEh} com push ligado e aparecer no sino de ${num(al.sino)}. Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins.` + (esgotou ? " O limite de hoje acabou." : "");
+            alc.replaceChildren(h("b", "", `Vai chegar a ${num(al.push)} ${quemEh}`), ` com push ligado e aparecer no sino de ${num(al.sino)}.` + (esgotou ? " O limite de hoje acabou." : ""));
+            el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Os admins só enviam entre 6h e 21h. Quem desligou “Novidades” não recebe.`;
             btn.textContent = `Enviar para ${num(al.push)} pessoas`;
             btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
             for (const b of pub.children) b.setAttribute("aria-checked", String(b.dataset.p === publico));

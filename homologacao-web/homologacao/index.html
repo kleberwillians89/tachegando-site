@@ -742,16 +742,23 @@
       </div>
 
       <form class="folha-corpo form-app notif-form" data-pane="notif-enviar" id="notifForm" hidden novalidate>
-        <label class="campo" for="notifTitulo"><span>Título <small class="notif-cont" id="notifTituloCont">0/45</small></span><input id="notifTitulo" maxlength="45" autocomplete="off" required></label>
-        <label class="campo" for="notifTexto"><span>Texto <small class="notif-cont" id="notifTextoCont">0/120</small></span><textarea id="notifTexto" maxlength="120" rows="3" required></textarea></label>
-        <fieldset class="notif-opcoes"><legend>Para quem</legend><div class="segmentado" role="radiogroup" aria-label="Para quem" id="notifPublico"></div></fieldset>
-        <label class="campo" for="notifAbre"><span>Ao tocar, abre</span><select id="notifAbre"><option value="mapa">Mapa</option><option value="perfil">Perfil</option><option value="chamados">Chamados</option></select></label>
-        <div class="notif-previa" aria-live="polite"><p class="notif-previa-t">Como vai aparecer</p><div class="push-card notif-card"><span class="push-card-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span class="push-card-tx"><span class="push-card-topo"><span>Tá Chegando</span><span>agora</span></span><b id="notifPreviaT">Título da notificação</b><span id="notifPreviaX">O texto aparece aqui.</span></span></div></div>
-        <p class="notif-alcance" id="notifAlcance" role="status"></p>
-        <p class="notif-erro" id="notifErro" role="alert" hidden></p>
+        <div class="notif-cols">
+          <div class="notif-col">
+            <label class="campo" for="notifTitulo"><span>Título <small class="notif-cont" id="notifTituloCont">0/45</small></span><input id="notifTitulo" maxlength="45" autocomplete="off" required></label>
+            <label class="campo" for="notifTexto"><span>Texto <small class="notif-cont" id="notifTextoCont">0/120</small></span><textarea id="notifTexto" maxlength="120" rows="3" required></textarea></label>
+            <fieldset class="notif-opcoes"><legend>Para quem</legend><div class="segmentado" role="radiogroup" aria-label="Para quem" id="notifPublico"></div></fieldset>
+            <label class="campo notif-abre" for="notifAbre"><span>Ao tocar, abre</span><select id="notifAbre"><option value="mapa">Mapa</option><option value="perfil">Perfil</option><option value="chamados">Chamados</option></select></label>
+          </div>
+          <div class="notif-col">
+            <div class="notif-previa" aria-live="polite"><p class="notif-previa-t">Como vai aparecer</p><div class="notif-previa-fundo"><div class="push-card notif-card"><span class="push-card-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span class="push-card-tx"><span class="push-card-topo"><span>Tá Chegando</span><span>agora</span></span><b id="notifPreviaT">Título da notificação</b><span id="notifPreviaX">O texto aparece aqui.</span></span></div></div></div>
+            <p class="notif-alcance" id="notifAlcance" role="status"></p>
+            <p class="notif-regras" id="notifRegras"></p>
+            <p class="notif-erro" id="notifErro" role="alert" hidden></p>
+          </div>
+        </div>
         <div class="form-acoes">
-          <button type="submit" class="btn brand cheio" id="notifEnviar">Enviar agora</button>
           <button type="button" class="btn claro cheio" id="notifTestar">Testar em mim</button>
+          <button type="submit" class="btn brand cheio" id="notifEnviar">Enviar agora</button>
         </div>
       </form>
 
