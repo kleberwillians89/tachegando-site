@@ -642,16 +642,16 @@
       </div>
 
       <form class="folha-corpo form-app" data-pane="account-email" id="accountEmailForm" hidden>
-        <label class="campo" for="accountNewEmail"><span>Novo e-mail</span><input id="accountNewEmail" type="email" autocomplete="email" maxlength="254" required></label>
+        <label class="campo" for="accountNewEmail"><span>Novo e-mail</span><input id="accountNewEmail" placeholder="voce@email.com" type="email" autocomplete="email" maxlength="254" required></label>
         <p class="tela-sub">O e-mail de acesso só muda quando a confirmação é concluída.</p>
         <p id="accountEmailStatus" role="status" hidden></p>
         <button type="submit" class="btn brand cheio">Solicitar alteração</button>
       </form>
 
       <form class="folha-corpo form-app" data-pane="account-password" id="accountPasswordForm" hidden>
-        <label class="campo" for="accountNewPassword"><span>Nova senha</span><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
-        <label class="campo" for="accountConfirmPassword"><span>Confirmar nova senha</span><input id="accountConfirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
-        <label class="campo" for="accountPasswordCode" hidden><span>Código enviado ao seu e-mail</span><input id="accountPasswordCode" autocomplete="one-time-code" inputmode="numeric" maxlength="12" disabled></label>
+        <label class="campo" for="accountNewPassword"><span>Nova senha</span><input id="accountNewPassword" placeholder="Pelo menos 8 caracteres" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountConfirmPassword"><span>Confirmar nova senha</span><input id="accountConfirmPassword" placeholder="Repita a nova senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label class="campo" for="accountPasswordCode" hidden><span>Código enviado ao seu e-mail</span><input id="accountPasswordCode" placeholder="000000" autocomplete="one-time-code" inputmode="numeric" maxlength="12" disabled></label>
         <p id="accountPasswordStatus" role="status" hidden></p>
         <button type="submit" class="btn brand cheio">Salvar senha</button>
       </form>
@@ -690,7 +690,7 @@
       <form class="folha-corpo form-app" data-pane="vendor-pix-edit" id="vendorPixForm" hidden>
         <label for="vendorPixInput">Pix copia e cola do seu banco</label>
         <p>Gere um QR Code Pix sem valor definido no app do seu banco e cole o código aqui.</p>
-        <textarea id="vendorPixInput" rows="4" maxlength="512" spellcheck="false" required></textarea>
+        <textarea id="vendorPixInput" placeholder="Cole aqui o código Pix copia e cola" rows="4" maxlength="512" spellcheck="false" required></textarea>
         <p id="vendorPixStatus" role="status"></p>
         <button type="submit" class="btn brand cheio" id="vendorPixSave">Salvar Pix</button>
         <button type="button" class="btn claro cheio" id="vendorPixRemove" hidden>Remover Pix</button>
@@ -700,7 +700,7 @@
         <img id="vendorPixQr" alt="QR Code Pix do vendedor" width="240" height="240" style="display:block;margin-inline:auto;max-width:100%;height:auto;image-rendering:pixelated">
         <p>Escaneie pelo app do seu banco e confira o destinatário.</p>
         <label for="vendorPixOutput">Pix copia e cola</label>
-        <textarea id="vendorPixOutput" rows="3" readonly></textarea>
+        <textarea id="vendorPixOutput" placeholder="O código aparece aqui" rows="3" readonly></textarea>
         <button type="button" class="btn brand cheio" id="vendorPixCopy">Copiar código Pix</button>
         <p>O vendedor confere o recebimento no próprio banco.</p>
       </div>
@@ -722,7 +722,7 @@
       <form class="folha-corpo form-app" data-pane="access" id="accessForm" hidden>
         <span id="accessTitle" class="sr">Suspender acesso</span>
         <p class="folha-texto">A suspensão encerra na hora as sessões abertas do vendedor. Ele vê o motivo ao tentar entrar.</p>
-        <label class="campo" for="accessReason"><span>Motivo</span><input id="accessReason" maxlength="160" value="Mensalidade em aberto" required></label>
+        <label class="campo" for="accessReason"><span>Motivo</span><input id="accessReason" placeholder="Ex.: Mensalidade em aberto" maxlength="160" value="Mensalidade em aberto" required></label>
         <div class="form-acoes">
           <button type="submit" class="btn perigo cheio">Confirmar suspensão</button>
           <button type="button" class="btn claro cheio" id="accessCancel">Cancelar</button>
@@ -744,8 +744,8 @@
       <form class="folha-corpo form-app notif-form" data-pane="notif-enviar" id="notifForm" hidden novalidate>
         <div class="notif-cols">
           <div class="notif-col">
-            <label class="campo" for="notifTitulo"><span>Título <small class="notif-cont" id="notifTituloCont">0/45</small></span><input id="notifTitulo" maxlength="45" autocomplete="off" required></label>
-            <label class="campo" for="notifTexto"><span>Texto <small class="notif-cont" id="notifTextoCont">0/120</small></span><textarea id="notifTexto" maxlength="120" rows="3" required></textarea></label>
+            <label class="campo" for="notifTitulo"><span>Título <small class="notif-cont" id="notifTituloCont">0/45</small></span><input id="notifTitulo" placeholder="Ex.: Feriado com sol: dia de vender!" maxlength="45" autocomplete="off" required></label>
+            <label class="campo" for="notifTexto"><span>Texto <small class="notif-cont" id="notifTextoCont">0/120</small></span><textarea id="notifTexto" placeholder="Ex.: Os clientes estão na rua. Fique ao vivo e apareça para quem está perto." maxlength="120" rows="3" required></textarea></label>
             <fieldset class="notif-opcoes"><legend>Para quem</legend><div class="segmentado" role="radiogroup" aria-label="Para quem" id="notifPublico"></div></fieldset>
             <label class="campo notif-abre" for="notifAbre"><span>Ao tocar, abre</span><select id="notifAbre"><option value="mapa">Mapa</option><option value="perfil">Perfil</option><option value="chamados">Chamados</option></select></label>
           </div>
@@ -785,7 +785,7 @@
           <button type="button" class="btn brand cheio" id="payPixGerar"><svg><use href="#i-pix"/></svg>Gerar Pix da assinatura</button>
           <div class="pix-caixa" id="payPixCaixa" hidden>
             <div class="pix-qr" id="payPixQr"></div>
-            <label class="campo" for="payPixCodigo"><span>Pix copia e cola</span><input id="payPixCodigo" readonly></label>
+            <label class="campo" for="payPixCodigo"><span>Pix copia e cola</span><input id="payPixCodigo" placeholder="O código Pix aparece aqui" readonly></label>
             <button type="button" class="btn claro cheio" id="payPixCopiar">Copiar código</button>
             <p class="pix-espera" id="payPixEspera" role="status">Aguardando o pagamento…</p>
             <button type="button" class="btn claro sm teste-sim" id="payPixSimular">Teste: simular Pix pago</button>
