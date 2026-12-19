@@ -108,7 +108,7 @@ Sempre enviados na hora, inclusive no horário silencioso (exceto onde indicado)
 | S1 | Acesso suspenso / reativado | "Acesso suspenso" · motivo | 🔴 / 🟢 | Existe |
 | S2 | Assinatura: teste acaba em 3 dias e em 1 dia, pagamento recusado, pago, acesso bloqueado | "Seu teste grátis acaba amanhã" | 🟡/🔴/🟢 | **Só quando a cobrança for ligada, e com a sua confirmação** (depende de `billing_live` e do Mercado Pago) |
 
-**Super Admin recebe** (seção ampliada em 19/12/2026, a pedido do dono; AD6 em diante **para aprovar**)
+**Super Admin recebe** (seção ampliada e **aprovada** pelo dono em 19/12/2026)
 
 Vale para todos os Super Admins. Cada admin escolhe o que recebe em Perfil › Notificações (abaixo). Agrupamento: se chegarem vários do mesmo tipo em 10 min, vira um só ("3 novos vendedores").
 
@@ -119,7 +119,7 @@ Vale para todos os Super Admins. Cada admin escolhe o que recebe em Perfil › N
 | AD1 | Novo vendedor cadastrado | "Novo vendedor: Açaí do Zé" · "Acabou de se cadastrar em Campinas." | 🔵 | Usuários (a ficha) | Existe |
 | AD2 | Empresa da Rede de Apoio pediu entrada ou mudou dados | "Oficina Boa Vista pediu entrada" · "Confira e aprove." | 🟡 | Usuários › Rede de Apoio, em Em verificação | Existe |
 | AD3 | Empresa esperando análise há mais de 48 h | "2 empresas esperando há mais de 48 h" | 🟡 | Usuários › Em verificação | Novo (cron, 1 por dia) |
-| AD6 | Primeiro vendedor numa cidade nova | "Primeiro vendedor em Sorocaba!" | 🟢 | Mapa e categorias | Novo |
+| AD6 | Primeiro vendedor numa cidade nova | "Primeiro vendedor em Sorocaba!" | 🟢 | Mapa e categorias | Novo; **depois**: o cadastro do vendedor ainda não guarda cidade |
 | AD7 | Vendedor ficou ao vivo pela primeira vez | "Tapioca da Zefa ficou ao vivo pela 1ª vez" | 🟢 | Jornadas | Novo (só no resumo do dia, se passar de 5 por dia) |
 
 *Resumos* (categoria "Resumos")
@@ -271,4 +271,5 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 - Falta para ligar: guardar `push_function_url` e `push_function_secret` no Vault, testar o envio com uma conta do dono e só então ligar `push_live` (com o ok do dono).
 - **Fase 2** (admin) pronta no app e no banco: migração `supabase/migrations/20261219200000_push_admin.sql` aplicada em 19/12/2026 com o ok do dono. Falta testar o envio com um Super Admin logado de verdade. "Por cenário" aparece vazio na conta real até as fases 3 e 4 (avisos automáticos).
 - Próximas: fase 3 (transacionais novos e notificações do admin), fase 4 (ciclo de vida e resumos) e fase 5 (assinatura, proximidade, e-mail).
-- 19/12/2026: seção "Super Admin recebe" ampliada (AD6–AD15, categorias e Perfil › Notificações do admin), **para aprovar**.
+- 19/12/2026: seção "Super Admin recebe" ampliada (AD6–AD15, categorias e Perfil › Notificações do admin) e aprovada. Telas do admin (ativar no celular e no computador, Perfil › Notificações) no board, página "Para aprovar".
+- **Fase 3:** SQL em rascunho, `supabase/rascunhos/20261219300000_push_fase3.sql` (**não aplicado**: espera o ok do dono). Cobre V3, V4, V5, C3, C4, C5, AD3, AD5, AD10–AD14, categorias do admin e o horário silencioso na fila. R1 e R2 já existiam. Falta no app: tela de ativar e Perfil › Notificações do admin (depois da aprovação das telas).
