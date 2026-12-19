@@ -23,8 +23,8 @@ test("celular: 5 abas, menu do topo com Uso da rede e Notificações, avatar per
 test("nova notificação: contadores, limite de 45/120 e envio entra no histórico", async ({ context }) => {
     const p = await abrir(context, "admin");
     await p.evaluate(() => window.appShell.go("notificacoes"));
-    await expect(p.locator(".notif-novo")).toBeVisible();
-    await p.click(".notif-novo");
+    await expect(p.locator(".notif-novo:visible")).toBeVisible();
+    await p.click(".notif-novo:visible");
     await expect(p.locator("#notifTitulo")).toHaveAttribute("maxlength", "45");
     await expect(p.locator("#notifTexto")).toHaveAttribute("maxlength", "120");
     await expect(p.locator("#notifEnviar")).toBeDisabled();

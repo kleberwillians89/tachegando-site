@@ -100,6 +100,8 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object(
     'quando', s.created_at, 'quem', coalesce(s.admin_name, 'Super Admin'), 'para', s.audience, 'titulo', s.title, 'texto', s.body,
     'alcancados', s.push_to,
+    'entregues', (select count(*) from private.tc_web_push_deliveries d join private.tc_web_notices n on n.id = d.notice_id
+                  where d.kind = 'admin' and d.status in ('sent','opened') and n.title = s.title and n.created_at between s.created_at and s.created_at + interval '1 minute'),
     'abertas', coalesce((select round(100.0 * count(*) filter (where d.status = 'opened') / nullif(count(*) filter (where d.status in ('sent','opened')), 0))
                          from private.tc_web_push_deliveries d join private.tc_web_notices n on n.id = d.notice_id
                          where d.kind = 'admin' and n.title = s.title and n.created_at between s.created_at and s.created_at + interval '1 minute'), 0)

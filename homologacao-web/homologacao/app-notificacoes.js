@@ -20,6 +20,8 @@
 
     // ---------- dados de exemplo ----------
     const CHAVE_DEMO = "tc_notif_demo_envios";
+    const CHAVE_OFF = "tc_notif_demo_off";
+    function demoOff() { try { return JSON.parse(localStorage.getItem(CHAVE_OFF) || "[]"); } catch { return []; } }
     function lerDemo() { try { return JSON.parse(localStorage.getItem(CHAVE_DEMO) || "[]"); } catch { return []; } }
     function exemploVisao(dias) {
         const f = dias === 0 ? 4 : dias / 30;
@@ -33,20 +35,21 @@
             convite: { aceitaram: 72, agoraNao: 21, recusaram: 7 }, serie,
             alcance: { todos: { push: 412, sino: 640 }, vendor: { push: 268, sino: 331 }, consumer: { push: 120, sino: 281 }, support: { push: 24, sino: 28 } },
             cenarios: [
-                ["V1", "Novo chamado", "Vendedor", "Na hora", 1204, 71, "82% responderam em 5 min"],
-                ["C2", "Vendedor a caminho", "Cliente", "Na hora", 640, 64, "—"],
-                ["C5", "Vendedor que você chamou ficou ao vivo", "Cliente", "Na hora", 212, 52, "38% abriram o mapa"],
-                ["LV2", "Cadastrou e não pôs produto", "Vendedor", "24 h depois", 96, 31, "44% cadastraram um produto"],
-                ["LV3", "Nunca ficou ao vivo", "Vendedor", "1, 3 e 7 dias", 140, 28, "22% ficaram ao vivo"],
-                ["LV7", "Resumo da semana", "Vendedor", "Segunda, 8h", 205, 47, "—"],
-            ].map(([id, nome, para, quando, enviadas, abertas, resultado]) => ({ id, nome, para, quando, enviadas, abertas, resultado: resultado, ligado: true })),
+                ["V1", "Novo chamado", "Vendedor", "Na hora", 1204, 71, "82% responderam em 5 min", true],
+                ["C2", "Vendedor a caminho", "Cliente", "Na hora", 640, 64, "—", true],
+                ["C5", "Vendedor que você chamou saiu", "Cliente", "Na hora · máx. 2/dia", 512, 27, "11% chamaram em 24 h", true],
+                ["LV2", "Cadastro sem produto", "Vendedor", "24 h e 72 h", 46, 41, "38% cadastraram produto", true],
+                ["LV3", "Nunca ficou ao vivo", "Vendedor", "1, 3 e 7 dias", 52, 35, "21% ficaram ao vivo", true],
+                ["LC2", "Viu vendedor e não chamou", "Cliente", "3 dias", 120, 22, "9% chamaram", true],
+                ["LV5", "Sumiu do mapa", "Vendedor", "7 e 14 dias", 33, 30, "15% voltaram", false],
+            ].map(([id, nome, para, quando, enviadas, abertas, resultado, ligado]) => ({ id, nome, para, quando, enviadas, abertas, resultado, ligado: ligado && !demoOff().includes(id) })),
         };
     }
     function exemploHistorico() {
         const fixos = [
-            { quando: new Date(Date.now() - 4 * 3600e3).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, abertas: 41 },
-            { quando: "2026-12-16T15:30:00-03:00", quem: "Rafael", para: "todos", titulo: "Novidade: Pix direto no app", texto: "Agora o vendedor mostra a chave Pix na conversa.", alcancados: 412, abertas: 33 },
-            { quando: "2026-12-12T09:15:00-03:00", quem: "Super Admin", para: "consumer", titulo: "Tem vendedor perto de você", texto: "Abra o mapa e veja quem está passando agora.", alcancados: 144, abertas: 29 },
+            { quando: new Date(Date.now() - 4 * 3600e3).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, entregues: 259, abertas: 41 },
+            { quando: "2026-12-16T15:30:00-03:00", quem: "Rafael", para: "todos", titulo: "Novidade: Pix direto no app", texto: "Agora o vendedor mostra a chave Pix na conversa.", alcancados: 412, entregues: 398, abertas: 33 },
+            { quando: "2026-12-12T09:15:00-03:00", quem: "Super Admin", para: "consumer", titulo: "Tem vendedor perto de você", texto: "Abra o mapa e veja quem está passando agora.", alcancados: 144, entregues: 139, abertas: 29 },
         ];
         return [...lerDemo(), ...fixos];
     }
@@ -57,7 +60,7 @@
             const hoje = new Date().toDateString();
             if (exemploHistorico().filter(e => new Date(e.quando).toDateString() === hoje).length >= LIMITE_DIA) throw new Error("limite");
             const a = exemploVisao(30).alcance[audience] ?? exemploVisao(30).alcance.todos;
-            const novo = { quando: new Date().toISOString(), quem: quem.nome || "Super Admin", para: audience, titulo: title, texto: text, alcancados: a.push, abertas: 0, go };
+            const novo = { quando: new Date().toISOString(), quem: quem.nome || "Super Admin", para: audience, titulo: title, texto: text, alcancados: a.push, entregues: a.push, abertas: 0, go };
             try { localStorage.setItem(CHAVE_DEMO, JSON.stringify([novo, ...lerDemo()].slice(0, 20))); } catch { /* ok */ }
             return { ok: true, alcancados: a.push };
         },
@@ -103,6 +106,8 @@
         const raiz = el("painelNotif");
         if (!ligado || !raiz) return;
         raiz.replaceChildren();
+        const desk = !mobile();
+        sincronizarCabecalho();
         const topo = h("div", "notif-topo");
         const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
         for (const [d, nome] of PERIODOS) {
@@ -114,11 +119,12 @@
         novo.addEventListener("click", abrirEnvio);
         topo.append(grupo, novo);
         if (emExemplo) topo.append(Object.assign(h("span", "chip-exemplo", "Dados de exemplo")));
-        raiz.append(topo);
+        if (!desk) raiz.append(topo);
         if (carregando && !dados) { raiz.append(h("p", "notif-msg", "Carregando…")); return; }
         if (erro && !dados) { const c = cartao("Ainda não dá para mostrar", ""); c.append(h("p", "notif-msg", erro)); raiz.append(c); return; }
         if (!dados) return;
         const d = dados;
+        if (desk) { desenharDesk(raiz, d); return; }
         const delta = d.enviadasAnt ? Math.round((d.enviadas / d.enviadasAnt - 1) * 100) : null;
         const kp = h("div", "kpis notif-kpis");
         kp.append(
@@ -164,6 +170,120 @@
             }
             c.append(tb); raiz.append(c);
         }
+    }
+
+    // ---------- computador: igual ao board (faixa de números, gráfico ao lado do push, tabelas) ----------
+    const NOME_PERIODO = { 7: "Últimos 7 dias", 30: "Últimos 30 dias", 90: "Últimos 90 dias", 0: "Todo o período" };
+    const COR_TIPO = ["var(--c-brand)", "var(--c-ink-fill)", "var(--c-accent)"];
+    function th(...cols) { const tr = h("tr"); for (const c of cols) tr.append(h("th", "", c)); const t = h("thead"); t.append(tr); return t; }
+    function td(...filhos) { const c = h("td"); c.append(...filhos); return c; }
+    function chipTxt(txt, peq) { return h("span", "notif-chip" + (peq ? " peq" : ""), txt); }
+    function graficoDesk(serie) {
+        const max = Math.max(1, ...serie.map(p => p.enviadas));
+        const g = h("div", "notif-barras"); g.setAttribute("aria-hidden", "true"); g.style.setProperty("--n", String(serie.length));
+        for (const p of serie) {
+            const b = h("span", "notif-bar"); b.style.height = Math.max(4, Math.round((p.enviadas / max) * 180)) + "px";
+            const a = h("span", "notif-bar-a"); a.style.height = Math.round((p.abertas / p.enviadas) * 100) + "%";
+            b.append(a); g.append(b);
+        }
+        return g;
+    }
+    const diaCurto = d => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    function desenharDesk(raiz, d) {
+        const delta = d.enviadasAnt ? Math.round((d.enviadas / d.enviadasAnt - 1) * 100) : null;
+        const faixa = h("section", "graf-card notif-faixa");
+        faixa.append(h("b", "notif-faixa-t", NOME_PERIODO[periodo] ?? "Período"));
+        for (const [r, v, n, ok] of [
+            ["Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} contas`],
+            ["Enviadas", num(d.enviadas), delta === null ? "" : `${delta >= 0 ? "+" : ""}${delta}% vs ${periodo ? periodo + " dias antes" : "antes"}`, delta > 0],
+            ["Abertas", pct(d.enviadas ? (d.abertas / d.enviadas) * 100 : 0), `${num(d.abertas)} toques`],
+            ["Desligaram", num(d.desligaram), d.desligaramPct ? `${String(d.desligaramPct).replace(".", ",")}% de quem tinha` : ""],
+        ]) {
+            const c = h("div", "notif-faixa-c"); const nota = h("span", "notif-faixa-n" + (ok ? " bom" : ""), n);
+            c.append(h("span", "notif-faixa-r", r), h("b", "notif-faixa-v", v), nota); faixa.append(c);
+        }
+        raiz.append(faixa);
+
+        const duas = h("div", "notif-duas");
+        const g = h("section", "graf-card notif-card-p");
+        const cab = h("header", "notif-cab"); cab.append(h("h3", "", "Enviadas e abertas"), h("p", "", "Por dia, todos os avisos")); g.append(cab);
+        const leg = h("div", "notif-leg"); leg.innerHTML = '<span><i class="notif-lg1"></i>Enviadas</span><span><i class="notif-lg2"></i>Abertas</span>'; g.append(leg);
+        g.append(graficoDesk(d.serie));
+        const hoje = new Date(), n = d.serie.length, dia = i => { const x = new Date(hoje); x.setDate(x.getDate() - (n - 1 - i)); return diaCurto(x); };
+        const eixo = h("div", "notif-eixo"); eixo.append(h("span", "", dia(0)), h("span", "", dia(Math.floor((n - 1) / 2))), h("span", "", dia(n - 1))); g.append(eixo);
+
+        const p = h("section", "graf-card notif-card-p");
+        p.append(h("h3", "notif-tit", "Push ligado"));
+        d.porTipo.forEach(([nome, v], i) => {
+            const l = h("div", "notif-pbarra"); const t = h("span", "notif-pbarra-t"); t.append(h("span", "", nome), h("span", "", pct(v)));
+            const trilho = h("span", "notif-trilho"); const f = h("span", "notif-trilho-f"); f.style.width = Math.min(100, v) + "%"; f.style.background = COR_TIPO[i % COR_TIPO.length];
+            trilho.append(f); l.append(t, trilho); p.append(l);
+        });
+        if (d.plataformas) {
+            const pl = h("div", "notif-plat");
+            for (const [nome, v] of d.plataformas) { const c = h("div"); c.append(h("b", "notif-faixa-v", pct(v)), h("span", "", nome)); pl.append(c); }
+            p.append(pl);
+        }
+        if (d.convite) p.append(h("p", "notif-nota", `Convite no fim do cadastro: ${pct(d.convite.aceitaram)} aceitaram, ${pct(d.convite.agoraNao)} “Agora não”, ${pct(d.convite.recusaram)} recusaram no aparelho.`));
+        duas.append(g, p); raiz.append(duas);
+
+        if (d.cenarios?.length) {
+            const c = h("section", "graf-card notif-tab-card");
+            const cb = h("header", "notif-tab-cab"); cb.append(h("h3", "", "Por cenário"), h("span", "", "Resultado = fez a ação esperada até 72 h depois do aviso")); c.append(cb);
+            const t = h("table", "notif-tab"); t.append(th("Aviso", "Para", "Quando", "Enviadas", "Abertas", "Resultado", "Ligado"));
+            const tb = h("tbody");
+            for (const x of d.cenarios) {
+                const nome = h("span", "notif-aviso"); nome.append(chipTxt(x.id, true), h("b", "", x.nome));
+                const sw = h("input"); sw.type = "checkbox"; sw.setAttribute("role", "switch"); sw.checked = x.ligado; sw.setAttribute("aria-label", x.nome); sw.disabled = !emExemplo;
+                sw.addEventListener("change", () => {
+                    const off = new Set(demoOff()); sw.checked ? off.delete(x.id) : off.add(x.id);
+                    try { localStorage.setItem(CHAVE_OFF, JSON.stringify([...off])); } catch { /* ok */ }
+                });
+                const tr = h("tr"); tr.append(td(nome), td(document.createTextNode(x.para)), td(Object.assign(h("span", "notif-mut"), { textContent: x.quando })), td(document.createTextNode(num(x.enviadas))),
+                    td(h("b", "", pct(x.abertas))), td(document.createTextNode(x.resultado || "—")), td(sw));
+                tb.append(tr);
+            }
+            t.append(tb); c.append(t); raiz.append(c);
+        }
+
+        const env = h("section", "graf-card notif-tab-card");
+        const eb = h("header", "notif-tab-cab"); eb.append(h("h3", "", "Enviadas pelos admins"), Object.assign(h("span", "notif-tab-cab-x"), { textContent: "Histórico de todos os Super Admins. Não pode ser apagado." }),
+            Object.assign(h("span", "notif-chip verde"), { textContent: `Hoje: ${usadosHoje()} de ${LIMITE_DIA} envios` })); env.append(eb);
+        if (!historico.length) env.append(h("p", "notif-vazio notif-vazio-d", "Nenhum envio ainda."));
+        else {
+            const t = h("table", "notif-tab"); t.append(th("Quando", "Quem enviou", "Para", "Notificação", "Alcance", "Entregues", "Abertas"));
+            const tb = h("tbody");
+            for (const e of historico.slice(0, 8)) {
+                const msg = h("div"); msg.append(Object.assign(h("b", "notif-bloco"), { textContent: e.titulo }), Object.assign(h("span", "notif-mut"), { textContent: e.texto }));
+                const tr = h("tr", "alto"); tr.append(td(Object.assign(h("span", "notif-mut"), { textContent: quando(e.quando) })), td(Object.assign(h("b"), { textContent: e.quem })), td(chipTxt(NOME_PUBLICO[e.para] ?? e.para)), td(msg),
+                    td(document.createTextNode(num(e.alcancados))), td(document.createTextNode(e.entregues == null ? "—" : num(e.entregues))), td(Object.assign(h("b"), { textContent: e.abertas ? pct(e.abertas) : "—" })));
+                tb.append(tr);
+            }
+            t.append(tb); env.append(t);
+        }
+        raiz.append(env);
+    }
+
+    // controles no cabeçalho (computador): período, selo de exemplo e "Nova notificação"
+    function montarCabecalho() {
+        const barra = el("painelAcoesNotif");
+        if (!barra) return;
+        barra.replaceChildren();
+        const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
+        for (const [d, nome] of PERIODOS) {
+            const b = h("button", "", nome); b.type = "button"; b.dataset.nperiodo = String(d);
+            b.addEventListener("click", () => { periodo = d; carregar(); });
+            grupo.append(b);
+        }
+        const chip = h("span", "chip-exemplo", "Dados de exemplo"); chip.id = "notifExemplo"; chip.hidden = !emExemplo;
+        const novo = h("button", "btn brand sm notif-novo", "Nova notificação"); novo.type = "button"; novo.addEventListener("click", abrirEnvio);
+        barra.append(grupo, chip, novo);
+    }
+    function sincronizarCabecalho() {
+        const barra = el("painelAcoesNotif");
+        if (!barra) return;
+        barra.hidden = !(ligado && !mobile() && window.appShell?.view === "notificacoes");
+        for (const b of barra.querySelectorAll("[data-nperiodo]")) b.setAttribute("aria-pressed", String(Number(b.dataset.nperiodo) === periodo));
     }
 
     async function carregar() {
@@ -300,9 +420,12 @@
         api = backend ?? exemploApi;
         dados = null; historico = []; erro = "";
         const desligaMenu = montarMenu();
-        off.push(window.appShell.onView(v => { if (v === "notificacoes") { carregar(); } }), desligaMenu);
+        montarCabecalho();
+        const aoDesk = () => { sincronizarCabecalho(); if (window.appShell.view === "notificacoes") desenhar(); };
+        document.addEventListener("tc:desk", aoDesk);
+        off.push(window.appShell.onView(v => { sincronizarCabecalho(); if (v === "notificacoes") { carregar(); } }), desligaMenu, () => document.removeEventListener("tc:desk", aoDesk));
         if (window.appShell.view === "notificacoes") carregar();
-        return () => { ligado = false; api = null; off.forEach(f => f()); off = []; el("painelNotif")?.replaceChildren(); };
+        return () => { ligado = false; api = null; off.forEach(f => f()); off = []; el("painelNotif")?.replaceChildren(); el("painelAcoesNotif")?.replaceChildren(); if (el("painelAcoesNotif")) el("painelAcoesNotif").hidden = true; };
     }
     window.TCNotif = { connect };
 })();
