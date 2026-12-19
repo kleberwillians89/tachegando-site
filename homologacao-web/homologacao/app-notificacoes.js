@@ -252,10 +252,18 @@
             const tb = h("tbody");
             for (const x of d.cenarios) {
                 const nome = h("span", "notif-aviso"); nome.append(chipTxt(x.id, true), h("b", "", x.nome));
-                const sw = h("input"); sw.type = "checkbox"; sw.setAttribute("role", "switch"); sw.checked = x.ligado; sw.setAttribute("aria-label", x.nome); sw.disabled = !emExemplo;
-                sw.addEventListener("change", () => {
-                    const off = new Set(demoOff()); sw.checked ? off.delete(x.id) : off.add(x.id);
-                    try { localStorage.setItem(CHAVE_OFF, JSON.stringify([...off])); } catch { /* ok */ }
+                const sw = h("input"); sw.type = "checkbox"; sw.setAttribute("role", "switch"); sw.checked = x.ligado; sw.setAttribute("aria-label", x.nome); sw.disabled = !emExemplo && !api?.rule;
+                sw.addEventListener("change", async () => {
+                    if (emExemplo) {
+                        const off = new Set(demoOff()); sw.checked ? off.delete(x.id) : off.add(x.id);
+                        try { localStorage.setItem(CHAVE_OFF, JSON.stringify([...off])); } catch { /* ok */ }
+                        return;
+                    }
+                    const quer = sw.checked;
+                    const ok = await window.appShell.confirm({ title: quer ? "Ligar este aviso?" : "Pausar este aviso?", text: quer ? `“${x.nome}” volta a ser enviado.` : `“${x.nome}” deixa de ser enviado até você ligar de novo.`, ok: quer ? "Ligar" : "Pausar" });
+                    if (!ok) { sw.checked = !quer; return; }
+                    try { await api.rule(x.id, quer); x.ligado = quer; window.appShell.toast(quer ? "Aviso ligado." : "Aviso pausado."); }
+                    catch { sw.checked = !quer; window.appShell.toast("Não deu para salvar agora. Tente de novo.", true); }
                 });
                 const tr = h("tr"); tr.append(td(nome), td(document.createTextNode(x.para)), td(Object.assign(h("span", "notif-mut"), { textContent: x.quando })), td(document.createTextNode(num(x.enviadas))),
                     td(h("b", "", pct(x.abertas))), td(document.createTextNode(x.resultado || "—")), td(sw));

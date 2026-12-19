@@ -342,6 +342,7 @@
             push: {
                 overview: days => rpc("app_admin_push_overview", { p_days: days }),
                 history: () => rpc("app_admin_push_history", { p_limit: 50 }),
+                rule: (id, enabled) => rpc("app_admin_push_rule", { p_id: id, p_enabled: enabled }),
                 send: ({ title, text, audience, go }) => rpc("app_admin_push_send", { p_title: title, p_body: text, p_audience: audience, p_go: go }),
             },
             // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 400 dias (limite do servidor); o painel recorta o período ou mostra tudo.

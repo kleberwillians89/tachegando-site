@@ -40,3 +40,16 @@ test("nova notificação: contadores, limite de 45/120 e envio entra no históri
     await expect(p.locator(".notif-contador")).toContainText("Hoje: 2 de 4");
     expect(p.erros).toEqual([]);
 });
+
+test("@desktop Por cenário: interruptor liga e desliga o aviso no exemplo e guarda a escolha", async ({ context }) => {
+    const p = await abrir(context, "admin");
+    await p.evaluate(() => window.appShell.go("notificacoes"));
+    const sw = p.locator(".notif-tab input[role=switch]").first();
+    await expect(sw).toBeEnabled();
+    const antes = await sw.isChecked();
+    await sw.click();
+    expect(await sw.isChecked()).toBe(!antes);
+    await p.evaluate(() => window.appShell.go("inicio"));
+    await p.evaluate(() => window.appShell.go("notificacoes"));
+    await expect(p.locator(".notif-tab input[role=switch]").first()).toHaveJSProperty("checked", !antes);
+});
