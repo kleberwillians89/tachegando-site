@@ -51,12 +51,16 @@ Antes de tudo: conferir se `pg_net` e `pg_cron` estão ligados no projeto `vhnke
 - **`app-push.js` (novo):** detecta suporte, pede permissão **no momento certo** (abaixo), inscreve, salva no servidor e renova a inscrição quando o navegador troca.
 - **`sw.js`:** eventos `push` (mostra a notificação com ícone, selo e `tag`), `notificationclick` (abre ou foca o app na tela certa e registra "aberta") e `pushsubscriptionchange`.
 - **Perfil → "Notificações":** interruptor geral + categorias (Chamados e mensagens · Pedidos · Dicas para vender mais · Novidades do Tá Chegando · Conta e segurança, que não desliga) + "mostrar o texto das mensagens na tela bloqueada".
-- **Quando pedir permissão (nunca no primeiro acesso):** primeiro uma explicação do próprio app ("Quer saber na hora quando um cliente te chamar?") e só no "Quero" o pedido do navegador. Momentos:
-  - vendedor: ao concluir o cadastro e ao ficar ao vivo pela 1ª vez;
-  - cliente: ao fazer o 1º chamado ("avisamos quando ele estiver a caminho");
-  - Rede de Apoio: ao enviar o cadastro ("avisamos quando for aprovado");
-  - Super Admin: no primeiro acesso ao painel.
-  - Se recusar, o app não pergunta de novo por 14 dias e mostra o caminho em Perfil → Notificações.
+- **Quando pedir permissão: tela própria, último passo do cadastro** (decisão do dono em 19/12/2026). Vale para vendedor, cliente e Rede de Apoio e **aparece mesmo se a pessoa pular as etapas anteriores**. É uma tela inteira que sobe de baixo. Em cima, uma animação com **3 notificações de exemplo** chegando uma de cada vez e repetindo (paradas para quem pede menos movimento no aparelho). Os exemplos mudam por tipo de conta:
+  - vendedor: "Novo chamado de Ana" · "Ana enviou uma mensagem" · "Ana confirmou o recebimento";
+  - cliente: "Tapioca da Zefa começou a rota" · "Açaí do Zé respondeu" · "Açaí do Zé está a caminho";
+  - Rede de Apoio: "Sua empresa está na Rede de Apoio" e afins.
+  - Botões: **Ativar notificações** (abre o pedido do navegador) e **Agora não**. Rodapé: "Dá para mudar quando quiser em Perfil › Notificações."
+  - **iPhone sem o app instalado:** a mesma tela troca o pedido pelos 3 passos para instalar (Compartilhar › Adicionar à Tela de Início › abrir pelo ícone). Ao abrir pelo ícone, a tela aparece de novo com "Ativar notificações".
+  - **Quem tocou "Agora não" ou recusou no navegador:** o app volta a oferecer (com a mesma tela, menor) depois de 14 dias, em momentos úteis: vendedor ao ficar ao vivo, cliente no primeiro chamado. Quem recusou no navegador vê como liberar nas configurações do aparelho.
+  - Super Admin: oferecido no primeiro acesso ao painel.
+  - Telas no board "Tá Chegando · Alterações para aprovar", página "Para aprovar".
+  - Implementação: novo passo final em `app-onboarding.js` (fora da contagem "Passo X de Y", rótulo "Último passo"), mostrado depois de `ctx.salvar` e antes de `ctx.concluir`; o "Pular" das etapas leva até ele.
 - **Perfis de teste (`/homologacao`):** tudo simulado no navegador (mesmo padrão do `mock` da assinatura): botão "Ver notificação de exemplo" no Perfil e envio do admin gravado só no navegador.
 
 ## 3. Todos os cenários de notificação
@@ -192,7 +196,7 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 
 | Fase | Entrega | Depende de |
 |---|---|---|
-| 0 | Suas decisões (seção 7) e telas no board "Para aprovar" (Perfil → Notificações, convite de permissão, aba Notificações do admin) | — |
+| 0 | Suas decisões (seção 7) e telas no board "Para aprovar": tela de ativar notificações no fim do cadastro (feita em 19/12/2026), Perfil → Notificações e aba Notificações do admin | — |
 | 1 | Base: chaves VAPID, migração `push_base`, Edge Function `push-enviar`, `sw.js`, `app-push.js`, Perfil → Notificações. Passam a ir por push os avisos que **já existem** (V1, V2, C1, C2, S1, AD1, AD2) | Seu ok no SQL e na Edge Function |
 | 2 | Aba Notificações do admin: visão geral, envio, histórico | Fase 1 |
 | 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2, AD3–AD5 | Fase 1 |
