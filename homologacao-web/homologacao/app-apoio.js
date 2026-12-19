@@ -329,21 +329,30 @@
             try { lista = await api.nearby(area.slug, pos); } catch (x) { corpo.replaceChildren(erro(h("p", "aviso", x.message))); return; }
             const voltar = h("button", "btn claro cheio", "Escolher outra área"); voltar.type = "button"; voltar.addEventListener("click", abrir);
             if (!lista.length) { corpo.replaceChildren(info(h("p", "aviso", "Ainda não tem ninguém dessa área perto de você. A rede está crescendo.")), voltar); return; }
+            // Mesmo cartão da prévia "como os vendedores te veem" (tela da empresa de apoio).
             const itens = lista.map(e => {
-                const c = h("article", "cartao apoio-resultado");
-                const a = h("a", "btn brand cheio", "Chamar no WhatsApp");
-                a.href = zap(e.whatsapp, "Oi! Vi vocês no Tá Chegando e preciso de ajuda com " + area.label.toLowerCase() + ".");
-                a.target = "_blank"; a.rel = "noopener";
-                c.append(h("b", "", e.company_name), h("p", "", (e.areas ?? []).join(", ")), h("p", "tela-sub", dist(e)), a);
+                const zapLink = h("a", "btn brand cheio");
+                zapLink.append(ic("i-chat"), "Chamar no WhatsApp");
+                zapLink.href = zap(e.whatsapp, "Oi! Vi vocês no Tá Chegando e preciso de ajuda com " + area.label.toLowerCase() + ".");
+                zapLink.target = "_blank"; zapLink.rel = "noopener";
+                const c = n("article", "apoio-previa apoio-resultado",
+                    n("div", "apoio-previa-topo",
+                        n("span", "apoio-emp-ico", ic("i-predio")),
+                        n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", (e.areas ?? []).join(" · ")))),
+                    n("p", "apoio-previa-dist", ic("i-pino"), dist(e)),
+                    zapLink);
                 const visit = e.visit;
                 if (Number.isFinite(visit?.lat) && Math.abs(visit.lat) <= 90 &&
                     Number.isFinite(visit?.lng) && Math.abs(visit.lng) <= 180) {
                     const maps = new URL("https://www.google.com/maps/dir/");
                     maps.searchParams.set("api", "1");
                     maps.searchParams.set("destination", visit.lat + "," + visit.lng);
-                    const rota = h("a", "btn claro cheio", "Como chegar");
+                    const rota = h("a", "btn claro cheio");
+                    rota.append(ic("i-pino"), "Como chegar");
                     rota.href = maps.href; rota.target = "_blank"; rota.rel = "noopener noreferrer";
-                    c.append(h("p", "tela-sub", [visit.address, e.city, e.uf].filter(Boolean).join(", ")), rota);
+                    const endereco = [visit.address, e.city, e.uf].filter(Boolean).join(", ");
+                    c.append(rota);
+                    if (endereco) c.append(h("p", "tela-sub", endereco));
                 }
                 return c;
             });
