@@ -229,3 +229,8 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 6. **Celular do admin:** 5 telas na barra de baixo e o resto no menu hambúrguer (lateral esquerda).
 7. **Seguir:** telas da fase 0 no board e SQL da fase 1 preparado para revisão.
 8. **Pedido de permissão:** último passo do cadastro, tela inteira com animação de 3 notificações de exemplo, mesmo para quem pulou etapas.
+
+## 8. Andamento (19/12/2026)
+- **Fase 0 (telas)** aprovada pelo dono. **Fase 1** pronta: tela de último passo, Perfil › Notificações, service worker, migração aplicada (com `push_live` desligado), Edge Function publicada, chave VAPID pública no app.
+- Falta para ligar: guardar `push_function_url` e `push_function_secret` no Vault, testar o envio com uma conta do dono e só então ligar `push_live` (com o ok do dono).
+- Próximas: fase 2 (admin: aba Notificações, menu hambúrguer, envio e histórico), fases 3 a 5 (ciclo de vida, resumos, proximidade).
