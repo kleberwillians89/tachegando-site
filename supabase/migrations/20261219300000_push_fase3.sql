@@ -1,5 +1,4 @@
--- RASCUNHO (não aplicado). Fase 3 das notificações push: avisos novos na hora e notificações do Super Admin.
--- Só aplicar com o ok do dono. Depende de 20261219100000_push_base.sql e 20261219200000_push_admin.sql (aplicadas).
+-- Fase 3 das notificações push: avisos novos na hora e notificações do Super Admin. APLICADA em 19/12/2026.
 --
 -- O que faz (números do docs/plano-notificacoes-push.md, seção 3.1):
 --   Vendedor:  V3 chamado sem resposta há 5 min (vendedor ao vivo), V4 cliente confirmou o recebimento,
@@ -11,7 +10,7 @@
 --              AD13 outro admin aprovou/recusou empresa, AD14 envio de push parado há mais de 15 min (1 a cada 6 h).
 --   R1 e R2 (empresa aprovada/recusada) já existem em app_admin_apoio. AD6 (primeiro vendedor numa cidade) fica de fora:
 --   o cadastro do vendedor não guarda cidade.
---   Categorias do admin: Cadastros, Resumos, Admins, Alertas (não desliga), Novidades.
+--   Categorias do admin: Cadastros, Resumo do dia, Resumo da semana, Admins, Alertas (não desliga), Novidades.
 --   Horário silencioso (21h–6h, Brasília) passa a valer na fila: o que não é transacional espera as 6h.
 --   Os avisos entram no sino já; o push só sai com push_live ligado.
 
@@ -36,6 +35,7 @@ language sql stable security definer set search_path = '' as $$
       case
         when p_kind in ('signup','apoio','apoio_wait') then 'cadastros'
         when p_kind = 'admin_resumo' then 'resumos'
+        when p_kind = 'admin_semana' then 'resumos_semana'
         when p_kind = 'admin_activity' then 'admins'
         when p_kind = 'alert' then 'alertas'
         when p_kind = 'admin' then 'novidades'
