@@ -326,7 +326,7 @@
             try {
                 if (!active() && draft) {
                     const vendor = draft.vendor;
-                    const created = await store.abrir({ id: vendor.id, name: vendor.name }, ctx.me);
+                    const created = await store.abrir({ id: vendor.id, name: vendor.name }, ctx.me, ctx.lastPosition?.());
                     draft = null;
                     activeId = created.id;
                     await refresh();
@@ -395,7 +395,7 @@
             renderJourney(call);
             try {
                 if (action === "request") {
-                    if (store.solicitar) await store.solicitar({ id: conv.vendorId, name: conv.vendorName });
+                    if (store.solicitar) await store.solicitar({ id: conv.vendorId, name: conv.vendorName }, ctx.lastPosition?.());
                     else await store.enviar(conv.id, role, "call", "👋 Oi! Pode me atender?");
                     await refresh();
                 } else {
