@@ -275,7 +275,7 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         motionAvailable = true;
         stopCredentials = window.TCCredenciais.start(accountClient, session.user);
-        const pushCtx = { client: accountClient, user: session.user, kind: details.role === "admin" ? "support" : details.role, tipo: details.role === "admin" ? "support" : details.role };
+        const pushCtx = { client: accountClient, user: session.user, kind: details.role === "admin" ? "admin" : details.role, tipo: details.role === "admin" ? "admin" : details.role };
         stopPush = window.TCPush?.conectar(pushCtx);
         window.TCPush?.oferecerNoIcone(pushCtx);
         if (details.role === "support") {

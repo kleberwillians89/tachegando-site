@@ -4,7 +4,7 @@
 @keyframes push-sobe { from { transform: translateY(100%); } to { transform: none; } }
 .push-topo { position: relative; flex: none; padding: max(var(--s-6), env(safe-area-inset-top)) var(--s-5) var(--s-5); display: grid; gap: var(--s-5); width: min(100%, 560px); margin: 0 auto; box-sizing: border-box; min-height: 340px; align-content: start; }
 .push-marca { font: var(--t-title-2); }
-.push-selo { position: absolute; right: var(--s-5); top: max(var(--s-6), env(safe-area-inset-top)); padding: 6px 12px; border-radius: var(--r-pill); background: rgba(255, 247, 239, .18); font: var(--t-caption); }
+.push-selo { position: absolute; right: var(--s-5); top: max(var(--s-6), env(safe-area-inset-top)); display: flex; align-items: center; gap: 6px; opacity: .72; font-size: 13px; font-weight: 600; line-height: 1; }
 .push-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .push-card { display: flex; gap: var(--s-3); align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: #fff; color: #29252D; box-shadow: 0 10px 24px rgba(60, 20, 12, .22); opacity: 0; animation: push-n 9s cubic-bezier(.2, .8, .2, 1) infinite; }
 .push-c1 { animation-delay: 0s; } .push-c2 { animation-delay: 1.6s; } .push-c3 { animation-delay: 3.2s; }
