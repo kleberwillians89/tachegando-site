@@ -171,7 +171,7 @@
             raiz.innerHTML =
                 `<div class="push-janela"><div class="push-topo"><span class="push-marca">tá chegando</span>${tipo === "admin" ? "" : SELO}` +
                 `<ul class="push-lista" aria-label="Exemplos de notificações">${cards}</ul></div>` +
-                `<div class="push-folha"><h1 id="pushTitulo">${esc(titulo)}</h1><p class="push-lede">${esc(texto)}</p>${corpo}<div class="push-vao"></div>` +
+                `<div class="push-folha"><h1 id="pushTitulo">${esc(titulo)}</h1><p class="push-lede">${tipo === "admin" && !ios1 && !and1 ? esc(texto).replace("com o app fechado", 'com o <span class="so-cel">app</span><span class="so-pc">painel</span> fechado') : esc(texto)}</p>${corpo}${tipo === "admin" && !ios1 && !and1 ? '<ul class="push-dicas"><li>Neste computador e no celular, cada um ativa no seu aparelho.</li><li>Você escolhe o que recebe em Perfil › Notificações.</li></ul>' : ""}<div class="push-vao"></div>` +
                 `<p class="push-erro" role="alert" hidden></p>` +
                 `<button type="button" class="btn brand cheio" id="pushPrim">${ios1 || and1 ? "" : ICONE_SINO}${prim}</button>` +
                 `<button type="button" class="btn claro cheio push-sec" id="pushSec">${sec}</button>` +

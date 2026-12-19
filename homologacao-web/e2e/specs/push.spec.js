@@ -78,6 +78,8 @@ test("@desktop Super Admin no computador: a tela de ativar aparece sozinha, uma 
     const p = await abrir(context, "admin");
     await expect(p.locator(".push-tela")).toBeVisible();
     await expect(p.locator("#pushTitulo")).toHaveText("Acompanhe a rede de onde estiver");
+    await expect(p.locator(".push-dicas li")).toHaveCount(2);
+    await expect(p.locator(".push-lede")).toContainText("painel fechado");
     await p.click("#pushSec");
     await expect(p.locator(".push-tela")).toHaveCount(0);
     await p.reload();

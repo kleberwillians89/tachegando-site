@@ -30,6 +30,8 @@
 @media (prefers-reduced-motion: reduce) { .push-tela, .push-card { animation: none; opacity: 1; } }
 /* Celular: a janela some e as duas partes ocupam a tela inteira. Tablet e computador: janela central, exemplos à esquerda. */
 .push-janela { display: contents; }
+.push-dicas, .so-pc { display: none; }
+
 @media (min-width: 768px) {
   .push-tela { background: rgba(41, 37, 45, .45); align-items: center; justify-content: center; overflow: hidden; animation: push-fundo 240ms var(--ease-out) both; }
   .push-janela { display: flex; width: 840px; max-width: calc(100% - 48px); height: 500px; max-height: calc(100% - 48px); border-radius: 28px; overflow: hidden; box-shadow: 0 24px 60px rgba(41, 37, 45, .35); animation: push-surge 400ms var(--ease-out) both; }
@@ -39,6 +41,9 @@
   .push-folha > * { width: 100%; }
   .push-folha h1 { font-size: 30px; line-height: 1.08; }
   .push-lede { font-size: 16px; line-height: 1.45; }
+  .push-dicas { display: block; margin: 6px 0 0; padding: 0 0 0 18px; font: var(--t-callout); line-height: 1.6; color: var(--c-text-2); }
+  .so-cel { display: none; }
+  .so-pc { display: inline; }
 }
 @keyframes push-fundo { from { opacity: 0; } to { opacity: 1; } }
 @keyframes push-surge { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
