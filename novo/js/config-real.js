@@ -7,5 +7,6 @@ window.TCRealConfig = Object.freeze({
   supabaseUrl: 'https://vhnkezwjknwpddqhlnfk.supabase.co',
   publishableKey: 'sb_publishable_s_VPZ1wyZIbsxZ6re6s_5Q_ZIH4ER9V',
   confirmationUrl: 'https://tachegandoapp.com.br/app/',
-  recoveryUrl: 'https://tachegandoapp.com.br/recuperar'
+  recoveryUrl: 'https://tachegandoapp.com.br/recuperar',
+  vapidPublicKey: 'BFzLuTIc6cPLsXHKufHXxDEsD9kNQoiJqD0jTYRmXjDMtUNMA2cFc6MQj6RFUTVws9TUj8xOiruFSJ58BpIMKA8'
 });

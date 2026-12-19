@@ -18,6 +18,13 @@
 - Perfil do Super Admin: janela (modal) no computador/tablet; no celular abre pelo avatar do topo como tela com Voltar. Detalhe de usuário/apoio lê `app_admin_user` (migração `20261210030000_admin_detalhe_usuario.sql`, aplicada). Cores de aviso seguem o contexto via `data-tom` (success/warning/danger/info), não só o tomate da marca. No computador o carregamento usa o esqueleto `.boot-painel`.
 - Layout: modo painel liga a partir de 768 px (menu só com ícones até 1099 px). A splash só aparece abaixo de 768 px (celular).
 
+## Notificações push (fase 1 pronta em 19/12/2026; plano em `docs/plano-notificacoes-push.md`)
+- App: `app-push.js` e `app-push.css`. Tela inteira de "último passo" no fim do cadastro (`TCPush.ultimoPasso`, chamada em `app-onboarding.js` antes de `ctx.concluir`) e Perfil › Notificações (`TCPush.conectar`, linha `profileNotif` e folha `notificacoes`). `sw.js` trata `push`, `notificationclick` e `pushsubscriptionchange`.
+- Perfis de teste: permissão do navegador de verdade, inscrição e preferências só no navegador. Conta real: usa `TCRealConfig.vapidPublicKey` (em `novo/js/config-real.js`) e só mostra a tela se `app_push_prefs` responder.
+- Banco: migração `20261219100000_push_base.sql` **aplicada** em 19/12/2026 (`pg_net`, `pg_cron`, tabelas `tc_web_push_*`, funções `app_push_*`, gatilho em `tc_web_notices`, job `tc-push-sweep`). Interruptor `private.tc_web_config('push_live')`, **desligado**: só ligar com o ok do dono, depois de testar o envio.
+- Edge Function `push-enviar` publicada (sem verificação de JWT, autentica por `Authorization: Bearer PUSH_SECRET`). Segredos da função: `VAPID_PRIVATE_KEY` e `PUSH_SECRET`. No Vault: `push_function_url` e `push_function_secret` (mesmo valor do `PUSH_SECRET`). Chave VAPID pública fica no código da função e no `config-real.js`.
+- Fase 2 (aba Notificações do Super Admin, menu hambúrguer com 5 abas na tabbar, envio e histórico) ainda não feita; as telas estão aprovadas no board.
+
 ## Testes
 `cd homologacao-web/e2e && PW_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --trace off` (servidor local: `python3 -m http.server 4173 --directory novo`). Rode `bash build-web.sh` antes. A suíte roda com 3 trabalhadores (cerca de 2 min); para uma mudança pequena, rode só os arquivos da área (`npx playwright test --trace off specs/arquivo.spec.js`) e deixe a suíte completa para antes de publicar. Não rode `build-web.sh` com a suíte em andamento.
 

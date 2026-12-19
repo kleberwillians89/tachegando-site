@@ -24,6 +24,7 @@
     let stopAvisos;
     let stopAssinatura;
     let stopVendorPix;
+    let stopPush;
     let stopCredentials;
     let motionAvailable = true;
     let markersRequest = 0;
@@ -274,6 +275,9 @@
         shell.mount(details.role, { name: details.name, email: session.user.email, demo: !accountClient });
         motionAvailable = true;
         stopCredentials = window.TCCredenciais.start(accountClient, session.user);
+        const pushCtx = { client: accountClient, user: session.user, kind: details.role === "admin" ? "support" : details.role, tipo: details.role === "admin" ? "support" : details.role };
+        stopPush = window.TCPush?.conectar(pushCtx);
+        window.TCPush?.oferecerNoIcone(pushCtx);
         if (details.role === "support") {
             // Empresa da Rede de Apoio: só "Minha empresa" e Perfil.
             const empresaOff = window.TCApoio.conectarEmpresa({ client: accountClient, demo: !accountClient });
@@ -958,6 +962,8 @@
         stopAssinatura?.();
         stopAssinatura = undefined;
         stopVendorPix?.();
+        stopPush?.();
+        stopPush = undefined;
         stopVendorPix = undefined;
         stopCredentials?.();
         stopCredentials = undefined;

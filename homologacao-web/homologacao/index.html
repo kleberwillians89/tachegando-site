@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="/homologacao/app-shell.css">
   <link rel="stylesheet" href="/homologacao/app-onboarding.css">
   <link rel="stylesheet" href="/homologacao/instalar-app.css">
+  <link rel="stylesheet" href="/homologacao/app-push.css">
 </head>
 <body class="app" data-demo-access=enabled>
   <svg class="sprite" aria-hidden="true" focusable="false">
@@ -478,6 +479,7 @@
             <button type="button" role="radio" data-tema="dark" aria-checked="false"><span class="tema-amostra" aria-hidden="true"><i></i><i></i><i></i></span><span class="tema-nome">Escuro</span></button>
           </div>
           <button type="button" class="linha" id="profileLocation"><span class="linha-ico"><svg><use href="#i-pino"/></svg></span><span class="linha-tx">Localização exata</span><span class="linha-valor" id="profileLocationValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
+          <button type="button" class="linha" id="profileNotif"><span class="linha-ico"><svg><use href="#i-sino"/></svg></span><span class="linha-tx">Notificações</span><span class="linha-valor" id="profileNotifValue"></span><svg class="linha-seta"><use href="#i-seta"/></svg></button>
         </div>
         <h3 class="secao-titulo">Ajuda e informações</h3>
         <div class="grupo" id="profileHelp">
@@ -734,6 +736,19 @@
         </div>
       </div>
 
+      <div class="folha-corpo" data-pane="notificacoes" hidden>
+        <p class="push-aviso" id="pushAviso" hidden></p>
+        <div class="grupo">
+          <label class="linha push-linha"><span class="linha-tx"><b>Receber notificações</b><small>Avisos no aparelho, mesmo com o app fechado.</small></span><input type="checkbox" role="switch" id="pushGeral"></label>
+        </div>
+        <div class="grupo" id="pushCategorias"></div>
+        <div class="grupo">
+          <label class="linha push-linha"><span class="linha-tx"><b>Mostrar o texto das mensagens</b><small>Desligado, a tela bloqueada mostra só “Nova mensagem”.</small></span><input type="checkbox" role="switch" id="pushTexto"></label>
+        </div>
+        <p class="push-aviso">Avisos de conta e segurança chegam sempre.</p>
+        <button type="button" class="btn claro cheio" id="pushTeste" hidden>Ver notificação de exemplo</button>
+      </div>
+
       <div class="folha-corpo pagamento" data-pane="pagamento" hidden>
         <div class="segmentado" role="radiogroup" aria-label="Forma de pagamento" id="payMethod">
           <button type="button" role="radio" data-metodo="pix" aria-checked="true">Pix</button>
@@ -816,6 +831,7 @@
   <script src="/homologacao/instalar-app.js"></script>
   <script src="/homologacao/app-recorte.js"></script>
   <script src="/homologacao/app-entrar.js"></script>
+  <script src="/homologacao/app-push.js"></script>
   <script src="/homologacao/app-onboarding.js"></script>
   <script src="/homologacao/app-tour.js"></script>
   <script src="/homologacao/app-apoio.js"></script>
