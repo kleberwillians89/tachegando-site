@@ -59,7 +59,7 @@ Conferido em 19/12/2026 (só leitura): `pg_net` e `pg_cron` existem no projeto m
   - **iPhone sem o app instalado:** o iPhone só entrega notificação com o app na Tela de Início. No Safari, a mesma tela mostra os 3 passos para instalar (botão "Entendi"). O app detecta se foi aberto pelo ícone (`display-mode: standalone` / `navigator.standalone`, o mesmo teste de `instalar-app.js`) e, na primeira abertura pelo ícone, mostra a tela de ativar notificações.
   - **Android sem o app instalado:** a tela oferece "Instalar o app" (pedido nativo do Android, `beforeinstallprompt`). Instalado, o app abre na tela de ativar notificações. "Agora não, só ativar os avisos" vai direto para a tela de ativar (no Android o push chega mesmo pelo navegador). Sem o pedido nativo disponível (navegador embutido de outro app), a tela não aparece.
   - **Quem tocou "Agora não" ou recusou no navegador:** o app volta a oferecer (com a mesma tela, menor) depois de 14 dias, em momentos úteis: vendedor ao ficar ao vivo, cliente no primeiro chamado. Quem recusou no navegador vê como liberar nas configurações do aparelho.
-  - Super Admin: oferecido no primeiro acesso ao painel.
+  - Super Admin: oferecido no primeiro acesso ao painel, com exemplos próprios (seção 3.1, "Super Admin recebe").
   - Telas no board "Tá Chegando · Alterações para aprovar", página "Para aprovar".
   - Implementação: novo passo final em `app-onboarding.js` (fora da contagem "Passo X de Y", rótulo "Último passo"), mostrado depois de `ctx.salvar` e antes de `ctx.concluir`; o "Pular" das etapas leva até ele.
 - **Perfis de teste (`/homologacao`):** tudo simulado no navegador (mesmo padrão do `mock` da assinatura): botão "Ver notificação de exemplo" no Perfil e envio do admin gravado só no navegador.
@@ -108,15 +108,49 @@ Sempre enviados na hora, inclusive no horário silencioso (exceto onde indicado)
 | S1 | Acesso suspenso / reativado | "Acesso suspenso" · motivo | 🔴 / 🟢 | Existe |
 | S2 | Assinatura: teste acaba em 3 dias e em 1 dia, pagamento recusado, pago, acesso bloqueado | "Seu teste grátis acaba amanhã" | 🟡/🔴/🟢 | **Só quando a cobrança for ligada, e com a sua confirmação** (depende de `billing_live` e do Mercado Pago) |
 
-**Super Admin recebe**
+**Super Admin recebe** (seção ampliada em 19/12/2026, a pedido do dono; AD6 em diante **para aprovar**)
 
-| # | Quando | Situação |
-|---|---|---|
-| AD1 | Novo vendedor cadastrado | Existe |
-| AD2 | Empresa da Rede de Apoio pediu entrada ou mudou dados | Existe |
-| AD3 | Empresa esperando análise há mais de 48 h | Novo (cron) |
-| AD4 | Resumo do dia às 8h: cadastros, ao vivo, chamados, recebidos | Novo, opcional por admin |
-| AD5 | Alerta: falhas de envio de push acima de 20% no dia | Novo |
+Vale para todos os Super Admins. Cada admin escolhe o que recebe em Perfil › Notificações (abaixo). Agrupamento: se chegarem vários do mesmo tipo em 10 min, vira um só ("3 novos vendedores").
+
+*Cadastros e Rede de Apoio* (categoria "Cadastros")
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| AD1 | Novo vendedor cadastrado | "Novo vendedor: Açaí do Zé" · "Acabou de se cadastrar em Campinas." | 🔵 | Usuários (a ficha) | Existe |
+| AD2 | Empresa da Rede de Apoio pediu entrada ou mudou dados | "Oficina Boa Vista pediu entrada" · "Confira e aprove." | 🟡 | Usuários › Rede de Apoio, em Em verificação | Existe |
+| AD3 | Empresa esperando análise há mais de 48 h | "2 empresas esperando há mais de 48 h" | 🟡 | Usuários › Em verificação | Novo (cron, 1 por dia) |
+| AD6 | Primeiro vendedor numa cidade nova | "Primeiro vendedor em Sorocaba!" | 🟢 | Mapa e categorias | Novo |
+| AD7 | Vendedor ficou ao vivo pela primeira vez | "Tapioca da Zefa ficou ao vivo pela 1ª vez" | 🟢 | Jornadas | Novo (só no resumo do dia, se passar de 5 por dia) |
+
+*Resumos* (categoria "Resumos")
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| AD4 | Resumo do dia, 8h | "Ontem: 6 cadastros, 14 ao vivo, 32 chamados, 21 recebidos" | 🔵 | Visão geral | Novo, ligado por padrão |
+| AD8 | Resumo da semana, segunda 9h | "Semana: +38 contas, 71% ficaram ao vivo, push ligado 64%" | 🔵 | Crescimento | Novo, desligado por padrão |
+| AD9 | Marco da rede | "A rede passou de 100 vendedores" · "Recorde: 40 ao vivo agora" | 🟢 | Visão geral | Novo (cada marco 1 vez) |
+
+*Atividade dos admins* (categoria "Admins"; registro entre os sócios)
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| AD10 | Outro admin enviou uma notificação | "Rafael enviou para Vendedores" · título do envio | 🔵 | Notificações (histórico) | Novo; quem enviou não recebe |
+| AD11 | Os 4 envios do dia acabaram | "Os 4 envios de hoje já foram usados" | 🟡 | Notificações | Novo (1 por dia) |
+| AD12 | Outro admin suspendeu ou reativou uma conta | "Rafael suspendeu Açaí do Zé" · motivo | 🟡 | Usuários (a ficha) | Novo; quem fez não recebe |
+| AD13 | Outro admin aprovou ou recusou uma empresa | "Rafael aprovou Oficina Boa Vista" | 🔵 | Usuários › Rede de Apoio | Novo; quem fez não recebe |
+
+*Alertas do sistema* (categoria "Alertas"; **não desliga**)
+
+| # | Quando | Exemplo | Tom | Abre | Situação |
+|---|---|---|---|---|---|
+| AD5 | Falhas de envio de push acima de 20% no dia | "Push com 24% de falhas hoje" · "Veja em Notificações." | 🔴 | Notificações | Novo (1 por dia) |
+| AD14 | Envio de push parado: fila com avisos há mais de 15 min | "As notificações pararam de sair" | 🔴 | Notificações | Novo (1 a cada 6 h enquanto durar) |
+| AD15 | Muitos cadastros recusados ou erros no cadastro no dia (acima do normal) | "Cadastro com erros acima do normal hoje" | 🔴 | Jornadas | Novo (1 por dia) |
+
+**Como o Super Admin ativa e escolhe**
+- **Oferta:** no primeiro acesso ao painel (celular, tablet ou computador), a mesma tela de "último passo", com exemplos do admin: "Novo vendedor: Açaí do Zé", "Oficina Boa Vista pediu entrada", "Ontem: 6 cadastros, 14 ao vivo". Quem tocar "Agora não" vê de novo depois de 14 dias.
+- **Perfil › Notificações do admin:** interruptor geral + Cadastros · Resumos · Admins · Alertas (não desliga) · Novidades. Tudo ligado por padrão, menos o resumo da semana (AD8).
+- **Hoje (a corrigir):** o app trata o admin como "Rede de Apoio" na tela de ativar e no Perfil › Notificações (textos e categorias errados). Corrige junto com a fase 3.
 
 ### 3.2 Ciclo de vida (quando a pessoa NÃO faz algo)
 
@@ -166,7 +200,9 @@ Rodam no cron de hora em hora. Regras gerais:
 | Vendedor que você chamou saiu (C5) | 1 por vendedor por dia e 2 por dia no total | Qualquer hora (só existe enquanto ele está ao vivo) |
 | Primeiros passos (LV1–LV4, LC1, LC2) | Cada regra só nas vezes da tabela; somando tudo, no máximo 1 por dia | 6h às 21h |
 | Volte ao app (LV5, LC3) | No máximo 1 por semana | 6h às 21h |
-| Resumos (LV7 semanal, AD4 diário) | Fixos: 1 por semana / 1 por dia, só se houve movimento | Segunda 9h / 8h |
+| Resumos (LV7 semanal, AD4 diário, AD8 semanal do admin) | Fixos: 1 por semana / 1 por dia, só se houve movimento | Segunda 9h / 8h |
+| Avisos para o Super Admin (AD1–AD3, AD6–AD13) | Agrupados em 10 min; AD3, AD11 1 por dia | 6h às 21h (o que cair fora espera as 6h; AD1 e AD2 a qualquer hora) |
+| Alertas do sistema (AD5, AD14, AD15) | AD5 e AD15 1 por dia; AD14 1 a cada 6 h | Qualquer hora |
 | Envios dos admins | 4 por dia somando todos os admins (Todos + os 3 tipos de conta); a mesma pessoa recebe no máximo 1 por dia e 3 por semana (acima disso, vai só para o sino) | 6h às 21h |
 | Teto geral do que não é transacional | 1 por dia e 4 por semana por pessoa (resumos e admins incluídos) | — |
 | Pausa automática | 3 lembretes seguidos sem abrir: "Dicas" pausa por 30 dias para aquela pessoa | — |
@@ -213,8 +249,8 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 | 0 | Decisões (seção 7, respondidas em 19/12/2026) e telas no board "Para aprovar": ativar notificações no fim do cadastro, Perfil → Notificações, menu hambúrguer do admin, aba Notificações e envio (celular e computador). **Feito; aguardando aprovação.** | — |
 | 1 | Base: chaves VAPID, migração `push_base`, Edge Function `push-enviar`, `sw.js`, `app-push.js`, Perfil → Notificações. Passam a ir por push os avisos que **já existem** (V1, V2, C1, C2, S1, AD1, AD2) | Seu ok no SQL e na Edge Function |
 | 2 | Aba Notificações do admin: visão geral, envio, histórico | Fase 1 |
-| 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2, AD3–AD5 | Fase 1 |
-| 4 | Ciclo de vida (cron) com limites e conversão por regra | Fase 1 e 2 |
+| 3 | Transacionais novos: V3, V4, V5, C3, C4, C5, R1, R2. **Admin:** tela de ativar e Perfil › Notificações próprios (corrige o admin tratado como Rede de Apoio), AD3, AD5, AD6, AD10–AD14 | Fase 1; telas do admin aprovadas no board |
+| 4 | Ciclo de vida (cron) com limites e conversão por regra; resumos LV7, AD4, AD8; AD7, AD9, AD15 | Fase 1 e 2 |
 | 5 | S2 (assinatura, com sua confirmação), C6, LV8, e-mail para quem não tem push | Cobrança ligada; decisão sobre localização |
 
 **Testes:** `specs/push.spec.js` (permissão concedida com `context.grantPermissions(['notifications'])`, inscrição simulada, clique abre a tela certa, preferências) e `specs/admin-notificacoes.spec.js` (limites de caracteres, alcance, histórico com vários admins, celular/tablet/computador). Suíte completa antes de publicar.
@@ -233,5 +269,6 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 ## 8. Andamento (19/12/2026)
 - **Fase 0 (telas)** aprovada pelo dono. **Fase 1** pronta: tela de último passo, Perfil › Notificações, service worker, migração aplicada (com `push_live` desligado), Edge Function publicada, chave VAPID pública no app.
 - Falta para ligar: guardar `push_function_url` e `push_function_secret` no Vault, testar o envio com uma conta do dono e só então ligar `push_live` (com o ok do dono).
-- **Fase 2** (admin) pronta no app e no banco: migração `supabase/migrations/20261219200000_push_admin.sql` aplicada em 19/12/2026 com o ok do dono. Falta testar o envio com um Super Admin logado de verdade. "Por cenário" aparece vazio na conta real até a fase 3 (avisos automáticos).
-- Próximas: fases 3 a 5 (ciclo de vida, resumos, proximidade).
+- **Fase 2** (admin) pronta no app e no banco: migração `supabase/migrations/20261219200000_push_admin.sql` aplicada em 19/12/2026 com o ok do dono. Falta testar o envio com um Super Admin logado de verdade. "Por cenário" aparece vazio na conta real até as fases 3 e 4 (avisos automáticos).
+- Próximas: fase 3 (transacionais novos e notificações do admin), fase 4 (ciclo de vida e resumos) e fase 5 (assinatura, proximidade, e-mail).
+- 19/12/2026: seção "Super Admin recebe" ampliada (AD6–AD15, categorias e Perfil › Notificações do admin), **para aprovar**.
