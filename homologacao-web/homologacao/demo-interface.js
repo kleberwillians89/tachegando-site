@@ -307,7 +307,8 @@
             const adminUi = window.tachegandoAdminUi.connect(session, backend?.admin);
             const apoioOff = window.TCApoio?.admin(accountClient);
             const painelOff = window.TCPainel?.connect(session, backend?.admin);
-            disconnectAdmin = () => { apoioOff?.(); painelOff?.(); return adminUi?.(); };
+            const notifOff = window.TCNotif?.connect(session, backend?.admin?.push, { nome: details.name, email: session.user.email });
+            disconnectAdmin = () => { apoioOff?.(); painelOff?.(); notifOff?.(); return adminUi?.(); };
             return;
         }
         applyIdentity();

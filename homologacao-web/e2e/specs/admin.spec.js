@@ -12,12 +12,12 @@ test("admin: painel, usuários e sem mapa nem pedido de localização", async ({
     expect(await a.locator("#locAllow").isVisible()).toBe(false);
 });
 
-test("admin no celular: as seis telas, período na própria tela e Perfil pelo avatar com voltar", async ({ context }) => {
+test("admin no celular: cinco abas e duas telas no menu, período na própria tela e Perfil pelo avatar com voltar", async ({ context }) => {
     const a = await abrir(context, "admin");
-    await expect(a.locator("#tabbar .tab")).toHaveCount(6);
+    await expect(a.locator("#tabbar .tab")).toHaveCount(5);   // Uso da rede e Notificações abrem pelo menu do topo
     await expect(a.locator("#painelVisao .painel-barra [data-periodo]")).toHaveCount(5);
     for (const [aba_, titulo] of [["crescimento", "Crescimento"], ["uso", "Uso da rede"], ["rede", "Mapa e categorias"], ["jornadas", "Jornadas"]]) {
-        await a.click(`.tab[data-tab=${aba_}]`);
+        if (aba_ === "uso") { await a.click("#topMenu"); await a.click("[data-ir=uso]"); } else await a.click(`.tab[data-tab=${aba_}]`);
         await expect(a.locator("#appTitle")).toHaveText(titulo);
         await expect(a.locator(`.tela[data-view=${aba_}] .graf-card`).first()).toBeVisible();
         if (aba_ === "jornadas") await expect(a.locator("#painelJornadas")).toContainText("Jornada do vendedor");

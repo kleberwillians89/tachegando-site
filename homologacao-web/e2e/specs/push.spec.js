@@ -18,7 +18,7 @@ test("último passo do cadastro: tela inteira com 3 exemplos, e 'Agora não' seg
     await context.addInitScript(() => { try { localStorage.setItem("tc_pwa_installed", "1"); localStorage.setItem("tc_splash", String(Date.now())); } catch {} });
     await ateOFim(p, /^Vendedor/);
     await expect(p.locator(".push-tela")).toBeVisible();
-    await expect(p.locator(".push-card")).toHaveCount(3);
+    await expect(p.locator(".push-tela .push-card")).toHaveCount(3);
     // iPhone no navegador (sem o app instalado) vê os passos de instalação; os demais, o pedido de permissão.
     const ios = await p.evaluate(() => /iPhone|iPad/.test(navigator.userAgent));
     await expect(p.locator("#pushTitulo")).toHaveText(ios ? "No iPhone, instale o app para receber avisos" : "Saiba na hora quando chamarem você");

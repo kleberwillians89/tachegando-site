@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="/homologacao/app-onboarding.css">
   <link rel="stylesheet" href="/homologacao/instalar-app.css">
   <link rel="stylesheet" href="/homologacao/app-push.css">
+  <link rel="stylesheet" href="/homologacao/app-notificacoes.css">
 </head>
 <body class="app" data-demo-access=enabled>
   <svg class="sprite" aria-hidden="true" focusable="false">
@@ -38,6 +39,7 @@
     <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/></symbol>
     <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9m5 5 3.9 3.9m0-12.8-3.9 3.9m-5 5-3.9 3.9"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/></symbol>
     <symbol id="i-caixa" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></symbol>
     <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
@@ -251,6 +253,7 @@
     <header class="topbar">
       <div class="topbar-pilula vidro">
         <button type="button" class="icone-btn topbar-voltar" id="appBack" aria-label="Voltar" hidden><svg><use href="#i-voltar"/></svg></button>
+        <button type="button" class="icone-btn topbar-menu" id="topMenu" aria-label="Abrir o menu" aria-haspopup="dialog" hidden><svg><use href="#i-menu"/></svg></button>
         <button type="button" class="topbar-avatar" id="topAvatar" aria-label="Abrir meu perfil"><span class="vend-avatar sm" id="topAvatarFace" aria-hidden="true"></span></button>
         <div class="topbar-tx">
           <p id="appSub" class="topbar-sub"></p>
@@ -415,6 +418,7 @@
       <section class="tela tela-lista tela-painel" data-view="crescimento" aria-label="Crescimento" hidden><div class="painel" id="painelCrescimento"></div></section>
       <section class="tela tela-lista tela-painel" data-view="uso" aria-label="Uso da rede" hidden><div class="painel" id="painelUso"></div></section>
       <section class="tela tela-lista tela-painel" data-view="rede" aria-label="Mapa e categorias" hidden><div class="painel" id="painelRede"></div></section>
+      <section class="tela tela-lista tela-painel" data-view="notificacoes" aria-label="Notificações" hidden><div class="painel painel-notif" id="painelNotif"></div></section>
       <section class="tela tela-lista tela-painel" data-view="jornadas" aria-label="Jornadas" hidden><div class="painel" id="painelJornadas"></div></section>
 
       <!-- Acesso pausado por falta de pagamento: cobre as abas do vendedor, menos o Perfil -->
@@ -736,6 +740,20 @@
         </div>
       </div>
 
+      <form class="folha-corpo form-app notif-form" data-pane="notif-enviar" id="notifForm" hidden novalidate>
+        <label class="campo" for="notifTitulo"><span>Título <small class="notif-cont" id="notifTituloCont">0/45</small></span><input id="notifTitulo" maxlength="45" autocomplete="off" required></label>
+        <label class="campo" for="notifTexto"><span>Texto <small class="notif-cont" id="notifTextoCont">0/120</small></span><textarea id="notifTexto" maxlength="120" rows="3" required></textarea></label>
+        <fieldset class="notif-opcoes"><legend>Para quem</legend><div class="segmentado" role="radiogroup" aria-label="Para quem" id="notifPublico"></div></fieldset>
+        <label class="campo" for="notifAbre"><span>Ao tocar, abre</span><select id="notifAbre"><option value="mapa">Mapa</option><option value="perfil">Perfil</option><option value="chamados">Chamados</option></select></label>
+        <div class="notif-previa" aria-live="polite"><p class="notif-previa-t">Como vai aparecer</p><div class="push-card notif-card"><span class="push-card-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span class="push-card-tx"><span class="push-card-topo"><span>Tá Chegando</span><span>agora</span></span><b id="notifPreviaT">Título da notificação</b><span id="notifPreviaX">O texto aparece aqui.</span></span></div></div>
+        <p class="notif-alcance" id="notifAlcance" role="status"></p>
+        <p class="notif-erro" id="notifErro" role="alert" hidden></p>
+        <div class="form-acoes">
+          <button type="submit" class="btn brand cheio" id="notifEnviar">Enviar agora</button>
+          <button type="button" class="btn claro cheio" id="notifTestar">Testar em mim</button>
+        </div>
+      </form>
+
       <div class="folha-corpo" data-pane="notificacoes" hidden>
         <p class="push-aviso" id="pushAviso" hidden></p>
         <div class="grupo">
@@ -836,6 +854,7 @@
   <script src="/homologacao/app-tour.js"></script>
   <script src="/homologacao/app-apoio.js"></script>
   <script src="/homologacao/app-painel.js"></script>
+  <script src="/homologacao/app-notificacoes.js"></script>
   <script src="/homologacao/qrcode-generator.min.js"></script>
   <script src="/homologacao/app-vendedor-pix.js"></script>
   <script src="/homologacao/app-credenciais.js"></script>

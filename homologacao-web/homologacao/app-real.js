@@ -338,6 +338,12 @@
         let accessTimer;
         const admin = {
             journeys: days => rpc("app_admin_journeys", { p_days: days }),
+            // Notificações push dos admins (migração 20261219200000_push_admin.sql): números, histórico e envio.
+            push: {
+                overview: days => rpc("app_admin_push_overview", { p_days: days }),
+                history: () => rpc("app_admin_push_history", { p_limit: 50 }),
+                send: ({ title, text, audience, go }) => rpc("app_admin_push_send", { p_title: title, p_body: text, p_audience: audience, p_go: go }),
+            },
             // Histórico para as telas de dados (RPC app_admin_metrics/app_admin_heat). Sempre os últimos 400 dias (limite do servidor); o painel recorta o período ou mostra tudo.
             async metrics() {
                 const dia = d => d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });

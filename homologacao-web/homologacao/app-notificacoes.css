@@ -1,0 +1,68 @@
+/* Super Admin › Notificações: painel, formulário de envio e menu lateral do celular. Só tokens do ds-tokens.css. */
+.painel-notif { display: grid; gap: var(--s-4); align-content: start; }
+.notif-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.notif-topo .notif-novo { margin-left: auto; }
+.notif-kpis { gap: 10px; }
+.notif-kpis .kpi { display: grid; gap: 2px; padding: var(--s-4); border-radius: var(--r-md); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-border); }
+.notif-kpis .kpi-r { font: var(--t-footnote); color: var(--c-text-2); }
+.notif-kpis .kpi-v { font: var(--t-number); font-size: 1.6rem; color: var(--c-ink); }
+.notif-kpis .kpi-n { font: var(--t-caption); font-weight: 700; color: var(--c-text-2); }
+.notif-card-p { display: grid; gap: var(--s-3); padding: var(--s-4); }
+.notif-cab h3 { font: var(--t-title-3); color: var(--c-ink); }
+.notif-cab p, .notif-nota, .notif-msg { font: var(--t-footnote); color: var(--c-text-2); }
+.notif-leg { display: flex; gap: var(--s-4); font: var(--t-footnote); color: var(--c-text-2); }
+.notif-leg i, .notif-b1 { background: var(--c-brand); }
+.notif-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.notif-leg .notif-b2, .notif-b2 { background: var(--c-ink-fill); }
+.notif-graf { width: 100%; height: 150px; display: block; }
+.notif-graf rect { stroke: none; }
+.notif-graf .notif-b1 { fill: var(--c-brand); opacity: .35; }
+.notif-graf .notif-b2 { fill: var(--c-brand); }
+.notif-barra { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: var(--s-3); font: var(--t-callout); }
+.notif-barra i { height: 8px; border-radius: var(--r-pill); background: var(--c-surface-3); position: relative; overflow: hidden; }
+.notif-barra i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--c-success); border-radius: inherit; }
+.notif-barra b { text-align: right; }
+.notif-contador { font: var(--t-callout); font-weight: 800; color: var(--c-brand-text); }
+.notif-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.notif-lista li { display: grid; gap: 2px; padding: var(--s-3) 0; border-top: 1px solid var(--c-separator); }
+.notif-lista li:first-child { border-top: 0; }
+.notif-quando, .notif-lista small { font: var(--t-caption); color: var(--c-text-2); }
+.notif-txt { font: var(--t-callout); color: var(--c-text-2); }
+.notif-vazio { font: var(--t-callout); color: var(--c-text-2); }
+.notif-tabela { display: grid; }
+.notif-linha { display: grid; gap: 2px; padding: var(--s-3) 0; border-top: 1px solid var(--c-separator); font: var(--t-callout); }
+.notif-linha:first-child { border-top: 0; }
+.notif-linha span, .notif-linha small { font: var(--t-footnote); color: var(--c-text-2); }
+@media (min-width: 768px) { .notif-linha { grid-template-columns: 2.2fr 1.4fr 1.6fr 2fr; align-items: center; gap: var(--s-4); } }
+/* formulário */
+.notif-form .campo textarea { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: var(--t-body); padding: 12px 14px; border-radius: var(--r-md); border: 1.5px solid var(--c-border); background: var(--c-surface); color: var(--c-text); }
+.notif-cont { float: right; font: var(--t-caption); color: var(--c-text-2); }
+.notif-opcoes { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.notif-opcoes legend { font: var(--t-callout); font-weight: 800; color: var(--c-text); padding: 0; margin-bottom: var(--s-2); }
+.notif-opcoes .segmentado { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .notif-opcoes .segmentado { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.notif-previa-t { font: var(--t-callout); font-weight: 800; margin-bottom: var(--s-2); }
+.notif-card { opacity: 1; animation: none; box-shadow: 0 4px 14px rgba(60, 20, 12, .12); border: 1px solid var(--c-border); }
+.notif-alcance { font: var(--t-footnote); color: var(--c-text-2); }
+.notif-erro { font: var(--t-callout); font-weight: 800; color: var(--c-danger-text); }
+.notif-erro[hidden] { display: none; }
+/* menu do topo no celular */
+.topbar-menu { flex: none; }
+.topbar-menu[hidden] { display: none; }
+:root[data-desk] .topbar-menu { display: none; }
+.menu-lateral { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+.menu-lateral.aberto { pointer-events: auto; }
+.menu-fundo { position: absolute; inset: 0; background: var(--c-scrim); opacity: 0; transition: opacity 200ms; }
+.menu-lateral.aberto .menu-fundo { opacity: 1; }
+.menu-painel { position: absolute; inset: 0 auto 0 0; width: min(84vw, 320px); display: flex; flex-direction: column; background: var(--c-bg); padding: max(var(--s-5), env(safe-area-inset-top)) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); transform: translateX(-100%); transition: transform 240ms var(--ease-out); box-shadow: var(--sh-3, 0 10px 40px rgba(0, 0, 0, .25)); }
+.menu-lateral.aberto .menu-painel { transform: none; }
+.menu-marca { padding: var(--s-2) var(--s-2) var(--s-5); }
+.menu-itens { display: grid; gap: var(--s-1); flex: 1; align-content: start; }
+.menu-item { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-md); background: none; font: var(--t-body-b); color: var(--c-text); cursor: pointer; text-align: left; }
+.menu-item svg { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-item[aria-current="page"] { background: var(--c-brand-soft); color: var(--c-brand-text); }
+.menu-eu { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border: 0; border-top: 1px solid var(--c-separator); background: none; text-align: left; cursor: pointer; color: var(--c-text); }
+.menu-quem { display: grid; min-width: 0; }
+.menu-quem b { font: var(--t-body-b); }
+.menu-quem small { font: var(--t-footnote); color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .menu-painel, .menu-fundo { transition: none; } }

@@ -1,0 +1,308 @@
+/*
+ * Super Admin › Notificações (push): números, histórico de envios de todos os admins e "Nova notificação".
+ * Também liga o menu do topo no celular (Uso da rede e Notificações) e passa o avatar para perto do sino.
+ * Perfis de teste: dados de exemplo, envio guardado só no navegador. Conta real: RPC app_admin_push_* (backend.push).
+ */
+(() => {
+    const el = id => document.getElementById(id);
+    const NS = "http://www.w3.org/2000/svg";
+    const h = (tag, cls = "", text = "") => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const LIMITE_DIA = 4, MAX_TITULO = 45, MAX_TEXTO = 120;
+    const PUBLICOS = [["todos", "Todos"], ["vendor", "Vendedores"], ["consumer", "Clientes"], ["support", "Rede de Apoio"]];
+    const NOME_PUBLICO = { todos: "Todos", vendor: "Vendedores", consumer: "Clientes", support: "Rede de Apoio" };
+    const PERIODOS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]];
+    const num = n => Number(n || 0).toLocaleString("pt-BR");
+    const pct = n => Math.round(Number(n || 0)) + "%";
+
+    let ligado = false, api = null, sessao = null, quem = {}, periodo = 30, dados = null, historico = [], erro = "", carregando = false;
+    let off = [];
+    let emExemplo = false;
+
+    // ---------- dados de exemplo ----------
+    const CHAVE_DEMO = "tc_notif_demo_envios";
+    function lerDemo() { try { return JSON.parse(localStorage.getItem(CHAVE_DEMO) || "[]"); } catch { return []; } }
+    function exemploVisao(dias) {
+        const f = dias === 0 ? 4 : dias / 30;
+        const serie = Array.from({ length: Math.min(dias || 90, 30) }, (_, i) => {
+            const base = 70 + ((i * 37) % 60) + (i % 7 === 5 ? 40 : 0);
+            return { dia: i, enviadas: base, abertas: Math.round(base * (0.32 + ((i * 13) % 12) / 100)) };
+        });
+        return {
+            contas: { total: 640, push: 412 }, enviadas: Math.round(3214 * f), enviadasAnt: Math.round(2870 * f), abertas: Math.round(1221 * f), desligaram: Math.max(1, Math.round(9 * f)), desligaramPct: 1.4,
+            porTipo: [["Vendedores", 81], ["Clientes", 58], ["Rede de Apoio", 70]], plataformas: [["Android", 71], ["iPhone", 18], ["Computador", 11]],
+            convite: { aceitaram: 72, agoraNao: 21, recusaram: 7 }, serie,
+            alcance: { todos: { push: 412, sino: 640 }, vendor: { push: 268, sino: 331 }, consumer: { push: 120, sino: 281 }, support: { push: 24, sino: 28 } },
+            cenarios: [
+                ["V1", "Novo chamado", "Vendedor", "Na hora", 1204, 71, "82% responderam em 5 min"],
+                ["C2", "Vendedor a caminho", "Cliente", "Na hora", 640, 64, "—"],
+                ["C5", "Vendedor que você chamou ficou ao vivo", "Cliente", "Na hora", 212, 52, "38% abriram o mapa"],
+                ["LV2", "Cadastrou e não pôs produto", "Vendedor", "24 h depois", 96, 31, "44% cadastraram um produto"],
+                ["LV3", "Nunca ficou ao vivo", "Vendedor", "1, 3 e 7 dias", 140, 28, "22% ficaram ao vivo"],
+                ["LV7", "Resumo da semana", "Vendedor", "Segunda, 8h", 205, 47, "—"],
+            ].map(([id, nome, para, quando, enviadas, abertas, resultado]) => ({ id, nome, para, quando, enviadas, abertas, resultado: resultado, ligado: true })),
+        };
+    }
+    function exemploHistorico() {
+        const fixos = [
+            { quando: new Date(Date.now() - 4 * 3600e3).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, abertas: 41 },
+            { quando: "2026-12-16T15:30:00-03:00", quem: "Rafael", para: "todos", titulo: "Novidade: Pix direto no app", texto: "Agora o vendedor mostra a chave Pix na conversa.", alcancados: 412, abertas: 33 },
+            { quando: "2026-12-12T09:15:00-03:00", quem: "Super Admin", para: "consumer", titulo: "Tem vendedor perto de você", texto: "Abra o mapa e veja quem está passando agora.", alcancados: 144, abertas: 29 },
+        ];
+        return [...lerDemo(), ...fixos];
+    }
+    const exemploApi = {
+        overview: async dias => exemploVisao(dias),
+        history: async () => exemploHistorico(),
+        send: async ({ title, text, audience, go }) => {
+            const hoje = new Date().toDateString();
+            if (exemploHistorico().filter(e => new Date(e.quando).toDateString() === hoje).length >= LIMITE_DIA) throw new Error("limite");
+            const a = exemploVisao(30).alcance[audience] ?? exemploVisao(30).alcance.todos;
+            const novo = { quando: new Date().toISOString(), quem: quem.nome || "Super Admin", para: audience, titulo: title, texto: text, alcancados: a.push, abertas: 0, go };
+            try { localStorage.setItem(CHAVE_DEMO, JSON.stringify([novo, ...lerDemo()].slice(0, 20))); } catch { /* ok */ }
+            return { ok: true, alcancados: a.push };
+        },
+    };
+
+    // ---------- gráfico ----------
+    function grafico(serie) {
+        const W = 640, H = 150, pad = 22;
+        const max = Math.max(1, ...serie.map(p => p.enviadas));
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "notif-graf"); svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "Notificações enviadas e abertas por dia");
+        const w = (W - pad) / serie.length;
+        serie.forEach((p, i) => {
+            const alt = v => Math.max(2, (v / max) * (H - pad));
+            for (const [v, cls, dx] of [[p.enviadas, "notif-b1", 0], [p.abertas, "notif-b2", 0]]) {
+                const r = document.createElementNS(NS, "rect");
+                r.setAttribute("x", String(pad + i * w + 1)); r.setAttribute("width", String(Math.max(2, w - 3)));
+                r.setAttribute("y", String(H - 14 - alt(v))); r.setAttribute("height", String(alt(v))); r.setAttribute("rx", "2"); r.setAttribute("class", cls);
+                svg.append(r);
+            }
+        });
+        return svg;
+    }
+
+    // ---------- tela ----------
+    const quando = iso => {
+        const d = new Date(iso), hoje = new Date();
+        const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        if (d.toDateString() === hoje.toDateString()) return "Hoje, " + hora;
+        return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hora;
+    };
+    const usadosHoje = () => historico.filter(e => new Date(e.quando).toDateString() === new Date().toDateString()).length;
+
+    function cartao(titulo, sub) {
+        const c = h("section", "graf-card notif-card-p");
+        const cab = h("header", "notif-cab"); cab.append(h("h3", "", titulo)); if (sub) cab.append(h("p", "", sub));
+        c.append(cab); return c;
+    }
+    function kpi(rotulo, valor, nota) { const k = h("div", "kpi"); k.append(h("span", "kpi-r", rotulo), h("b", "kpi-v", valor), h("small", "kpi-n", nota || "")); return k; }
+
+    function desenhar() {
+        const raiz = el("painelNotif");
+        if (!ligado || !raiz) return;
+        raiz.replaceChildren();
+        const topo = h("div", "notif-topo");
+        const grupo = h("div", "periodo"); grupo.setAttribute("role", "group"); grupo.setAttribute("aria-label", "Período");
+        for (const [d, nome] of PERIODOS) {
+            const b = h("button", "", nome); b.type = "button"; b.setAttribute("aria-pressed", String(d === periodo));
+            b.addEventListener("click", () => { periodo = d; carregar(); });
+            grupo.append(b);
+        }
+        const novo = h("button", "btn brand sm notif-novo", "Nova notificação"); novo.type = "button";
+        novo.addEventListener("click", abrirEnvio);
+        topo.append(grupo, novo);
+        if (emExemplo) topo.append(Object.assign(h("span", "chip-exemplo", "Dados de exemplo")));
+        raiz.append(topo);
+        if (carregando && !dados) { raiz.append(h("p", "notif-msg", "Carregando…")); return; }
+        if (erro && !dados) { const c = cartao("Ainda não dá para mostrar", ""); c.append(h("p", "notif-msg", erro)); raiz.append(c); return; }
+        if (!dados) return;
+        const d = dados;
+        const delta = d.enviadasAnt ? Math.round((d.enviadas / d.enviadasAnt - 1) * 100) : null;
+        const kp = h("div", "kpis notif-kpis");
+        kp.append(
+            kpi("Com push ligado", pct(d.contas.total ? (d.contas.push / d.contas.total) * 100 : 0), `${num(d.contas.push)} de ${num(d.contas.total)} contas`),
+            kpi("Enviadas", num(d.enviadas), delta === null ? "" : `${delta >= 0 ? "+" : ""}${delta}% vs período anterior`),
+            kpi("Abertas", pct(d.enviadas ? (d.abertas / d.enviadas) * 100 : 0), `${num(d.abertas)} toques`),
+            kpi("Desligaram", num(d.desligaram), d.desligaramPct ? `${String(d.desligaramPct).replace(".", ",")}% de quem tinha` : ""));
+        raiz.append(kp);
+
+        const g = cartao("Enviadas e abertas", "Por dia, todos os avisos");
+        const leg = h("div", "notif-leg"); leg.innerHTML = '<span><i class="notif-b1"></i>Enviadas</span><span><i class="notif-b2"></i>Abertas</span>';
+        g.append(leg, grafico(d.serie)); raiz.append(g);
+
+        const tipos = cartao("Push ligado por tipo", "Quem aceitou receber");
+        for (const [nome, v] of d.porTipo) {
+            const l = h("div", "notif-barra"); l.append(h("span", "", nome), Object.assign(h("i", ""), {}), h("b", "", pct(v)));
+            l.querySelector("i").style.setProperty("--v", Math.min(100, v) + "%");
+            tipos.append(l);
+        }
+        if (d.plataformas) tipos.append(h("p", "notif-nota", d.plataformas.map(([n, v]) => `${pct(v)} ${n}`).join(" · ")));
+        if (d.convite) tipos.append(h("p", "notif-nota", `Convite no fim do cadastro: ${pct(d.convite.aceitaram)} aceitaram, ${pct(d.convite.agoraNao)} “Agora não”, ${pct(d.convite.recusaram)} recusaram no aparelho.`));
+        raiz.append(tipos);
+
+        const env = cartao("Enviadas pelos admins", "Histórico de todos os Super Admins. Não pode ser apagado.");
+        env.append(h("p", "notif-contador", `Hoje: ${usadosHoje()} de ${LIMITE_DIA} envios`));
+        const lista = h("ul", "notif-lista");
+        for (const e of historico.slice(0, 8)) {
+            const li = h("li", "");
+            li.append(h("span", "notif-quando", `${quando(e.quando)} · ${e.quem} · ${NOME_PUBLICO[e.para] ?? e.para}`), h("b", "", e.titulo), h("span", "notif-txt", e.texto),
+                h("small", "", `${num(e.alcancados)} alcançados${e.abertas ? ` · ${pct(e.abertas)} abriram` : ""}`));
+            lista.append(li);
+        }
+        if (!historico.length) lista.append(h("li", "notif-vazio", "Nenhum envio ainda."));
+        env.append(lista); raiz.append(env);
+
+        if (d.cenarios?.length) {
+            const c = cartao("Por cenário", "Abertura e resultado de cada aviso automático");
+            const tb = h("div", "notif-tabela"); tb.setAttribute("role", "table");
+            for (const x of d.cenarios) {
+                const l = h("div", "notif-linha"); l.setAttribute("role", "row");
+                l.append(h("b", "", `${x.id} · ${x.nome}`), h("span", "", `${x.para} · ${x.quando}`), h("span", "", `${num(x.enviadas)} enviadas · ${pct(x.abertas)} abertas`), h("small", "", x.resultado && x.resultado !== "—" ? x.resultado : ""));
+                tb.append(l);
+            }
+            c.append(tb); raiz.append(c);
+        }
+    }
+
+    async function carregar() {
+        if (!api) return;
+        carregando = true; erro = ""; desenhar();
+        try {
+            const [v, hist] = await Promise.all([api.overview(periodo), api.history()]);
+            if (!ligado) return;
+            dados = { serie: [], porTipo: [], cenarios: [], contas: { total: 0, push: 0 }, alcance: {}, ...v };
+            historico = Array.isArray(hist) ? hist : [];
+        } catch {
+            if (!ligado) return;
+            dados = null; erro = "As notificações ainda não estão ligadas no servidor. Quando estiverem, os números e os envios aparecem aqui.";
+        }
+        carregando = false; desenhar();
+    }
+
+    // ---------- nova notificação ----------
+    function abrirEnvio() {
+        const f = el("notifForm");
+        if (!f) return;
+        const titulo = el("notifTitulo"), texto = el("notifTexto"), abre = el("notifAbre"), alc = el("notifAlcance"), er = el("notifErro"), btn = el("notifEnviar");
+        let publico = "todos";
+        titulo.value = ""; texto.value = ""; abre.value = "mapa"; er.hidden = true;
+        const pub = el("notifPublico");
+        pub.replaceChildren(...PUBLICOS.map(([id, nome]) => { const b = h("button", "", nome); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.p = id; b.setAttribute("aria-checked", String(id === publico)); return b; }));
+        const a = () => dados?.alcance?.[publico] ?? { push: 0, sino: 0 };
+        function pintar() {
+            el("notifTituloCont").textContent = `${titulo.value.length}/${MAX_TITULO}`;
+            el("notifTextoCont").textContent = `${texto.value.length}/${MAX_TEXTO}`;
+            el("notifPreviaT").textContent = titulo.value.trim() || "Título da notificação";
+            el("notifPreviaX").textContent = texto.value.trim() || "O texto aparece aqui.";
+            const al = a(), usados = usadosHoje(), esgotou = usados >= LIMITE_DIA;
+            const quemEh = publico === "todos" ? "pessoas" : NOME_PUBLICO[publico].toLowerCase();
+            alc.textContent = `Vai chegar a ${num(al.push)} ${quemEh} com push ligado e aparecer no sino de ${num(al.sino)}. Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins.` + (esgotou ? " O limite de hoje acabou." : "");
+            btn.textContent = `Enviar para ${num(al.push)} pessoas`;
+            btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
+            for (const b of pub.children) b.setAttribute("aria-checked", String(b.dataset.p === publico));
+        }
+        pub.onclick = e => { const b = e.target.closest("button"); if (b) { publico = b.dataset.p; pintar(); } };
+        titulo.oninput = texto.oninput = pintar;
+        el("notifTestar").onclick = async () => {
+            const t = titulo.value.trim() || "Teste", x = texto.value.trim();
+            try {
+                if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+                if (Notification.permission !== "granted") throw new Error("sem permissão");
+                const reg = await navigator.serviceWorker.getRegistration();
+                await (reg ? reg.showNotification(t, { body: x, icon: "/icon-192.png", tag: "tc-teste" }) : Promise.reject());
+                window.appShell.toast("Enviada só para este aparelho.");
+            } catch { window.appShell.toast("Ative as notificações deste aparelho em Perfil › Notificações para testar.", true); }
+        };
+        f.onsubmit = async ev => {
+            ev.preventDefault();
+            if (btn.disabled) return;
+            const al = a();
+            const ok = await window.appShell.confirm({ title: "Enviar notificação?", text: `“${titulo.value.trim()}” vai para ${num(al.push)} pessoas com push ligado e para o sino de ${num(al.sino)}. Não dá para desfazer.`, ok: "Enviar" });
+            if (!ok) return;
+            btn.disabled = true; er.hidden = true;
+            try {
+                await api.send({ title: titulo.value.trim(), text: texto.value.trim(), audience: publico, go: abre.value });
+                window.appShell.sheet.close("notif-enviar");
+                window.appShell.toast("Notificação enviada.");
+                carregar();
+            } catch (e) {
+                er.hidden = false;
+                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : /horário|8h/i.test(String(e?.message)) ? "Os admins só enviam entre 8h e 21h." : "Não deu para enviar agora. Tente de novo.";
+                pintar();
+            }
+        };
+        pintar();
+        window.appShell.sheet.open("notif-enviar", "Nova notificação");
+    }
+
+    // ---------- menu do topo (celular) ----------
+    const mobile = () => !document.documentElement.hasAttribute("data-desk");
+    function montarMenu() {
+        const botao = el("topMenu");
+        if (!botao) return () => {};
+        let raiz = null, foco = null;
+        const eu = el("topAvatar"), sino = el("topBell");
+        const casa = eu.parentNode, vizinho = eu.nextSibling;
+        function ajustar() {
+            const m = mobile();
+            botao.hidden = !m;
+            if (m && eu.parentNode === casa) sino.after(eu);          // avatar perto do sino
+            if (!m && eu.parentNode !== casa) casa.insertBefore(eu, vizinho);
+            if (!m) fechar();
+        }
+        function abrir() {
+            if (raiz) return;
+            foco = document.activeElement;
+            raiz = h("div", "menu-lateral");
+            const nome = quem.nome || "Super Admin", email = quem.email || "";
+            raiz.innerHTML = '<div class="menu-fundo" data-fechar></div><nav class="menu-painel" role="dialog" aria-modal="true" aria-label="Menu"><div class="menu-marca"><img src="/marca/logo/logo-compacta-tomate.svg" alt="Tá Chegando" width="150" height="30"></div><div class="menu-itens"></div><button type="button" class="menu-eu"><span class="vend-avatar sm" id="menuFace"></span><span class="menu-quem"><b></b><small></small></span></button></nav>';
+            raiz.querySelector(".menu-quem b").textContent = nome; raiz.querySelector(".menu-quem small").textContent = email;
+            const itens = raiz.querySelector(".menu-itens");
+            for (const [view, rotulo, ic] of [["uso", "Uso da rede", "i-atividade"], ["notificacoes", "Notificações", "i-sino"]]) {
+                const a = h("button", "menu-item"); a.type = "button"; a.dataset.ir = view;
+                a.append(window.appShell.icon(ic), h("span", "", rotulo));
+                if (window.appShell.view === view) a.setAttribute("aria-current", "page");
+                itens.append(a);
+            }
+            raiz.querySelector("#menuFace").textContent = window.appShell.initials(nome);
+            raiz.addEventListener("click", e => {
+                if (e.target.closest("[data-fechar]")) { fechar(); return; }
+                const a = e.target.closest("[data-ir]"); if (a) { fechar(); window.appShell.go(a.dataset.ir); return; }
+                if (e.target.closest(".menu-eu")) { fechar(); window.appShell.go("perfil"); }
+            });
+            raiz.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+            document.body.append(raiz);
+            botao.setAttribute("aria-expanded", "true");
+            requestAnimationFrame(() => { raiz.classList.add("aberto"); raiz.querySelector(".menu-item")?.focus(); });
+        }
+        function fechar() {
+            if (!raiz) return;
+            const r = raiz; raiz = null;
+            r.classList.remove("aberto"); botao.setAttribute("aria-expanded", "false");
+            setTimeout(() => r.remove(), 220);
+            foco?.focus?.({ preventScroll: true });
+        }
+        botao.addEventListener("click", abrir);
+        document.addEventListener("tc:desk", ajustar);
+        window.addEventListener("resize", ajustar);
+        ajustar();
+        return () => {
+            fechar(); botao.hidden = true; document.removeEventListener("tc:desk", ajustar); window.removeEventListener("resize", ajustar);
+            if (eu.parentNode !== casa) casa.insertBefore(eu, vizinho);
+        };
+    }
+
+    function connect(session, backend, who = {}) {
+        ligado = true; sessao = session; quem = who;
+        emExemplo = !backend;
+        api = backend ?? exemploApi;
+        dados = null; historico = []; erro = "";
+        const desligaMenu = montarMenu();
+        off.push(window.appShell.onView(v => { if (v === "notificacoes") { carregar(); } }), desligaMenu);
+        if (window.appShell.view === "notificacoes") carregar();
+        return () => { ligado = false; api = null; off.forEach(f => f()); off = []; el("painelNotif")?.replaceChildren(); };
+    }
+    window.TCNotif = { connect };
+})();
