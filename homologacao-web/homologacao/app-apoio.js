@@ -8,6 +8,29 @@
     // Monta um nó com filhos (texto vira nó de texto).
     const n = (tag, cls, ...filhos) => { const no = h(tag, cls); no.append(...filhos.flat().filter(f => f != null && f !== false)); return no; };
     const ic = id => sh().icon(id);
+    // Foto da empresa (JPEG em base64, vinda do servidor ou escolhida agora). Sem foto, fica o ícone de prédio.
+    const fotoUrl = f => !f ? "" : /^data:/.test(f) ? f : "data:image/jpeg;base64," + f;
+    const iconeEmpresa = (e, nome) => {
+        const no = n("span", "apoio-emp-ico", ic("i-predio"));
+        const url = fotoUrl(e?.photo);
+        if (url) { const img = h("img"); img.alt = ""; img.src = url; no.classList.add("com-foto"); no.replaceChildren(img); }
+        return no;
+    };
+    // Quadrada 256 px (recorte central) em JPEG, o mesmo formato das fotos do vendedor e do cliente.
+    async function prepararFoto(file) {
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error("Escolha uma foto em JPEG, PNG ou WebP.");
+        let bitmap;
+        try {
+            bitmap = await createImageBitmap(file);
+            const lado = Math.min(bitmap.width, bitmap.height);
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 256;
+            const c = canvas.getContext("2d");
+            c.fillStyle = "#fff"; c.fillRect(0, 0, 256, 256);
+            c.drawImage(bitmap, (bitmap.width - lado) / 2, (bitmap.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+            return canvas.toDataURL("image/jpeg", 0.85);
+        } catch { throw Error("Não foi possível abrir a foto."); } finally { bitmap?.close(); }
+    }
     // .aviso é verde (deu certo) por padrão: erro fica tomate, informação fica neutra.
     const erro = no => { no.dataset.erro = "true"; no.setAttribute("role", "alert"); return no; };
     const info = no => { no.dataset.info = "true"; return no; };
@@ -24,6 +47,7 @@
             status: () => rpc("app_support_status"),
             accepting: on => rpc("app_support_accepting", { p_on: on }),
             visit: on => rpc("app_support_visit", { p_on: on ?? null }),
+            photo: foto => rpc("app_support_save_photo", { p_photo: foto ? foto.replace(/^data:image\/jpeg;base64,/, "") : null }),
             nearby: (area, p) => rpc("app_support_nearby", { p_area: area, p_lat: p.lat ?? null, p_lng: p.lng ?? null, p_city: p.city ?? null, p_uf: p.uf ?? null }),
             areas: () => rpc("app_support_areas"),
             adminList: () => rpc("app_admin_support", { p_action: "list", p_data: {} }),
@@ -50,8 +74,9 @@
             status: async () => ({ ...memoria }),
             accepting: async on => { memoria.accepting = on; return { ...memoria }; },
             visit: async on => { if (on !== undefined) memoria.visit_enabled = on; return memoria.visit_enabled; },
+            photo: async foto => { memoria.photo = foto || null; },
             nearby: async area => [
-                { id: "d1", company_name: "Contábil Exemplo", whatsapp: "11999990000", slug: "contabilidade", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
+                { id: "d1", photo: memoria.photo || null, company_name: "Contábil Exemplo", whatsapp: "11999990000", slug: "contabilidade", areas: ["Contabilidade"], city: "São Paulo", uf: "SP", scope: "brasil", distance_km: 2.3 },
                 { id: "d2", company_name: "Oficina do Beto", whatsapp: "11988887777", slug: "oficina-mecanica", areas: ["Oficina mecânica"], city: "São Paulo", uf: "SP", scope: "km", radius_km: 5, distance_km: 3.1, visit: { address: "Avenida Paulista, 1000", lat: -23.565, lng: -46.652 } },
             ].filter(x => x.slug === area),
             areas: async () => AREAS_DEMO,
@@ -238,12 +263,30 @@
             previaBotao.setAttribute("aria-hidden", "true");
             const previa = n("article", "apoio-previa" + (ligado ? "" : " apagada"),
                 n("div", "apoio-previa-topo",
-                    n("span", "apoio-emp-ico", ic("i-predio")),
+                    iconeEmpresa(e),
                     n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", nomes.join(" · ")))),
                 n("p", "apoio-previa-dist", ic("i-pino"), e.scope === "brasil" ? "Atende o Brasil todo" : e.scope === "estado" ? "Atende o estado todo" : e.scope === "cidade" ? "Atende a cidade toda" : "a 1,2 km do vendedor"),
                 previaBotao,
                 visita ? n("span", "btn claro cheio apoio-previa-btn", ic("i-pino"), "Como chegar") : null,
                 ligado ? null : n("span", "apoio-previa-faixa", "Fora da lista agora"));
+
+            // Foto da empresa: aparece no cartão que o vendedor vê. Sem foto, fica o ícone.
+            const entrada = h("input"); entrada.type = "file"; entrada.accept = "image/jpeg,image/png,image/webp"; entrada.hidden = true;
+            const trocar = h("button", "btn claro cheio", e.photo ? "Trocar foto" : "Adicionar foto"); trocar.type = "button";
+            const tirar = e.photo ? h("button", "link-btn", "Remover foto") : null; if (tirar) tirar.type = "button";
+            const gravar = async foto => {
+                trocar.disabled = true; if (tirar) tirar.disabled = true;
+                try { await api.photo(foto); sh().toast(foto ? "Foto salva. Já aparece para os vendedores." : "Foto removida."); pintar({ ...e, photo: foto || null }); }
+                catch (x) { sh().toast(x.message || "Não foi possível salvar a foto.", true); trocar.disabled = false; if (tirar) tirar.disabled = false; }
+            };
+            trocar.addEventListener("click", () => entrada.click());
+            entrada.addEventListener("change", async () => {
+                const arquivo = entrada.files?.[0]; entrada.value = "";
+                if (!arquivo) return;
+                try { await gravar(await prepararFoto(arquivo)); } catch (x) { sh().toast(x.message, true); }
+            });
+            if (tirar) tirar.addEventListener("click", () => gravar(null));
+            const cartaoFoto = n("div", "apoio-foto-acoes", trocar, tirar, entrada);
 
             // Dados da empresa.
             const linha = (icone, rotulo, valor) => n("div", "linha", n("span", "linha-ico", ic(icone)), n("span", "linha-tx", rotulo), n("span", "linha-valor", valor || "—"));
@@ -275,7 +318,7 @@
                 heroi,
                 cartaoChave,
                 cartaoReceber,
-                n("h3", "secao-titulo", "Como os vendedores te veem"), previa,
+                n("h3", "secao-titulo", "Como os vendedores te veem"), previa, cartaoFoto,
                 como);
         };
         (async () => {
@@ -337,7 +380,7 @@
                 zapLink.target = "_blank"; zapLink.rel = "noopener";
                 const c = n("article", "apoio-previa apoio-resultado",
                     n("div", "apoio-previa-topo",
-                        n("span", "apoio-emp-ico", ic("i-predio")),
+                        iconeEmpresa(e),
                         n("div", "apoio-emp-tx", n("b", "apoio-emp-nome", e.company_name), n("span", "apoio-emp-meta", (e.areas ?? []).join(" · ")))),
                     n("p", "apoio-previa-dist", ic("i-pino"), dist(e)),
                     zapLink);
