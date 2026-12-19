@@ -726,7 +726,12 @@
             if (kind !== "support") { try { localStorage.setItem("tc_tour:" + (ctx.tourId ? ctx.tourId(kind) : ctx.user?.id ?? "teste"), "pendente"); } catch { /* sem armazenamento */ } }
             const feito = kind;
             if (ctx.client) window.TCTrack?.("onboarding_done", { step: kind });
-            fechar();
+            // Último passo: tela de ativar notificações, mesmo para quem pulou as etapas.
+            if (window.TCPush) {
+                const tela = window.TCPush.ultimoPasso({ client: ctx.client, user: ctx.user, kind: feito });
+                fechar();
+                await tela;
+            } else fechar();
             ctx.concluir(feito);
         } catch (erro) {
             erroRodape(traduzir(erro));

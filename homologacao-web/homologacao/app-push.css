@@ -1,0 +1,37 @@
+/* Tela de ativar notificações (último passo do cadastro) e folha Perfil › Notificações. Só tokens do ds-tokens.css. */
+.push-tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--tc-tomate-500); color: var(--tc-creme); overflow-y: auto; animation: push-sobe 520ms var(--ease-out) both; }
+.push-tela.saindo { opacity: 0; transition: opacity 200ms; }
+@keyframes push-sobe { from { transform: translateY(100%); } to { transform: none; } }
+.push-topo { position: relative; flex: none; padding: max(var(--s-6), env(safe-area-inset-top)) var(--s-5) var(--s-5); display: grid; gap: var(--s-5); width: min(100%, 560px); margin: 0 auto; box-sizing: border-box; min-height: 340px; align-content: start; }
+.push-marca { font: var(--t-title-2); }
+.push-selo { position: absolute; right: var(--s-5); top: max(var(--s-6), env(safe-area-inset-top)); padding: 6px 12px; border-radius: var(--r-pill); background: rgba(255, 247, 239, .18); font: var(--t-caption); }
+.push-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.push-card { display: flex; gap: var(--s-3); align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: #fff; color: #29252D; box-shadow: 0 10px 24px rgba(60, 20, 12, .22); opacity: 0; animation: push-n 9s cubic-bezier(.2, .8, .2, 1) infinite; }
+.push-c1 { animation-delay: 0s; } .push-c2 { animation-delay: 1.6s; } .push-c3 { animation-delay: 3.2s; }
+@keyframes push-n { 0%, 3% { opacity: 0; transform: translateY(-18px) scale(.96); } 9%, 78% { opacity: 1; transform: none; } 90%, 100% { opacity: 0; transform: translateY(-8px); } }
+.push-card-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--tc-tomate-500); color: var(--tc-creme); display: grid; place-items: center; flex: none; }
+.push-card-tx { display: grid; gap: 2px; min-width: 0; flex: 1; font: var(--t-callout); }
+.push-card-topo { display: flex; justify-content: space-between; gap: 8px; font: var(--t-caption); color: #5F5A63; }
+.push-card-tx b { font: var(--t-body-b); }
+.push-folha { flex: 1; display: flex; flex-direction: column; gap: var(--s-3); background: var(--c-bg); color: var(--c-text); border-radius: 28px 28px 0 0; padding: var(--s-6) var(--s-6) max(var(--s-6), env(safe-area-inset-bottom)); }
+.push-folha > * { width: min(100%, 512px); margin-inline: auto; box-sizing: border-box; }
+.push-folha h1 { font: var(--t-large); color: var(--c-ink); }
+.push-lede { font: var(--t-body); color: var(--c-text-2); }
+.push-vao { flex: 1; min-height: var(--s-3); }
+.push-passos { list-style: none; margin: var(--s-1) auto 0; padding: 0; display: grid; gap: 10px; }
+.push-passos li { display: flex; align-items: center; gap: var(--s-3); font: var(--t-callout); }
+.push-num { width: 28px; height: 28px; border-radius: 50%; background: var(--c-ink-fill); color: var(--c-on-ink); display: grid; place-items: center; font: var(--t-caption); flex: none; }
+.push-ok { width: 28px; height: 28px; border-radius: 50%; background: var(--c-success-soft); color: var(--c-success-text); display: grid; place-items: center; flex: none; }
+.push-ok svg { width: 16px; height: 16px; }
+.push-erro { font: var(--t-footnote); font-weight: 800; color: var(--c-danger-text); text-align: center; }
+.push-erro[hidden] { display: none; }
+.push-sec { box-shadow: none; background: none; }
+.push-rodape { font: var(--t-footnote); color: var(--c-text-2); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .push-tela, .push-card { animation: none; opacity: 1; } }
+/* folha Perfil › Notificações */
+.push-linha { justify-content: space-between; cursor: pointer; }
+.push-linha .linha-tx { display: grid; gap: 2px; }
+.push-linha small { font: var(--t-footnote); color: var(--c-text-2); font-weight: 600; }
+.push-linha input { width: 46px; height: 28px; flex: none; accent-color: var(--tc-tomate-500); }
+.push-aviso { font: var(--t-footnote); color: var(--c-text-2); padding: var(--s-2) var(--s-1); }
+.push-aviso[hidden] { display: none; }

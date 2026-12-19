@@ -199,4 +199,48 @@ begin
 end $$;
 revoke all on function private.tc_web_push_sweep() from public, anon, authenticated;
 
+-- Para a Edge Function (chave de serviço): pega até p_limit envios da fila e já conta a tentativa.
+create or replace function public.app_push_pegar(p_limit int default 50)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  with pega as (
+    select d.id from private.tc_web_push_deliveries d
+    join private.tc_web_push_subs s on s.id = d.sub_id and s.revoked_at is null
+    where d.status in ('queued','failed') and d.attempts < 3 and d.created_at > now() - interval '1 day'
+    order by d.created_at limit greatest(1, least(coalesce(p_limit, 50), 200))
+    for update of d skip locked
+  ), marca as (
+    update private.tc_web_push_deliveries d set attempts = d.attempts + 1 from pega where d.id = pega.id returning d.*
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', m.id, 'kind', m.kind, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+    'title', n.title, 'body', n.body, 'go', n.go,
+    'hide_text', not coalesce(p.show_text, true)
+  )), '[]'::jsonb) into r
+  from marca m
+  join private.tc_web_push_subs s on s.id = m.sub_id
+  join private.tc_web_notices n on n.id = m.notice_id
+  left join private.tc_web_push_prefs p on p.user_id = m.user_id;
+  return r;
+end $$;
+
+-- Resultado de cada envio. 404/410 do serviço de push = aparelho saiu: marca "gone" e revoga a inscrição.
+create or replace function public.app_push_resultado(p_id uuid, p_status text, p_error text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_status not in ('sent','failed','gone') then return; end if;
+  update private.tc_web_push_deliveries set status = p_status, error = left(p_error, 300),
+    sent_at = case when p_status = 'sent' then now() else sent_at end where id = p_id;
+  if p_status = 'sent' then
+    update private.tc_web_push_subs set last_ok_at = now(), failures = 0 where id = (select sub_id from private.tc_web_push_deliveries where id = p_id);
+  else
+    update private.tc_web_push_subs set failures = failures + 1,
+      revoked_at = case when p_status = 'gone' or failures + 1 >= 5 then now() else revoked_at end
+      where id = (select sub_id from private.tc_web_push_deliveries where id = p_id);
+  end if;
+end $$;
+revoke all on function public.app_push_pegar(int), public.app_push_resultado(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.app_push_pegar(int), public.app_push_resultado(uuid, text, text) to service_role;
+
 select cron.schedule('tc-push-sweep', '* * * * *', 'select private.tc_web_push_sweep()');
