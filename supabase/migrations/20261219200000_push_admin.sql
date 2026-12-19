@@ -1,5 +1,5 @@
--- RASCUNHO (não aplicado). Fase 2 das notificações push: Super Admin › Notificações (números, histórico, envio).
--- Só aplicar com o ok do dono. Depende de 20261219100000_push_base.sql (aplicada).
+-- Fase 2 das notificações push: Super Admin › Notificações (números, histórico, envio). APLICADA em 19/12/2026 com o ok do dono.
+-- Depende de 20261219100000_push_base.sql.
 --
 -- O que faz:
 --   1. Tabela private.tc_web_push_admin_sends: um registro por envio de admin (não pode ser apagado pelo app).

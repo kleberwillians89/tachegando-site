@@ -233,5 +233,5 @@ Lista do mais recente para o mais antigo: data e hora, **quem enviou**, público
 ## 8. Andamento (19/12/2026)
 - **Fase 0 (telas)** aprovada pelo dono. **Fase 1** pronta: tela de último passo, Perfil › Notificações, service worker, migração aplicada (com `push_live` desligado), Edge Function publicada, chave VAPID pública no app.
 - Falta para ligar: guardar `push_function_url` e `push_function_secret` no Vault, testar o envio com uma conta do dono e só então ligar `push_live` (com o ok do dono).
-- **Fase 2** (admin) pronta no app, com dados de exemplo nos perfis de teste; o SQL real está em `supabase/rascunhos/20261219200000_push_admin.sql` e espera o ok do dono. "Por cenário" aparece vazio na conta real até a fase 3 (avisos automáticos).
+- **Fase 2** (admin) pronta no app e no banco: migração `supabase/migrations/20261219200000_push_admin.sql` aplicada em 19/12/2026 com o ok do dono. Falta testar o envio com um Super Admin logado de verdade. "Por cenário" aparece vazio na conta real até a fase 3 (avisos automáticos).
 - Próximas: fases 3 a 5 (ciclo de vida, resumos, proximidade).
