@@ -1,5 +1,6 @@
-// Envia as notificações push da fila. Chamada pelo banco (pg_net) com "Authorization: Bearer PUSH_SECRET".
-// Segredos da função (painel do Supabase): VAPID_PRIVATE_KEY e PUSH_SECRET. A chave pública, o contato e o endereço do app não são secretos e ficam aqui.
+// Envia as notificações push da fila. Chamada pelo banco (pg_net) com "Authorization: Bearer <segredo>".
+// O segredo fica só no Vault do banco (push_function_secret) e é conferido por app_push_autoriza: não existe mais PUSH_SECRET nas variáveis da função.
+// Segredo da função (painel do Supabase): VAPID_PRIVATE_KEY. A chave pública, o contato e o endereço do app não são secretos e ficam aqui.
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem no ambiente das funções.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
@@ -18,7 +19,8 @@ function destino(go: string): string {
 
 Deno.serve(async (req) => {
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!env("PUSH_SECRET") || bearer !== env("PUSH_SECRET")) return new Response("não autorizado", { status: 401 });
+  const { data: autorizado } = await db.rpc("app_push_autoriza", { p_secret: bearer });
+  if (autorizado !== true) return new Response("não autorizado", { status: 401 });
 
   webpush.setVapidDetails("https://app.tachegandoapp.com.br", VAPID_PUBLIC_KEY, env("VAPID_PRIVATE_KEY"));
   let enviados = 0, falhas = 0;
