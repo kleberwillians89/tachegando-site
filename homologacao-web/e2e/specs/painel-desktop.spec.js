@@ -12,7 +12,7 @@ test("@desktop admin: sidebar, página com título, tabela e painel lateral", as
     expect((await page.locator("#tabbar").boundingBox()).width).toBeGreaterThan(200);
     // sem splash no computador
     await expect(page.locator("#boot")).toBeHidden();
-    // usuários em tabela; clicar na linha abre o painel lateral à direita
+    // usuários em tabela; clicar na linha abre uma janela flutuante no centro
     await page.click(".tab[data-tab=usuarios]");
     await expect(page.locator("#appTitle")).toHaveText("Usuários");
     await expect(page.locator("#adminProfiles table.tabela-usuarios tbody tr")).not.toHaveCount(0);
@@ -20,7 +20,10 @@ test("@desktop admin: sidebar, página com título, tabela e painel lateral", as
     const painel = page.locator("#sheet .folha-painel");
     await expect(painel).toBeVisible();
     const caixa = await painel.boundingBox();
-    expect(caixa.x + caixa.width).toBeGreaterThan(1270);   // colado na direita
+    const vp = page.viewportSize();
+    expect(Math.abs(caixa.x + caixa.width / 2 - vp.width / 2)).toBeLessThan(4);   // centralizada
+    expect(caixa.x).toBeGreaterThan(40);
+    expect(caixa.x + caixa.width).toBeLessThan(vp.width - 40);
     expect(caixa.width).toBeLessThan(520);
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();
