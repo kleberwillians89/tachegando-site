@@ -219,9 +219,10 @@
         });
     }
 
-    // iPhone/Android que acabou de abrir pelo ícone: se ainda não foi oferecido, mostra a tela de ativar.
+    // Celular que abriu pelo ícone, ou computador (navegador): se ainda não foi oferecido, mostra a tela de ativar.
+    // No celular pelo navegador não oferece sozinho: lá o caminho é instalar o app primeiro.
     async function oferecerNoIcone(ctx) {
-        if (!instalado()) return;
+        if (!instalado() && (ios || android)) return;
         const e = ler(ctx.user.id);
         if (e.ligado || e.pediuEm || permissao() !== "default") return;
         await ultimoPasso(ctx);
