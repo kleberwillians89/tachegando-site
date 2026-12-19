@@ -178,15 +178,33 @@
     function th(...cols) { const tr = h("tr"); for (const c of cols) tr.append(h("th", "", c)); const t = h("thead"); t.append(tr); return t; }
     function td(...filhos) { const c = h("td"); c.append(...filhos); return c; }
     function chipTxt(txt, peq) { return h("span", "notif-chip" + (peq ? " peq" : ""), txt); }
-    function graficoDesk(serie) {
+    function graficoDesk(serie, dia) {
         const max = Math.max(1, ...serie.map(p => p.enviadas));
-        const g = h("div", "notif-barras"); g.setAttribute("aria-hidden", "true"); g.style.setProperty("--n", String(serie.length));
-        for (const p of serie) {
+        const wrap = h("div", "graf notif-graf-d");
+        const g = h("div", "notif-barras"); g.style.setProperty("--n", String(serie.length));
+        g.setAttribute("role", "img"); g.setAttribute("aria-label", "Notificações enviadas e abertas por dia");
+        const dica = h("div", "graf-dica"); dica.hidden = true;
+        const mostra = i => {
+            const p = serie[i], x = ((i + 0.5) / serie.length) * 100;
+            dica.replaceChildren(h("b", "", dia(i)));
+            for (const [cor, nome, v] of [["var(--c-border)", "Enviadas", num(p.enviadas)], ["var(--c-brand)", "Abertas", `${num(p.abertas)} (${pct(p.enviadas ? (p.abertas / p.enviadas) * 100 : 0)})`]]) {
+                const r = h("span"); const sw = h("i"); sw.style.background = cor; r.append(sw, document.createTextNode(nome + ": "), h("strong", "", v)); dica.append(r);
+            }
+            dica.hidden = false; dica.style.left = x + "%"; dica.classList.toggle("a-esquerda", x > 60);
+            [...g.children].forEach((c, k) => c.classList.toggle("sel", k === i));
+        };
+        const some = () => { dica.hidden = true; [...g.children].forEach(c => c.classList.remove("sel")); };
+        serie.forEach((p, i) => {
             const b = h("span", "notif-bar"); b.style.height = Math.max(4, Math.round((p.enviadas / max) * 180)) + "px";
-            const a = h("span", "notif-bar-a"); a.style.height = Math.round((p.abertas / p.enviadas) * 100) + "%";
-            b.append(a); g.append(b);
-        }
-        return g;
+            b.tabIndex = 0; b.setAttribute("aria-label", `${dia(i)}: ${num(p.enviadas)} enviadas, ${num(p.abertas)} abertas`);
+            const a = h("span", "notif-bar-a"); a.style.height = Math.round((p.abertas / (p.enviadas || 1)) * 100) + "%";
+            b.append(a);
+            b.addEventListener("pointerenter", () => mostra(i)); b.addEventListener("focus", () => mostra(i)); b.addEventListener("blur", some);
+            g.append(b);
+        });
+        g.addEventListener("pointerleave", some);
+        wrap.append(g, dica);
+        return wrap;
     }
     const diaCurto = d => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     function desenharDesk(raiz, d) {
@@ -208,8 +226,8 @@
         const g = h("section", "graf-card notif-card-p");
         const cab = h("header", "notif-cab"); cab.append(h("h3", "", "Enviadas e abertas"), h("p", "", "Por dia, todos os avisos")); g.append(cab);
         const leg = h("div", "notif-leg"); leg.innerHTML = '<span><i class="notif-lg1"></i>Enviadas</span><span><i class="notif-lg2"></i>Abertas</span>'; g.append(leg);
-        g.append(graficoDesk(d.serie));
         const hoje = new Date(), n = d.serie.length, dia = i => { const x = new Date(hoje); x.setDate(x.getDate() - (n - 1 - i)); return diaCurto(x); };
+        g.append(graficoDesk(d.serie, dia));
         const eixo = h("div", "notif-eixo"); eixo.append(h("span", "", dia(0)), h("span", "", dia(Math.floor((n - 1) / 2))), h("span", "", dia(n - 1))); g.append(eixo);
 
         const p = h("section", "graf-card notif-card-p");

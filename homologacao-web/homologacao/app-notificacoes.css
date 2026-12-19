@@ -120,3 +120,8 @@
 .notif-tab input[role="switch"]:not(:checked)::after { left: 4px; }
 .notif-tab input[role="switch"]:disabled { opacity: .6; cursor: default; }
 .notif-tab input[role="switch"]:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.notif-graf-d { position: relative; }
+.notif-graf-d .graf-dica { top: 0; }
+.notif-bar { cursor: default; outline-offset: 2px; transition: filter 120ms; }
+.notif-bar.sel, .notif-bar:focus-visible { filter: brightness(.93) saturate(1.1); }
+.notif-bar:focus-visible { outline: 3px solid var(--c-focus); }
