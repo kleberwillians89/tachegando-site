@@ -248,6 +248,7 @@
         const on = (alvo, ev, fn) => alvo.addEventListener(ev, fn, { signal: controle.signal });
         let ocupado = false;
         const ok = suporte();
+        if (ctx.tipo === "admin" && !store.get("tc_push:" + ctx.user.id)) gravar(ctx.user.id, { ...ler(ctx.user.id), desligadas: ["resumos_semana"] }); // resumo da semana começa desligado
 
         const nota = painel.querySelector(".push-aviso:not(#pushAviso)");
         if (nota && ctx.tipo === "admin") nota.textContent = "Resumos e atividade dos admins não chegam entre 21h e 6h. Novos cadastros e alertas do sistema chegam a qualquer hora. Vários avisos do mesmo tipo em 10 min viram um só.";
