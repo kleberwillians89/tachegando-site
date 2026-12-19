@@ -339,6 +339,7 @@
         disconnectChat = () => chat?.disconnect();
         stopLocation = window.TCLocation?.start({
             role: details.role,
+            userId: session.user.id,
             read: browserPosition,
             onPosition: position => {
                 clientPosition = position;
