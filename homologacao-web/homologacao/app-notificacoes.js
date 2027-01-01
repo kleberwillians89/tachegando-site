@@ -359,7 +359,7 @@
             const al = a(), usados = usadosHoje(), esgotou = usados >= LIMITE_DIA;
             const quemEh = pl(al.push, ...QUEM_PLURAL[publico]);
             alc.replaceChildren(h("b", "", `Vai chegar a ${num(al.push)} ${quemEh}`), ` com push ligado e aparecer no sino de ${num(al.sino)}.` + (esgotou ? " O limite de hoje acabou." : ""));
-            el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Os admins só enviam entre 6h e 21h. Quem desligou “Novidades” não recebe.`;
+            el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Pode enviar a qualquer hora. Quem desligou “Novidades” não recebe.`;
             btn.textContent = `Enviar para ${num(al.push)} ${pl(al.push, "pessoa", "pessoas")}`;
             btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
             const salvo = el("notifRascunho"); if (salvo) salvo.hidden = !(titulo.value || texto.value);
@@ -400,7 +400,7 @@
                 carregar();
             } catch (e) {
                 er.hidden = false;
-                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : /horário|6h/i.test(String(e?.message)) ? "Os admins só enviam entre 6h e 21h." : "Não deu para enviar agora. Tente de novo.";
+                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : "Não deu para enviar agora. Tente de novo.";
                 pintar();
             }
         };
