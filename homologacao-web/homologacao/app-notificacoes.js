@@ -50,7 +50,7 @@
     }
     function exemploHistorico() {
         const fixos = [
-            { quando: new Date(Date.now() - 4 * 3600e3).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, entregues: 259, abertas: 41 },
+            { quando: new Date(Math.max(Date.now() - 4 * 3600e3, (Date.now() + new Date().setHours(0, 0, 0, 0)) / 2)).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, entregues: 259, abertas: 41 },
             { quando: "2026-12-16T15:30:00-03:00", quem: "Rafael", para: "todos", titulo: "Novidade: Pix direto no app", texto: "Agora o vendedor mostra a chave Pix na conversa.", alcancados: 412, entregues: 398, abertas: 33 },
             { quando: "2026-12-12T09:15:00-03:00", quem: "Super Admin", para: "consumer", titulo: "Tem vendedor perto de você", texto: "Abra o mapa e veja quem está passando agora.", alcancados: 144, entregues: 139, abertas: 29 },
         ];

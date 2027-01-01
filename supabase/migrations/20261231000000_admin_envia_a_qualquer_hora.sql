@@ -1,7 +1,7 @@
 -- Notificação do Super Admin (aba Notificações › Nova notificação) sai a qualquer hora.
 -- Antes: o servidor recusava fora de 6h–21h e a fila segurava o push até as 6h.
 -- Continuam valendo: 4 envios por dia (somando os admins), teto por pessoa (1/dia e 3/semana) e a escolha "Novidades" de cada pessoa.
--- NÃO APLICADA: aguardando o ok do dono.
+-- Aplicada em 31/12/2026 com o ok do dono.
 
 -- 1) O servidor deixa de recusar por horário (só a linha da hora sai de public.app_admin_push_send).
 do $$
