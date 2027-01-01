@@ -50,7 +50,7 @@
     }
     function exemploHistorico() {
         const fixos = [
-            { quando: new Date(Date.now() - 4 * 3600e3).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, entregues: 259, abertas: 41 },
+            { quando: new Date(Math.max(Date.now() - 4 * 3600e3, (Date.now() + new Date().setHours(0, 0, 0, 0)) / 2)).toISOString(), quem: "Super Admin", para: "vendor", titulo: "Feriado com sol: dia de vender!", texto: "Os clientes estão na rua. Fique ao vivo e apareça para quem está perto.", alcancados: 268, entregues: 259, abertas: 41 },
             { quando: "2026-12-16T15:30:00-03:00", quem: "Rafael", para: "todos", titulo: "Novidade: Pix direto no app", texto: "Agora o vendedor mostra a chave Pix na conversa.", alcancados: 412, entregues: 398, abertas: 33 },
             { quando: "2026-12-12T09:15:00-03:00", quem: "Super Admin", para: "consumer", titulo: "Tem vendedor perto de você", texto: "Abra o mapa e veja quem está passando agora.", alcancados: 144, entregues: 139, abertas: 29 },
         ];
@@ -359,7 +359,7 @@
             const al = a(), usados = usadosHoje(), esgotou = usados >= LIMITE_DIA;
             const quemEh = pl(al.push, ...QUEM_PLURAL[publico]);
             alc.replaceChildren(h("b", "", `Vai chegar a ${num(al.push)} ${quemEh}`), ` com push ligado e aparecer no sino de ${num(al.sino)}.` + (esgotou ? " O limite de hoje acabou." : ""));
-            el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Os admins só enviam entre 6h e 21h. Quem desligou “Novidades” não recebe.`;
+            el("notifRegras").textContent = `Hoje: ${usados} de ${LIMITE_DIA} envios usados por todos os admins. Cada pessoa recebe no máximo 1 aviso dos admins por dia; acima disso, fica só no sino. Pode enviar a qualquer hora. Quem desligou “Novidades” não recebe.`;
             btn.textContent = `Enviar para ${num(al.push)} ${pl(al.push, "pessoa", "pessoas")}`;
             btn.disabled = esgotou || !titulo.value.trim() || !texto.value.trim();
             const salvo = el("notifRascunho"); if (salvo) salvo.hidden = !(titulo.value || texto.value);
@@ -400,7 +400,7 @@
                 carregar();
             } catch (e) {
                 er.hidden = false;
-                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : /horário|6h/i.test(String(e?.message)) ? "Os admins só enviam entre 6h e 21h." : "Não deu para enviar agora. Tente de novo.";
+                er.textContent = /limite/i.test(String(e?.message)) ? "O limite de 4 envios por dia já foi usado." : "Não deu para enviar agora. Tente de novo.";
                 pintar();
             }
         };
